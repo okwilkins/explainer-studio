@@ -1,0 +1,39 @@
+[project]
+name = "explainer-studio"
+version = "0.1.0"
+description = "3Blue1Brown style explainer video pipeline built on ManimGX, Breeze-TTS-2, and faster-whisper"
+requires-python = ">=3.13"
+authors = [
+    { name = "Oliver Wilkins", email = "okwilkins@googlemail.com" },
+]
+dependencies = [
+    "faster-whisper>=1.2.0",
+    "httpx>=0.28.0",
+    "manimgx>=0.1.1",
+    "soundfile>=0.13.0",
+    "typer>=0.24.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project.scripts]
+explainer = "explainer_studio.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/explainer_studio"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+src = ["src", "tests"]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.ty.src]
+include = ["src", "tests"]
