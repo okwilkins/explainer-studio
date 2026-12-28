@@ -1,4 +1,4 @@
-"""CLI for setting up voices, ingesting sources, and rendering ManimGX explainers."""
+"""CLI for voices, source ingestion, beat inspection, and ManimGX rendering."""
 
 from __future__ import annotations
 
@@ -13,16 +13,28 @@ from typing import Annotated
 
 import httpx
 import typer
+from manimgx.cli.scenes import load as load_scene_module
+from manimgx.cli.scenes import pick as pick_scene_class
 
 from explainer_studio.ingest import ingest_target, write_source_packet
-from explainer_studio.voice import check_server_health, default_server_url
+from explainer_studio.voice import (
+    DEFAULT_INSTRUCTION,
+    check_server_health,
+    default_server_url,
+    transcribe_words,
+)
 
 app = typer.Typer(
     name="explainer",
-    help="Build 3Blue1Brown style explainer videos with ManimGX and Breeze-TTS-2.",
+    help="Build clear narrated explainer videos with ManimGX and Breeze-TTS-2.",
     no_args_is_help=True,
 )
 
+DEFAULT_MODEL_FILE = "breeze-tts-2-f16.gguf"
+DEFAULT_REF_TEXT = (
+    "Whenever an idea looks complicated at first glance, one simple mechanism usually does the "
+    "real work underneath. Strip away the jargon, watch what moves, and the whole thing clicks."
+)
 _SLUG_RE = re.compile(r"[^a-z0-9]+")
 
 
@@ -32,6 +44,17 @@ class MediaProbe:
     stream_codecs: tuple[str, ...]
 
 
+@dataclass(frozen=True)
+class BeatWindow:
+    name: str
+    start_s: float
+    end_s: float
+
+    @property
+    def duration_s(self) -> float:
+        return max(0.0, self.end_s - self.start_s)
+
+
 def _project_root() -> Path:
     env_root = os.environ.get("EXPLAINER_ROOT")
     if env_root:
@@ -39,11 +62,60 @@ def _project_root() -> Path:
     return Path.cwd()
 
 
+def _model_path(root: Path) -> Path:
+    filename = os.environ.get("BREEZE_MODEL_FILE", DEFAULT_MODEL_FILE)
+    return root / "models" / filename
+
+
 def _slugify(value: str) -> str:
     slug = _SLUG_RE.sub("-", value.lower()).strip("-")
     if not slug:
         raise typer.BadParameter("Slug must contain at least one letter or digit.")
     return slug
+
+
+def parse_timestamp(raw: str) -> float:
+    """Parse seconds ('42.5') or clock strings ('1:15.2' or '0:01:15') into seconds."""
+    text = raw.strip()
+    if not text:
+        raise ValueError("Empty timestamp.")
+    parts = text.split(":")
+    if len(parts) == 1:
+        seconds = float(parts[0])
+    elif len(parts) == 2:
+        seconds = int(parts[0]) * 60 + float(parts[1])
+    elif len(parts) == 3:
+        seconds = int(parts[0]) * 3600 + int(parts[1]) * 60 + float(parts[2])
+    else:
+        raise ValueError(f"Unsupported timestamp format: {raw!r}")
+    if seconds < 0:
+        raise ValueError(f"Timestamp must be non-negative: {raw!r}")
+    return seconds
+
+
+def format_timestamp(seconds: float) -> str:
+    whole = int(seconds)
+    mins, secs = divmod(whole, 60)
+    frac = seconds - whole
+    return f"{mins:02d}:{secs + frac:04.1f}"
+
+
+def collect_beats(scene_file: Path, scene_name: str | None = None) -> tuple[str, list[BeatWindow]]:
+    module = load_scene_module(scene_file)
+    scene_cls = pick_scene_class(scene_file, module, scene_name)
+    scene = scene_cls()
+    film = scene.render(None)
+    total = float(scene.clock)
+    sections = film.sections
+    if not sections:
+        return scene_cls.__name__, [BeatWindow("scene", 0.0, total)]
+
+    windows: list[BeatWindow] = []
+    for idx, section in enumerate(sections):
+        start_s = float(section.start)
+        end_s = float(sections[idx + 1].start) if idx + 1 < len(sections) else total
+        windows.append(BeatWindow(section.name, start_s, end_s))
+    return scene_cls.__name__, windows
 
 
 def _probe_media(mp4_path: Path) -> MediaProbe:
@@ -98,7 +170,7 @@ def doctor(
     icd = Path("/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json")
     report(icd.exists(), "nvidia-vulkan-icd", str(icd) if icd.exists() else "missing")
 
-    model = root / "models" / "breeze-tts-2-q8_0.gguf"
+    model = _model_path(root)
     report(
         model.exists(),
         "breeze-model",
@@ -152,11 +224,11 @@ def new(
         heading = title or clean_slug.replace("-", " ").title()
         brief_path.write_text(
             f"# {heading}\n\n"
-            "## Core question\n\n"
+            "## Central idea in one sentence\n\n"
             "## Misconception to correct\n\n"
-            "## Visual mechanism\n\n"
+            "## Freshman level visual mechanism\n\n"
             "## Fixed color and zone map\n\n"
-            "## Scene beats\n",
+            "## Named beats\n",
             encoding="utf-8",
         )
 
@@ -167,15 +239,18 @@ def new(
             "from explainer_studio.style import ACCENT, PRIMARY, ExplainerScene, make_header\n\n\n"
             "class Explainer(ExplainerScene):\n"
             "    def construct(self) -> None:\n"
-            f'        header = make_header("{title or clean_slug}")\n'
+            f'        self.header = make_header("{title or clean_slug}")\n'
+            "        self.play(m.FadeIn(self.header), run_time=0.5)\n"
+            "        self.beat_01_hook()\n\n"
+            "    def beat_01_hook(self) -> None:\n"
+            '        self.next_section("01_hook")\n'
             "        circle = m.Circle(radius=1.6, color=PRIMARY, fill_opacity=0.25)\n"
-            "        self.play(m.FadeIn(header), run_time=0.6)\n"
             "        self.say(\n"
             '            "Watch this [circle] appear on screen.",\n'
             "            m.Create(circle),\n"
             "        )\n"
             "        self.play(circle.animate.set_color(ACCENT), run_time=0.8)\n"
-            "        self.wait(0.5)\n",
+            "        self.wait(0.6)\n",
             encoding="utf-8",
         )
 
@@ -199,6 +274,56 @@ def ingest(
     typer.echo(f"  equations: {len(packet.key_equations)}")
 
 
+@app.command("audition-voice")
+def audition_voice(
+    instruction: Annotated[
+        str,
+        typer.Option("--instruction", help="Voice design description to test"),
+    ] = DEFAULT_INSTRUCTION,
+    text: Annotated[
+        str,
+        typer.Option("--text", help="Sample sentence spoken for every candidate seed"),
+    ] = DEFAULT_REF_TEXT,
+    seeds: Annotated[
+        str,
+        typer.Option("--seeds", help="Comma separated RNG seeds to audition"),
+    ] = "11,42,77",
+    cfg_scale: Annotated[float, typer.Option("--cfg-scale")] = 2.5,
+) -> None:
+    """Generate candidate voice WAVs so you can pick a narrator by ear."""
+    root = _project_root()
+    model = _model_path(root)
+    if not model.exists():
+        raise typer.BadParameter(f"Model missing at {model}. Run `download-breeze-model` first.")
+
+    out_dir = root / "models" / "voices" / "auditions"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    seed_list = [int(item.strip()) for item in seeds.split(",") if item.strip()]
+    for seed in seed_list:
+        wav_path = out_dir / f"candidate_seed_{seed}.wav"
+        subprocess.run(
+            [
+                "breeze-cli",
+                str(model),
+                "--text",
+                text,
+                "--instruction",
+                instruction,
+                "--cfg-scale",
+                str(cfg_scale),
+                "--seed",
+                str(seed),
+                "--output",
+                str(wav_path),
+            ],
+            check=True,
+        )
+        pieces = transcribe_words(wav_path.read_bytes())
+        heard = " ".join(word for word, _, _ in pieces)
+        typer.echo(f"seed {seed}: file://{wav_path}")
+        typer.echo(f"  heard: {heard}")
+
+
 @app.command("create-voice")
 def create_voice(
     name: Annotated[str, typer.Argument(help="Voice name saved as models/voices/<name>.breeze")],
@@ -208,10 +333,7 @@ def create_voice(
             "--instruction",
             help="Voice design description when generating a new reference clip",
         ),
-    ] = (
-        "A calm, warm, articulate male science educator explaining mathematics clearly "
-        "at a measured, engaging pace."
-    ),
+    ] = DEFAULT_INSTRUCTION,
     ref_audio: Annotated[
         Path | None,
         typer.Option(
@@ -222,20 +344,16 @@ def create_voice(
     ref_text: Annotated[
         str,
         typer.Option("--ref-text", help="Exact transcript of the reference audio"),
-    ] = (
-        "Every time you look closely at a familiar formula, a geometric picture is hiding "
-        "right underneath it. Take a moment, slow down, and watch what happens when we move "
-        "just one piece."
-    ),
+    ] = DEFAULT_REF_TEXT,
     seed: Annotated[int, typer.Option("--seed")] = 42,
-    cfg_scale: Annotated[float, typer.Option("--cfg-scale")] = 1.5,
+    cfg_scale: Annotated[float, typer.Option("--cfg-scale")] = 2.5,
     description: Annotated[
         str, typer.Option("--description")
-    ] = "Narrator voice for explainer-studio.",
+    ] = "British English RP narrator for explainer-studio.",
 ) -> None:
     """Design or clone a speaker and save it as models/voices/<name>.breeze."""
     root = _project_root()
-    model = root / "models" / "breeze-tts-2-q8_0.gguf"
+    model = _model_path(root)
     if not model.exists():
         raise typer.BadParameter(f"Model missing at {model}. Run `download-breeze-model` first.")
 
@@ -285,6 +403,60 @@ def create_voice(
         check=True,
     )
     typer.echo(f"Saved voice: {voices_dir / (clean_name + '.breeze')}")
+
+
+@app.command()
+def beats(
+    scene_file: Annotated[Path, typer.Argument(exists=True, readable=True)],
+    scene_name: Annotated[str | None, typer.Argument()] = None,
+) -> None:
+    """List every named section beat and its exact start and end timestamps."""
+    resolved_name, windows = collect_beats(scene_file, scene_name)
+    typer.echo(f"{scene_file}: {resolved_name} ({len(windows)} beats)")
+    for window in windows:
+        typer.echo(
+            f"  {window.name:<24} {format_timestamp(window.start_s)} to "
+            f"{format_timestamp(window.end_s)}  ({window.duration_s:.1f}s)"
+        )
+
+
+@app.command()
+def frames(
+    video_file: Annotated[Path, typer.Argument(exists=True, readable=True)],
+    timestamps: Annotated[
+        str,
+        typer.Argument(help="Comma separated timestamps such as '0:12,0:45.5' or '12,45.5'"),
+    ],
+    out_dir: Annotated[Path | None, typer.Option("-o", "--out-dir")] = None,
+) -> None:
+    """Extract full resolution PNG frames at given timestamps for targeted edits."""
+    resolved = video_file.expanduser().resolve()
+    target_dir = out_dir.expanduser().resolve() if out_dir else resolved.parent / "frames"
+    target_dir.mkdir(parents=True, exist_ok=True)
+
+    for raw in timestamps.split(","):
+        if not raw.strip():
+            continue
+        sec = parse_timestamp(raw)
+        label = f"{sec:07.2f}".replace(".", "_")
+        out_png = target_dir / f"{resolved.stem}_{label}s.png"
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-y",
+                "-v",
+                "error",
+                "-ss",
+                f"{sec:.3f}",
+                "-i",
+                str(resolved),
+                "-frames:v",
+                "1",
+                str(out_png),
+            ],
+            check=True,
+        )
+        typer.echo(f"{format_timestamp(sec)} -> {out_png}")
 
 
 @app.command()

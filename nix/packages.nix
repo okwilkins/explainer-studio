@@ -66,8 +66,8 @@ let
     ];
   };
 
-  breezeModelFile = "breeze-tts-2-q8_0.gguf";
-  breezeModelSha256 = "a02bcc4b69b0601032727f8040c4942149b1b73aa0f69022fe5aaa6a8f0ef879";
+  breezeModelFile = "breeze-tts-2-f16.gguf";
+  breezeModelSha256 = "db740cd464d75f2635a891586f083c5b466fd63542bebd957fe7890324b04c35";
 
   download-breeze-model = pkgs.writeShellApplication {
     name = "download-breeze-model";

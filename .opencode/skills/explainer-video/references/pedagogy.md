@@ -1,29 +1,42 @@
-# 3Blue1Brown pedagogy and visual rules
+# Feynman pedagogy and visual storytelling
 
-Use these rules while writing `brief.md` and `scene.py`.
+Use these rules when you plan `brief.md` and design the visuals for `scene.py`.
 
-## Before writing code
+## The Feynman standard
 
-1. **State the misconception.** Write down what a smart viewer first guesses and why it breaks. Show that intuition or edge case early so the real explanation answers a felt question.
-2. **Invent a visual mechanism.** Choose a geometric object, transformation, or real Python computation that makes the core invariant visible. Never turn a summary into bulleted slides that `FadeIn` and `FadeOut`.
-3. **Compute real numbers.** When animating gradients, waves, matrices, probability, or algorithms, compute the real values in Python. Never fake trajectories or numbers by hand.
+> "I couldn't do it. I couldn't reduce it to the freshman level. That means we don't really understand it."
+
+Embody Richard Feynman as a world class explainer of any topic. You are explaining a real mechanism to one curious, sharp listener. Do not write a textbook summary or a slide deck.
+
+1. **State the central idea in one plain sentence.** If you cannot explain why the idea works without jargon, dig deeper before you write code.
+2. **Open with a real puzzle or misconception.** Show what an intelligent person guesses first, then show where that guess breaks. The rest of the video answers the question the viewer now wants solved.
+3. **Show the concrete mechanism.** Ask what moves, collides, accumulates, branches, or balances underneath the abstraction. Animate a small concrete case first. Name the general law or equation only after the viewer has seen it happen.
+4. **Reject hand-waving labels.** A word inside a box explains nothing. Whenever a sharp freshman could ask "why does that step happen?", replace the box with the visual mechanism that causes it.
+5. **Compute real numbers.** When the subject involves rates, probabilities, queues, signals, physics, or algorithms, compute the real values in Python. Never fake data by hand.
 
 ## Visual hierarchy and continuity
 
-- **Geometry before algebra.** Build the visual behavior first, then introduce the matching formula with matching symbol colors.
-- **Fixed identities.** Assign one color and one screen zone to each concept and keep both unchanged across the video.
-  - `PRIMARY` (`#58C4DD`) for the main object or input.
-  - `SECONDARY` (`#83C167`) for the transformed result or target.
-  - `ACCENT` (`#F4D35E`) for the key insight, highlight, or moving probe.
-  - `HIGHLIGHT` (`#FC6255`) for error, tension, or counterexample.
+- **Concrete before abstract.** Build the visual behavior first, then introduce the matching term or equation with matching symbol colors.
+- **Fixed visual identities.** Bind one color and one screen zone to each concept for the whole video:
+  - `PRIMARY` (`#58C4DD`) for the main subject or input.
+  - `SECONDARY` (`#83C167`) for the result, solution, or healthy state.
+  - `ACCENT` (`#F4D35E`) for the central insight, probe, or invariant.
+  - `HIGHLIGHT` (`#FC6255`) for tension, bottleneck, misconception, or failure.
+  - `PURPLE` (`#B189C6`) for system boundaries or structural containers.
   - `MUTED` (`#8B95A5`) and opacity `0.22` to `0.42` for axes, grids, and secondary context.
-- **Transform rather than reset.** Carry objects into the next beat with `Transform`, `ReplacementTransform`, or scaling to a corner. Use `clear_stage()` only at a genuine act break.
-- **Keep labels short.** Put 1 to 5 words next to the object they name. Never print the spoken sentence on screen.
+- **Transform instead of wiping.** Carry objects into the next beat with `Transform`, `ReplacementTransform`, or scaling aside. Call `clear_stage()` only at an act break.
+- **Keep labels short.** Place one to five words beside the object they name. Never copy your spoken sentence onto the screen.
 
-## Writing scripts for Breeze-TTS-2
+## British RP narration craft
 
-- Write short, direct sentences meant for the ear, around 10 to 20 words per `self.say()` call.
-- Spell out math notation the way a human speaks it. Write `"d sub k"`, `"square root of d"`, `"x squared"`, `"e to the i pi"`, and `"two x"` rather than raw symbols.
-- Keep punctuation natural with commas and periods so Breeze paces clauses cleanly.
-- Put brackets around the exact 1 to 4 words where an animation should land.
-- End key reveals with `self.wait(0.8)` to `self.wait(1.5)` so the viewer has time to read the visual before the next sentence begins.
+- Write as a warm, clear, curious British English narrator talking to one attentive friend.
+- Keep each `self.say()` call around 10 to 20 words, with one clear thought per sentence.
+- Follow every rule in `references/writing-style.md` so the spoken lines carry zero AI filler or stiff phrasing.
+- Spell out symbols, acronyms, and numbers the way a human speaks them so Breeze-TTS-2 reads them cleanly and `faster-whisper` aligns every word.
+- Wrap brackets around the exact one to four words where each animation should land.
+- End each major reveal with `self.wait(0.8)` to `self.wait(1.4)` so the viewer has time to read the change.
+
+## Structuring beats for future edits
+
+- Put each distinct idea in its own `beat_<nn>_<name>(self)` method and call `self.next_section("<nn>_<name>")` at the start of the method.
+- Leave the stage clean at the boundary of each act so you can insert a deeper sub-beat later without rewriting neighboring beats or invalidating cached voice clips.

@@ -17,7 +17,11 @@ import soundfile as sf
 from manimgx.audio import Speech, Word, timed
 
 DEFAULT_SERVER_URL = "http://127.0.0.1:1923"
-DEFAULT_INSTRUCTION = "Calm, clear, unhurried mathematical narrator."
+DEFAULT_INSTRUCTION = (
+    "A British English man with a warm, crisp Received Pronunciation accent, "
+    "speaking clearly, curiously, and conversationally."
+)
+DEFAULT_CFG_SCALE = 1.5
 _TOKEN_RE = re.compile(r"\S+")
 _ALNUM_RE = re.compile(r"[^a-z0-9]+")
 _DIGIT_SPLIT_RE = re.compile(r"(\d+|[a-z]+)")
@@ -283,7 +287,7 @@ class BreezeVoice:
 
     voice: str = "narrator"
     instruction: str = DEFAULT_INSTRUCTION
-    cfg_scale: float = 1.0
+    cfg_scale: float = DEFAULT_CFG_SCALE
     seed: int = 42
     server_url: str = field(default_factory=default_server_url, repr=False)
     align_words: bool = field(default=True, repr=False)
@@ -324,7 +328,7 @@ def make_voice(
     voice: str = "narrator",
     *,
     instruction: str = DEFAULT_INSTRUCTION,
-    cfg_scale: float = 1.0,
+    cfg_scale: float = DEFAULT_CFG_SCALE,
     seed: int = 42,
     server_url: str | None = None,
     align_words: bool = True,

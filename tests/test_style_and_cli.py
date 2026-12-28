@@ -5,9 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import manimgx as m
+import pytest
 from typer.testing import CliRunner
 
-from explainer_studio.cli import app
+from explainer_studio.cli import app, collect_beats, format_timestamp, parse_timestamp
 from explainer_studio.style import ExplainerScene, make_axes, make_equation_card, make_header
 
 runner = CliRunner()
@@ -30,4 +31,36 @@ def test_cli_new_creates_workspace_files(tmp_path: Path, monkeypatch) -> None:
     workspace = tmp_path / "videos" / "fourier-series"
     assert (workspace / "brief.md").exists()
     assert (workspace / "scene.py").exists()
-    assert "ExplainerScene" in (workspace / "scene.py").read_text()
+    scene_text = (workspace / "scene.py").read_text()
+    assert "ExplainerScene" in scene_text
+    assert 'self.next_section("01_hook")' in scene_text
+
+
+def test_parse_and_format_timestamp() -> None:
+    assert parse_timestamp("12.5") == 12.5
+    assert parse_timestamp("1:05.5") == 65.5
+    assert parse_timestamp("0:02:10") == 130.0
+    assert format_timestamp(65.5) == "01:05.5"
+    with pytest.raises(ValueError):
+        parse_timestamp("-3")
+
+
+def test_collect_beats_reads_named_sections(tmp_path: Path) -> None:
+    scene_py = tmp_path / "beats_demo.py"
+    scene_py.write_text(
+        "import manimgx as m\n\n"
+        "class TwoBeats(m.Scene):\n"
+        "    def construct(self) -> None:\n"
+        '        self.next_section("01_hook")\n'
+        "        self.play(m.Create(m.Circle()), run_time=1.0)\n"
+        '        self.next_section("02_payoff")\n'
+        "        self.wait(1.5)\n",
+        encoding="utf-8",
+    )
+    name, windows = collect_beats(scene_py)
+    assert name == "TwoBeats"
+    assert [w.name for w in windows] == ["01_hook", "02_payoff"]
+    assert windows[0].start_s == 0.0
+    assert windows[0].end_s == 1.0
+    assert windows[1].start_s == 1.0
+    assert windows[1].end_s == 2.5

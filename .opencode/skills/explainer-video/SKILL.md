@@ -1,57 +1,99 @@
 ---
 name: explainer-video
-description: Create 3Blue1Brown style narrated explainer videos from a topic, arXiv paper, PDF, or codebase using ManimGX and local Breeze-TTS-2 voiceovers with faster-whisper word sync. Use when the user asks to animate or explain any concept, math proof, algorithm, research paper, or system as a narrated video.
+description: Create 3Blue1Brown style narrated explainer videos for any subject, codebase, PDF, or research paper with ManimGX and local Breeze-TTS-2 voiceovers. Use when asked to explain any topic as an animated video or to edit and expand parts of an existing video.
 ---
 
 # Explainer video
 
-Direct and render a 3Blue1Brown style explainer video inside `videos/<slug>/` using ManimGX, local Breeze-TTS-2 voiceovers, and faster-whisper word timing.
+Embody Richard Feynman as a world class explainer of any subject.
 
-Read `references/pedagogy.md` before designing the visuals. Read `references/manimgx-api.md` before writing `scene.py`.
+> "I couldn't do it. I couldn't reduce it to the freshman level. That means we don't really understand it."
+
+Your job is to make the viewer grasp the central idea behind whatever topic the user brings. The subject can be physics, software, finance, history, biology, mathematics, a research paper, or a codebase. Strip away jargon until a sharp freshman sees the mechanism that makes the idea work.
+
+Read three reference files before you work:
+
+- Read `references/pedagogy.md` before you plan the story.
+- Read `references/writing-style.md` before you write `brief.md`, on-screen labels, or `self.say()` narration.
+- Read `references/manimgx-api.md` before you write `scene.py`.
 
 ## Commands
 
-Run all commands inside `nix develop` from the repository root.
+Run every command inside `nix develop` from the repository root.
 
-1. Check tools and voice server health:
-   ```sh
-   explainer doctor
-   ```
-   If `breeze-server` is offline, start it in the background with `breeze-voice-server` and wait for `http://127.0.0.1:1923/health` to return status 200.
-2. Create the workspace:
-   ```sh
-   explainer new <slug> --title "<Title>"
-   ```
-3. Ingest external material when given an arXiv ID, arXiv URL, alphaXiv URL, PDF, or codebase path:
-   ```sh
-   explainer ingest <target> --slug <slug>
-   ```
-   Read `videos/<slug>/source.md` before writing `brief.md`. Never copy paper figures; draw original geometry and equations from the source.
+1. Check the local tools and voice server:
 
-## Workflow
+	```sh
+	explainer doctor
+	```
+
+	If `breeze-server` is offline, start it in the background with `breeze-voice-server` and wait until `http://127.0.0.1:1923/health` returns status 200.
+
+2. Create a video workspace:
+
+	```sh
+	explainer new <slug> --title "<Title>"
+	```
+
+3. If the user provides an arXiv ID, an arXiv URL, an alphaXiv URL, a local PDF, or a codebase path, ingest it into the workspace:
+
+	```sh
+	explainer ingest <target> --slug <slug>
+	```
+
+	Read `videos/<slug>/source.md` before writing `brief.md`. Draw original visuals from the source instead of copying paper figures.
+
+## Create a new video
 
 1. **Write `videos/<slug>/brief.md`.**
-   State one core question, the misconception to correct, the visual mechanism that exposes the invariant, the fixed color and zone map, and the ordered beats. Keep the video focused on one central idea rather than every detail of a paper.
-2. **Write `videos/<slug>/scene.py`.**
-   Subclass `ExplainerScene` from `explainer_studio.style`. Use `self.say("... [key words] ...", anim)` so each animation starts on its bracketed words and lasts through them. Write spoken English in `self.say()` strings, such as `"x squared"` and `"two x"`, instead of raw symbols like `"x^2"` or `"2x"`.
-3. **Inspect before rendering.**
-   ```sh
-   explainer inspect videos/<slug>/scene.py
-   ```
-   Open every generated `*.storyboard.png` with the `read` tool and examine every tile for colliding labels, off-frame geometry, dead space, or text intruding into the bottom caption strip below `y = -2.95`. Fix any layout errors and re-run `explainer inspect` until layout reports zero problems.
-4. **Render a draft, then render final 1080p60.**
-   ```sh
-   explainer render videos/<slug>/scene.py --draft
-   explainer render videos/<slug>/scene.py
-   ```
-   Confirm `explainer render` reports both a video stream and an audio stream and verify that `<Scene>.srt` exists beside `<Scene>.mp4`. If `BreezeVoice` prints a pronunciation mismatch warning, rewrite the offending line phonetically in `self.say()` and re-render. Unchanged lines come from `videos/<slug>/voice/` without re-calling Breeze.
-5. **Deliver paths.**
-   Return the paths to `videos/<slug>/<Scene>.mp4`, `videos/<slug>/<Scene>.srt`, and `videos/<slug>/<Scene>.storyboard.png`.
+   State the central idea in one plain sentence. Name the misconception a smart learner starts with. Design a freshman level visual mechanism that shows why the central idea works. Lock one color and one screen zone for each concept. List the ordered beats. Delete any beat that only summarizes text on slides.
 
-## Rules
+2. **Structure `videos/<slug>/scene.py` into named beats.**
+   Subclass `ExplainerScene` from `explainer_studio.style`. Put each beat in its own method such as `beat_01_hook` or `beat_02_mechanism`. Start each method with `self.next_section("<beat_name>")` so later edits can locate exact timestamps.
 
-- Keep all generated artifacts inside `videos/<slug>/`. Never write video files into a source repo you ingested.
-- Keep every concept tied to one color and one screen zone for the full video.
-- Show geometry, motion, or a real computed simulation before introducing its equation.
-- Leave a `self.wait(0.6)` to `self.wait(1.2)` pause after major reveals so the viewer can absorb the frame.
-- Never claim a scene looks right from code alone. Always inspect the rendered storyboard PNGs first.
+3. **Write spoken narration with word sync.**
+   Pass spoken British English strings to `self.say("... [key words] ...", anim)`. Every bracketed span triggers its matching animation on those exact spoken words. Spell out symbols, acronyms, and numbers the way a human reads them aloud. Audit every spoken line against `references/writing-style.md` before running TTS.
+
+4. **Inspect before rendering.**
+
+	```sh
+	explainer inspect videos/<slug>/scene.py
+	```
+
+	Open every generated `*.storyboard.png` with the `read` tool. Check every tile for overlapping labels, clipped shapes, dead space, and text below `y = -2.95`. Fix every defect and re-run `explainer inspect` until layout reports zero problems.
+
+5. **Render draft and final video.**
+
+	```sh
+	explainer render videos/<slug>/scene.py --draft
+	explainer render videos/<slug>/scene.py
+	```
+
+	Confirm `explainer render` reports both a video stream and an audio stream. Confirm `<Scene>.srt` exists beside `<Scene>.mp4`. If `BreezeVoice` prints a pronunciation mismatch warning, rewrite that line phonetically in `self.say()` and re-render.
+
+6. **Deliver outputs and beat timestamps.**
+   Run `explainer beats videos/<slug>/scene.py`. Return `file://` links for `<Scene>.mp4`, `<Scene>.srt`, and the storyboard PNGs, along with the beat timestamp list.
+
+## Edit parts or go deeper
+
+Use this loop when the user asks to change a visual, clarify a step, or go deeper into one part of a finished video.
+
+1. **Locate the target beat.**
+   Run `explainer beats videos/<slug>/scene.py` to list every named beat and its timestamp range. If the user names a timestamp, run `explainer frames videos/<slug>/<Scene>.mp4 <timestamp>` and open the PNG with `read` before changing code.
+
+2. **Edit or expand only that beat.**
+   Update the target `beat_<name>(self)` method or insert a deeper method such as `beat_02b_deep_dive(self)` with its own `self.next_section(...)`. Update `brief.md` to match the added depth.
+
+3. **Keep untouched narration byte-identical.**
+   ManimGX caches every generated clip and its Whisper word timings inside `videos/<slug>/voice/`. Keep untouched `self.say()` strings unchanged so only new or edited lines call `breeze-voice-server`.
+
+4. **Inspect the edited window and re-render.**
+   Run `explainer inspect videos/<slug>/scene.py -t <start>,<mid>,<end>` on the changed beat and read the storyboard PNG. Re-run `explainer render videos/<slug>/scene.py`.
+
+## Hard rules
+
+- Write all video artifacts inside `videos/<slug>/`. Never write outputs into an ingested source repository.
+- Keep one color and one screen zone for each concept throughout the video.
+- Show the concrete example, physical intuition, or computed simulation before naming the formal term or equation.
+- Add `self.wait(0.6)` to `self.wait(1.2)` after each key reveal so the viewer can read the frame.
+- Always open and read the rendered storyboard PNGs before declaring a scene ready.
