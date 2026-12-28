@@ -19,6 +19,7 @@ Run all commands inside `nix develop` from the repository root. Never create a `
 
 ## Git and Python style conventions
 
+- **Use a separate Git worktree for each new feature.** Before editing, create a dedicated branch and worktree from the intended base with `git worktree add -b <branch> <path> <base>`. Make changes, run checks, and commit from that worktree. Leave the original checkout untouched.
 - **Atomic Conventional Commits.** Every commit must represent one logical change; never bundle unrelated refactors, feature work, or docs in one commit. Format every commit message as `<type>(<optional scope>): <short imperative summary>` using standard types (`feat`, `fix`, `docs`, `refactor`, `style`, `test`, `chore`, `build`, `ci`).
 - **Google Python Style Guide.** All Python code in `src/`, `scripts/`, `tests/`, and generated `videos/<slug>/scene.py` must follow the Google Python Style Guide, enforced in `pyproject.toml`:
   - 80-character line length (`ruff format`, `E501`).
