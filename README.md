@@ -1,6 +1,6 @@
 # Explainer studio
 
-Build 3Blue1Brown style narrated explainer videos for any subject with ManimGX, local full precision Breeze-TTS-2 (`f16`), CPU `faster-whisper` word timing, and a portable Agent Skill built around Richard Feynman's standard of clarity. One Nix flake provides every binary and Python package with no `venv` and no `nix-ld`.
+Build 3Blue1Brown style narrated explainer videos for any subject with ManimGX, local full precision Breeze-TTS-2 in `f16`, CPU `faster-whisper` word timing, and a portable Agent Skill built around Richard Feynman's standard of clarity. One Nix flake provides every binary and Python package with no `venv` and no `nix-ld`.
 
 ## Prerequisites
 
@@ -21,7 +21,7 @@ Build 3Blue1Brown style narrated explainer videos for any subject with ManimGX, 
 	download-breeze-model
 	```
 
-3. Audition candidate British narrator seeds on `f16` and save the one you prefer as `narrator`, or pass `--ref-audio` and `--ref-text` to clone your own clean 5 to 15 second WAV:
+3. Audition candidate British narrator seeds on `f16` and save the one you prefer as `narrator`, or pass `--ref-audio` and `--ref-text` to clone a clean 5 to 15 second WAV:
 
 	```sh
 	explainer audition-voice
@@ -42,18 +42,21 @@ Build 3Blue1Brown style narrated explainer videos for any subject with ManimGX, 
 
 ## Create or edit a video
 
-Open OpenCode, OpenAI Codex, Google Antigravity, or another Agent Skills compatible tool in this directory and ask for an explanation of any topic, codebase, PDF, or arXiv paper.
+Open OpenCode, OpenAI Codex, Google Antigravity, or another Agent Skills compatible client in this directory. In OpenCode, run `/explainer <topic>` or mention `@explainer-video`.
 
-- Canonical skill bundle: `.agents/skills/explainer-video/SKILL.md` (with playbooks and the canonical `references/feynman-reviewer.md` prompt)
-- Native read-only `feynman-reviewer` subagent adapters:
-  - OpenCode: `.opencode/agents/feynman-reviewer.md`
-  - Codex: `.codex/agents/feynman-reviewer.toml`
-  - Antigravity: `.agents/agents/feynman-reviewer.md`
+- Canonical skill bundle is at `.agents/skills/explainer-video/SKILL.md`, with playbooks and the canonical reviewer prompt at `.agents/skills/explainer-video/references/feynman-reviewer.md`.
+- OpenCode slash command is at `.opencode/commands/explainer.md`.
+- Native read-only `feynman-reviewer` subagent adapters live at:
+  - OpenCode at `.opencode/agents/feynman-reviewer.md`
+  - Codex at `.codex/agents/feynman-reviewer.toml`
+  - Antigravity at `.agents/agents/feynman-reviewer.md`
 
-For new videos, `feynman-reviewer` dynamically plans and judges two parallel swarms with no hardcoded agent roles and no artificial two-minute runtime cap:
+New videos follow a four-gate interactive loop with no hardcoded agent roles and no artificial two-minute runtime cap:
 
-1. **Storyboard and script swarm.** `feynman-reviewer` chooses the natural runtime, base-principles starting point, worker count, and bespoke story roles (`videos/<slug>/storyboard-plan.md`), fans out candidates under `videos/<slug>/candidates/`, and picks a winning story whole or combines the strongest parts into `videos/<slug>/brief.md`.
-2. **Visual direction swarm.** `feynman-reviewer` reads `brief.md`, decides how many visual designers fit this topic, assigns bespoke minimal visual directions plus an explicit do-not-draw list (`videos/<slug>/visual-plan.md`), audits every arm under `videos/<slug>/visual_candidates/` with `explainer visual-audit`, and judges the rendered PNG sheets on taste, restraint, negative space, and clarity before writing `videos/<slug>/scene.py`.
+1. **Gate 0. Web research and brief shaping.** The agent searches the web for current primary sources, ingests any supplied arXiv paper, PDF, or codebase, writes `videos/<slug>/research.md` with two to four vetted optional side topics, and asks one concise question batch to lock sources, depth, runtime, and side topics.
+2. **Gate 1. Storyboard swarm and user story approval.** `feynman-reviewer` plans bespoke story roles from `research.md`, parallel workers draft grounded scripts under `videos/<slug>/candidates/`, and the reviewer presents a short User decision digest so you can approve or mix story beats before locking `videos/<slug>/brief.md`.
+3. **Gate 2. Key-beat styleframe race and user visual approval.** `feynman-reviewer` plans bespoke visual directions and a do-not-draw list in `videos/<slug>/visual-plan.md`. Parallel builders create fast silent `styleframes.py` previews for two to three signature beats with zero TTS calls, run `explainer visual-audit --strict`, and show you clickable PNG sheets so you pick the visual look before coding the full video.
+4. **Gate 3. Full scene build, voice synthesis, audit, and render.** After you approve the styleframes, the agent pre-warms `videos/<slug>/voice/`, builds `videos/<slug>/scene.py`, verifies zero warnings with `explainer visual-audit --strict`, and renders the 1080p60 MP4 and `.srt` captions.
 
 To run each stage directly inside `nix develop`, use the `explainer` CLI:
 
@@ -74,7 +77,7 @@ Outputs land in `videos/<slug>/` as `<Scene>.mp4`, `<Scene>.srt`, `<Scene>.story
 
 ## Verify the repository
 
-Run all Nix checks, covering `nixfmt`, `ruff` (Google Python Style Guide), `ty`, `pytest`, cross-harness skill and agent validation, and a sandboxed ManimGX inspect test:
+Run all Nix checks, covering `nixfmt`, `ruff` under the Google Python Style Guide, `ty`, `pytest`, cross-client skill and agent validation, and a sandboxed ManimGX inspect test:
 
 ```sh
 nix flake check

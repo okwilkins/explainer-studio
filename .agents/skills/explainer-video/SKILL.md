@@ -5,34 +5,38 @@ description: Create 3Blue1Brown style narrated explainer videos for any subject,
 
 # Explainer video
 
-Embody Richard Feynman and the 3Blue1Brown teaching ethos as a world class explainer of any subject.
+Embody Richard Feynman and the 3Blue1Brown teaching ethos as an explainer of any subject.
 
 > "I couldn't do it. I couldn't reduce it to the freshman level. That means we don't really understand it."
 
-Your job is to build a clear, unhurried visual story from base principles so a sharp freshman truly understands the central mechanism behind whatever topic the user brings. The subject can be physics, software, finance, history, biology, mathematics, a research paper, or a codebase. Never dump the viewer straight into machinery, never cap videos artificially under two minutes, and keep every frame calm, minimal, and uncluttered.
+Guide the user into an accurate, uncluttered video without making them wait for a full render to discover problems. Gather verified sources from the web first, build the story from base principles, show concrete options and early visual frames to the user, and collect human taste before generating full audio or rendering the final video.
 
-Read six reference files under `.agents/skills/explainer-video/references/` before you work:
+Read seven reference files under `.agents/skills/explainer-video/references/` before you work:
 
-- Read `references/pedagogy.md` for the 3Blue1Brown buildup principle and visual taste standard.
+- Read `references/research-and-intake.md` before Gate 0 to run web research, collect optional side topics, and shape the user's brief.
+- Read `references/pedagogy.md` for the 3Blue1Brown buildup rule and visual restraint standard.
 - Read `references/feynman-reviewer.md` for the central director and reviewer rubric.
-- Read `references/storyboard-swarm.md` before you plan a new video so `feynman-reviewer` designs and judges a bespoke storyboard swarm.
-- Read `references/visual-swarm.md` before you code `scene.py` so `feynman-reviewer` designs and judges a bespoke visual swarm.
-- Read `references/writing-style.md` before you write `brief.md`, on-screen labels, or `self.say()` narration.
-- Read `references/manimgx-api.md` before you write `scene.py`.
+- Read `references/storyboard-swarm.md` before Gate 1 to run the reviewer-directed storyboard swarm and user story checkpoint.
+- Read `references/visual-swarm.md` before Gate 2 to run the silent key-beat styleframe race, user visual checkpoint, and full render.
+- Read `references/writing-style.md` before writing `research.md`, `brief.md`, on-screen labels, or `self.say()` narration.
+- Read `references/manimgx-api.md` before writing `styleframes.py` or `scene.py`.
 
-## Harness adapter
+## Agent client mapping
 
-This skill works across OpenCode, OpenAI Codex, Google Antigravity, and other Agent Skills compatible harnesses. Map each workflow primitive to the active harness:
+This skill works across OpenCode, OpenAI Codex, Google Antigravity, and other Agent Skills compatible clients. Map each action to the active client:
 
-| Step | OpenCode | Codex | Antigravity |
+| Action | OpenCode | Codex | Antigravity |
 | :--- | :--- | :--- | :--- |
+| Search the web | `websearch` | web search | web search |
+| Fetch a web page | `webfetch` | web fetch | web fetch |
+| Ask user choices | `question` | `request_user_input` | `ask_question` |
 | Spawn reviewer | `subagent` (`feynman-reviewer`) | `spawn_agent` (`feynman-reviewer`) | `invoke_subagent` (`feynman-reviewer`) |
 | Spawn parallel worker | `subagent` (`general`) | `spawn_agent` (`worker`) | `invoke_subagent` (`self`) |
 | Inspect PNG tiles | `read` | `view_image` | `read_file` |
-| Track workflow steps | `todowrite` | `update_plan` | `update_steps` |
+| Track steps | `todowrite` | `update_plan` | `update_steps` |
 | Optional model config | `~/.config/opencode/pstack-models.md` | `~/.codex/pstack-models.md` | `~/.gemini/config/rules/pstack-models.md` |
 
-If a harness cannot spawn the custom `feynman-reviewer` agent type, spawn its built-in read-only or general subagent and instruct it to read `.agents/skills/explainer-video/references/feynman-reviewer.md` and remain strictly read-only. If no model override file exists, inherit the active session model and state that all arms used the same model.
+If an agent client cannot spawn the custom `feynman-reviewer` agent type, spawn its built-in read-only or general subagent and instruct it to read `.agents/skills/explainer-video/references/feynman-reviewer.md` and make zero edits. If no model override file exists, inherit the active session model and state that all arms used the same model.
 
 ## Commands
 
@@ -52,66 +56,81 @@ Run every command inside `nix develop` from the repository root.
 	explainer new <slug> --title "<Title>"
 	```
 
-3. If the user provides an arXiv ID, an arXiv URL, an alphaXiv URL, a local PDF, or a codebase path, ingest it into the workspace:
+3. If the user provides an arXiv ID, arXiv URL, alphaXiv URL, local PDF, or codebase path, ingest it into the workspace:
 
 	```sh
 	explainer ingest <target> --slug <slug>
 	```
 
-	Read `videos/<slug>/source.md` before planning the swarm. Draw original visuals from the source instead of copying paper figures.
-
 ## Create a new video
 
-1. **Run the reviewer-directed storyboard swarm (`references/storyboard-swarm.md`).**
-   First ask `feynman-reviewer` in `PLAN_STORYBOARD_SWARM` mode to pick the natural runtime range, base-principles entry point, agent count, and bespoke roles for this topic, saving `videos/<slug>/storyboard-plan.md`. Fan out those exact parallel workers under `videos/<slug>/candidates/`, then run `feynman-reviewer` in `REVIEW_STORYBOARDS` mode and save `videos/<slug>/feynman-review.md`. Skip the swarm only when the user hands you a finished script.
+Follow four gates in order. Pause at Gates 0, 1, and 2 so the user can steer facts, story structure, and visual taste before expensive voice synthesis or full rendering runs. Skip user pauses only when the user explicitly asks to run end to end without stopping.
 
-2. **Lock `videos/<slug>/brief.md`.**
-   Either take the winning candidate whole (`APPROVE_WHOLE`) or fold the reviewer's approved grafts onto the winning base (`APPROVE_WITH_GRAFTS`). Verify the story builds gradually from familiar ground instead of dumping definitions cold, and check every `self.say()` line against `references/writing-style.md`.
+### Gate 0. Web research and brief shaping
 
-3. **Run the reviewer-directed visual swarm (`references/visual-swarm.md`).**
-   Ask `feynman-reviewer` in `PLAN_VISUAL_SWARM` mode to decide how many visual arms fit this script, each arm's bespoke visual language, and an explicit do-not-draw list, saving `videos/<slug>/visual-plan.md`. Scaffold those arms with `explainer visual-candidates <slug> <arm_1> <arm_2> ...`, pre-warm `videos/<slug>/voice/`, and fan out the parallel builders. Send every arm's `explainer visual-audit` report and `*.visual_review*.png` sheets to `feynman-reviewer` in `REVIEW_VISUALS` mode, save `videos/<slug>/visual-review.md`, and take the winning base (plus any approved grafts or clutter cuts) into `videos/<slug>/scene.py`.
+Follow `references/research-and-intake.md`.
 
-4. **Verify final visuals with `explainer visual-audit`.**
+1. Run `explainer new <slug> --title "<Title>"` and ingest any user-supplied paper, PDF, or codebase with `explainer ingest`.
+2. Search the web and fetch primary sources to verify current facts, dates, measurements, and classic misconceptions. Do not rely on model memory for factual claims.
+3. Write `videos/<slug>/research.md` separating core verified facts from two to four vetted optional side topics that deepen the idea without bloating it.
+4. Show the user a short digest of the sources and optional side topics, then ask one concise question batch to confirm extra sources, depth, runtime, and which side topics to keep or drop. Record those decisions in `videos/<slug>/research.md`.
+
+### Gate 1. Storyboard swarm and user story approval
+
+Follow `references/storyboard-swarm.md`.
+
+1. Ask `feynman-reviewer` in `PLAN_STORYBOARD_SWARM` mode to read `research.md` and plan the natural runtime, base-principles entry point, worker count, and bespoke story roles in `videos/<slug>/storyboard-plan.md`.
+2. Fan out those parallel storyboard workers under `videos/<slug>/candidates/`. Every factual claim must trace to `research.md` or Python computation.
+3. Run `feynman-reviewer` in `REVIEW_STORYBOARDS` mode and save `videos/<slug>/feynman-review.md`.
+4. **Pause for user taste.** Present the reviewer's User decision digest to the user, covering the winning beat-by-beat spine, standout ideas from competing arms, verified sources used, and clickable `file://` links to `feynman-review.md` and `candidates/*.md`. Apply any user changes, audit every `self.say()` line against `references/writing-style.md`, and lock `videos/<slug>/brief.md`.
+
+### Gate 2. Key-beat styleframe race and user visual approval
+
+Follow `references/visual-swarm.md`.
+
+1. Ask `feynman-reviewer` in `PLAN_VISUAL_SWARM` mode to read `brief.md`, choose the visual arm count and bespoke visual languages, name two to three signature key beats to prototype, and write an explicit do-not-draw list in `videos/<slug>/visual-plan.md`.
+2. Create the arms with `explainer visual-candidates <slug> <arm_1> <arm_2> ...`.
+3. Fan out parallel visual builders to write fast silent key-beat prototypes in `styleframes.py` using `self.wait()` instead of TTS for only those two to three signature beats. Every arm must pass `explainer visual-audit <arm>/styleframes.py --strict` and inspect its own rendered PNG sheets.
+4. Run `feynman-reviewer` in `REVIEW_VISUALS` mode on all arms' styleframe PNG sheets and save `videos/<slug>/visual-review.md`.
+5. **Pause for user taste.** Show the user the reviewer's User visual taste digest and clickable `file://` links to every arm's rendered PNG sheets. Let the user choose the winning visual direction, request grafts between arms, or veto cluttered elements before coding the full film or calling Breeze.
+
+### Gate 3. Full scene build, voice synthesis, strict audit, and render
+
+1. Pre-warm all locked `self.say()` lines from `brief.md` into `videos/<slug>/voice/` once while `breeze-voice-server` is running, polling `GET /health` until `"busy": false` between requests.
+2. Expand the user-approved visual direction and grafts into the full `videos/<slug>/scene.py` following the Google Python Style Guide.
+3. Run the strict visual audit and inspect every generated `*.visual_review*.png` sheet with the active client's image viewer:
 
 	```sh
 	explainer visual-audit videos/<slug>/scene.py --strict
 	```
 
-	Open every generated `*.visual_review*.png` with your harness's image viewer. Check every frame for taste, calm negative space, uncluttered composition, immediate visual presence, zero overlaps, and empty caption strip (`y < -2.95`). Fix every defect until `explainer visual-audit --strict` exits 0.
-
-5. **Render draft and final video.**
+	Fix every warning, layout overlap, clutter defect, or text intrusion below `y = -2.95` until exit code is 0.
+4. Render draft and final video:
 
 	```sh
 	explainer render videos/<slug>/scene.py --draft
 	explainer render videos/<slug>/scene.py
 	```
 
-	Confirm `explainer render` reports both a video stream and an audio stream. Confirm `<Scene>.srt` exists beside `<Scene>.mp4`. If `BreezeVoice` prints a genuine mispronunciation warning, rewrite that line phonetically in `self.say()` and re-render.
-
-6. **Deliver outputs and beat timestamps.**
-   Run `explainer beats videos/<slug>/scene.py`. Return clickable `file://` links for `<Scene>.mp4`, `<Scene>.srt`, and the visual review PNGs, along with the beat timestamp list.
+	Confirm `explainer render` reports both a video stream and an audio stream and writes `<Scene>.srt`.
+5. Run `explainer beats videos/<slug>/scene.py`. Return clickable `file://` links for `<Scene>.mp4`, `<Scene>.srt`, and key visual review PNGs, plus the beat timestamp table.
 
 ## Edit parts or go deeper
 
-Use this loop when the user asks to change a visual, clarify a step, or go deeper into one part of a finished video.
+Use this loop when the user asks to revise a visual, clarify a step, or expand one beat of a finished video.
 
-1. **Locate the target beat.**
-   Run `explainer beats videos/<slug>/scene.py` to list every named beat and its timestamp range. If the user names a timestamp, run `explainer frames videos/<slug>/<Scene>.mp4 <timestamp>` and inspect the PNG before changing code.
-
-2. **Edit or expand only that beat.**
-   Update the target `beat_<name>(self)` method or insert a deeper method such as `beat_02b_deep_dive(self)` with its own `self.next_section(...)`. Update `brief.md` to match the added depth.
-
-3. **Keep untouched narration byte-identical.**
-   ManimGX caches every generated clip and its Whisper word timings inside `videos/<slug>/voice/`. Keep untouched `self.say()` strings unchanged so only new or edited lines call `breeze-voice-server`.
-
-4. **Inspect the edited window and re-render.**
-   Run `explainer visual-audit videos/<slug>/scene.py --strict` and inspect the changed frames. Re-run `explainer render videos/<slug>/scene.py`.
+1. Run `explainer beats videos/<slug>/scene.py` to find the target beat timestamps. If the user names a timestamp, run `explainer frames videos/<slug>/<Scene>.mp4 <timestamp>` and inspect the PNG first.
+2. Update the target `beat_<name>(self)` method or insert a deeper method such as `beat_02b_deep_dive(self)` with its own `self.next_section(...)`. Update `research.md` and `brief.md` if adding new verified facts.
+3. Keep untouched `self.say()` strings byte-identical so ManimGX replays unchanged clips from `videos/<slug>/voice/` without calling Breeze.
+4. Run `explainer visual-audit videos/<slug>/scene.py --strict`, inspect the changed PNG sheets, and re-run `explainer render videos/<slug>/scene.py`.
 
 ## Hard rules
 
 - Write all video artifacts inside `videos/<slug>/`. Never write outputs into an ingested source repository.
+- Run web research and verify facts in `research.md` before storyboarding. Never invent explanations or quote stale numbers from model memory.
+- Pause at Gates 0, 1, and 2 so the user supplies taste on sources, story, and styleframes unless the user explicitly opts out.
 - Let `feynman-reviewer` choose the agent count and bespoke roles for both swarms instead of hardcoding fixed archetypes.
 - Build every explanation as a story from base principles with no artificial two-minute cap.
-- Keep one focal object and generous dark negative space on every frame; delete decorative shapes and clip-art.
-- Follow the Google Python Style Guide when writing `scene.py` or library code.
+- Keep one focal object and at least 40 percent dark negative space on every frame. Delete decorative shapes and clip-art.
+- Follow the Google Python Style Guide in all Python files and obey `references/writing-style.md` in all prose and narration.
 - Always open and inspect rendered visual review PNGs before declaring a scene ready.

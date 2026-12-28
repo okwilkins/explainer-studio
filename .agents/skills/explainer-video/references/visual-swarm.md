@@ -1,56 +1,55 @@
 # Dynamic visual direction swarm
 
-Use this workflow after `videos/<slug>/brief.md` is locked so competing ManimGX visual designs race on taste, restraint, and clarity before you commit to the final render.
+Use this workflow after the user approves `videos/<slug>/brief.md`. Test competing ManimGX visual languages cheaply on two to three signature beats first, with zero TTS calls, so the user inspects real rendered PNG frames and gives taste before full scene coding and voice generation run.
 
-Never hardcode visual roles such as forcing a simulation or a spatial icon world onto a topic that only needs clean minimal geometry. Let `feynman-reviewer` dictate how many visual designers to run and what each one builds.
+Never hardcode visual roles such as forcing a simulation or a spatial icon world onto a topic that needs simple geometry. Let `feynman-reviewer` choose how many visual arms to run, which signature beats to prototype, and what each arm builds.
 
-## Phase A. Plan the visual swarm (`PLAN_VISUAL_SWARM`)
+## Phase A. Plan the visual swarm
 
 1. Spawn one `feynman-reviewer` subagent in `PLAN_VISUAL_SWARM` mode and pass it `videos/<slug>/brief.md`.
-2. Save its returned charter verbatim to `videos/<slug>/visual-plan.md`. The charter sets:
+2. Save its returned charter verbatim to `videos/<slug>/visual-plan.md`. The charter defines:
    - The visual simplicity standard and negative-space target for this topic.
-   - The exact number of visual arms to spawn (typically 2 to 4) and each arm's bespoke folder slug (`01_<slug>`, `02_<slug>`, and so on) and design direction.
+   - Two to three signature key beats from `brief.md` to prototype first as silent styleframes.
+   - The exact arm count, typically 2 to 4, and each arm's bespoke folder slug such as `01_<slug>` and `02_<slug>` and visual language.
    - An explicit do-not-draw list forbidding clutter traps for this topic.
-3. Scaffold those exact arms so every arm symlinks `videos/<slug>/voice/`:
+3. Create the arm directories and `voice/` symlinks:
 
 	```sh
 	explainer visual-candidates <slug> <arm_1> <arm_2> ...
 	```
 
-4. Pre-synthesize the locked script lines from `brief.md` into `videos/<slug>/voice/` once while `breeze-voice-server` is running (polling `GET /health` until `"busy": false` between requests) so all parallel visual arms audit and inspect offline with zero redundant TTS calls and zero GPU contention.
-
-## Phase B. Fan out the chartered visual builders
+## Phase B1. Fast silent key-beat styleframe race
 
 Spawn all visual builder subagents defined in `videos/<slug>/visual-plan.md` in one parallel batch. Give every builder:
 
-- `videos/<slug>/brief.md` (with the requirement to keep every `self.say()` line byte-identical)
-- `videos/<slug>/visual-plan.md` (including its bespoke visual direction and the explicit do-not-draw list)
+- `videos/<slug>/brief.md`
+- `videos/<slug>/visual-plan.md`, including the chosen signature key beats, its bespoke visual direction, and the explicit do-not-draw list
 - `.agents/skills/explainer-video/references/manimgx-api.md`
 - `.agents/skills/explainer-video/references/pedagogy.md`
-- Its exclusive output path `videos/<slug>/visual_candidates/<arm_slug>/scene.py`
+- Its exclusive preview path `videos/<slug>/visual_candidates/<arm_slug>/styleframes.py`
 
-Every visual builder must pass three gates before reporting `PASS`:
+Rules for `styleframes.py`:
 
-1. **Restraint and taste.** Keep at least 40% calm dark negative space, one clear focal object at a time, and obey every item in the do-not-draw list. Delete any decorative shape that does not carry causal weight.
-2. **Immediate visual presence.** Never speak over an empty or header-only stage. Bring the beat's opening visual onto the screen before `self.say()` or on the first one to three words.
-3. **Audit and self-inspection.** Run `explainer visual-audit <arm>/scene.py --strict`, inspect generated `*.visual_review*.png` sheets with your harness's image viewer, and fix every empty opening, clutter warning, layout overlap, or awkward frame before finishing.
+1. **Zero TTS calls.** Subclass `ExplainerScene` and animate only the two to three signature key beats from `visual-plan.md` using `self.play(...)` and `self.wait(...)` with zero `self.say()` calls so every arm renders PNG sheets in seconds offline.
+2. **Restraint and taste.** Keep at least 40 percent calm dark negative space, one focal object at a time, and obey every item in the do-not-draw list. Delete any decorative shape that does not carry causal weight.
+3. **Google Python style.** Keep lines within 80 characters, add clean docstrings, and compute real physics or data values in Python.
+4. **Audit and self-inspect.** Run `explainer visual-audit <arm>/styleframes.py --strict`, open every generated `*.visual_review*.png` sheet with the active client's image viewer, and fix every clutter warning, layout overlap, or awkward frame before reporting `PASS`.
 
-Each builder returns a five line summary (`PASS` or `ISSUES`, visual design approach, `visual-audit` counts, review PNG paths, `scene.py` path).
+Each builder returns a five line summary stating `PASS` or `ISSUES`, visual design approach, `visual-audit` counts, review PNG paths, and `styleframes.py` path.
 
-## Phase C. Central Feynman visual review (`REVIEW_VISUALS`)
+## Phase C. Central Feynman visual review and user taste checkpoint
 
-Spawn one fresh `feynman-reviewer` subagent in `REVIEW_VISUALS` mode. Pass it:
+1. Spawn one fresh `feynman-reviewer` subagent in `REVIEW_VISUALS` mode. Pass it `videos/<slug>/brief.md`, `videos/<slug>/visual-plan.md`, every arm's `explainer visual-audit` output, and the exact paths to every arm's `*.visual_review*.png` sheets and `styleframes.py`.
+2. Save the reviewer's report verbatim to `videos/<slug>/visual-review.md`.
+3. **Pause for user visual taste.** Present the reviewer's **User visual taste digest** along with clickable `file://` links to each arm's rendered PNG sheets and `visual-review.md`. Ask the user to approve the winning visual language, request specific grafts across arms, or flag shapes and layouts to simplify before building the full video.
 
-- `videos/<slug>/brief.md`
-- `videos/<slug>/visual-plan.md`
-- Every arm's `explainer visual-audit` output
-- The exact paths to every arm's `*.visual_review*.png` sheets and `scene.py`
+Skip this pause only if the user explicitly asked to run end to end without stopping.
 
-Save the reviewer's returned report verbatim to `videos/<slug>/visual-review.md`.
+## Phase D. Pre-warm voice, build full `scene.py`, audit, and render
 
-## Phase D. Pick whole, graft, or strip clutter and render final
+Only after the user approves the visual direction from the styleframes:
 
-1. Copy the winning visual candidate to `videos/<slug>/scene.py`.
-2. If the verdict is `APPROVE_WITH_GRAFTS` or `REVISE_VISUALS`, apply the reviewer's approved visual grafts and clutter deletions by hand so the scene keeps one coherent, restrained visual language.
-3. Run `explainer visual-audit videos/<slug>/scene.py --strict` and inspect the updated `*.visual_review*.png` tiles with your harness's image viewer to confirm zero warnings and calm, uncluttered composition.
-4. Run `explainer render videos/<slug>/scene.py` for the final 1080p60 MP4 and `.srt` captions.
+1. Pre-synthesize all locked `self.say()` lines from `brief.md` into `videos/<slug>/voice/` once while `breeze-voice-server` is running. Poll `GET /health` until `"busy": false` between requests so Breeze never drops a clip with HTTP 409.
+2. Expand the winning arm's approved visual language, reviewer grafts, and user taste edits into the complete `videos/<slug>/scene.py` using every `self.say()` line from `brief.md` byte-for-byte. Follow the Google Python Style Guide.
+3. Run `explainer visual-audit videos/<slug>/scene.py --strict` and inspect every generated `*.visual_review*.png` sheet with the active client's image viewer. Confirm zero warnings, zero layout problems, and calm uncluttered framing across every beat.
+4. Run `explainer render videos/<slug>/scene.py --draft` and `explainer render videos/<slug>/scene.py` for the final 1080p60 MP4 and `.srt` captions.
