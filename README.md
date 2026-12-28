@@ -1,10 +1,12 @@
 # Explainer studio
 
-Build 3Blue1Brown style narrated explainer videos for any subject with ManimGX, local full precision Breeze-TTS-2 in `f16`, CPU `faster-whisper` word timing, and a portable Agent Skill built around Richard Feynman's standard of clarity. One Nix flake provides every binary and Python package with no `venv` and no `nix-ld`.
+Build 3Blue1Brown style narrated explainer videos for any subject with ManimGX, local full precision Breeze-TTS-2 in `f16`, CPU `faster-whisper` word timing, and a portable Agent Skill built around Richard Feynman's standard of clarity.
 
 ## Prerequisites
 
-- NixOS with flakes enabled and an NVIDIA Vulkan ICD at `/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json`.
+[Install the Nix package manager](https://nixos.org/download/#nix) on your current Linux distribution and [enable flakes](https://wiki.nixos.org/wiki/Flakes#Nix_standalone). When you run `nix develop`, Nix sets up the versions of Python, FFmpeg, and other tools this project needs.
+
+- An NVIDIA driver with Vulkan support.
 - At least 7 GB of free disk space for `models/breeze-tts-2-f16.gguf`.
 
 ## First time setup
