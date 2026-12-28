@@ -96,7 +96,7 @@ Review the changes with `git diff -- flake.lock npins/sources.json` and run the 
 
 ## Verify the repository
 
-Run all Nix checks, covering `nixfmt`, `ruff` under the Google Python Style Guide, `ty`, `pytest`, cross-client skill and agent validation, and a sandboxed ManimGX inspect test:
+Run all Nix checks, covering `nixfmt`, `ruff` under the Google Python Style Guide, `ty`, `pytest`, and cross-client skill and agent validation. The sandboxed ManimGX test inspects a scene, renders it, and checks that FFmpeg can decode both video and audio.
 
 ```sh
 nix flake check
