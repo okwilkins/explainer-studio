@@ -16,6 +16,7 @@ from explainer_studio.cli import (
     parse_timestamp,
 )
 from explainer_studio.style import (
+    SAFE_Y,
     ExplainerScene,
     make_axes,
     make_equation_card,
@@ -56,10 +57,45 @@ def test_style_helpers_construct_manimgx_mobjects() -> None:
     card = make_equation_card(r"\theta_{t+1} = \theta_t - \eta \nabla L")
     axes = make_axes((-3, 3, 1), (-1, 5, 1))
 
-    assert header is not None
+    assert header.get_top()[1] == pytest.approx(SAFE_Y)
     assert len(card) == 2
     assert axes is not None
     assert issubclass(ExplainerScene, m.Scene)
+
+
+@pytest.mark.parametrize("keep_group", [False, True])
+def test_clear_stage_preserves_nested_members_during_fade(
+    keep_group: bool,
+) -> None:
+    first, second, sibling = m.Dot(), m.Dot(), m.Dot()
+    samples: list[tuple[float, float, float]] = []
+
+    class NestedDemo(ExplainerScene):
+        def construct(self) -> None:
+            if keep_group:
+                self.add(first, second, sibling)
+                keep = (m.VGroup(first, m.VGroup(second)),)
+            else:
+                self.add(m.VGroup(first, m.VGroup(second, sibling)))
+                keep = (first, second)
+
+            first.add_updater(
+                lambda _: samples.append(
+                    (
+                        first.fill_opacity,
+                        second.fill_opacity,
+                        sibling.fill_opacity,
+                    )
+                )
+            )
+            self.clear_stage(*keep, run_time=0.5)
+
+    scene = NestedDemo()
+    scene.render(None)
+
+    assert scene.mobjects == [first, second]
+    assert any(0 < fading < 1 for _, _, fading in samples)
+    assert all(a == b == 1 for a, b, _ in samples)
 
 
 def test_cli_new_creates_workspace_files(tmp_path: Path, monkeypatch) -> None:
@@ -114,12 +150,10 @@ def test_cli_new_creates_workspace_files(tmp_path: Path, monkeypatch) -> None:
     assert "styleframes=empty" in vis_custom.output
     assert "02_pure_phasors" in vis_custom.output
 
-    assert (
-        workspace / "visual_candidates" / "01_winding_curve" / "voice"
-    ).is_symlink()
-    assert (
-        workspace / "visual_candidates" / "02_pure_phasors" / "voice"
-    ).is_symlink()
+    for arm in ("01_winding_curve", "02_pure_phasors"):
+        link = workspace / "visual_candidates" / arm / "voice"
+        assert link.is_symlink()
+        assert link.resolve() == workspace / "voice"
 
     (
         workspace / "visual_candidates" / "01_winding_curve" / "styleframes.py"

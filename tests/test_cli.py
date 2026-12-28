@@ -1,0 +1,132 @@
+"""Behavioral checks for workspace creation, diagnostics, and media output."""
+
+import ast
+import os
+import subprocess
+from pathlib import Path
+from unittest.mock import patch
+
+import pytest
+from typer.testing import CliRunner
+
+from explainer_studio import cli
+
+runner = CliRunner()
+
+
+def test_new_preserves_title(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("EXPLAINER_ROOT", str(tmp_path))
+    title = 'What is "time"?\nA clock\\timer'
+
+    result = runner.invoke(cli.app, ["new", "time", "--title", title])
+
+    assert result.exit_code == 0
+    tree = ast.parse((tmp_path / "videos/time/scene.py").read_text())
+    assert any(
+        isinstance(node, ast.Constant) and node.value == title
+        for node in ast.walk(tree)
+    )
+
+
+@pytest.mark.parametrize("raw", ["nan", "1:inf", "1:02:1e999", "1:-1"])
+def test_invalid_timestamp(raw: str) -> None:
+    with pytest.raises(ValueError):
+        cli.parse_timestamp(raw)
+
+
+def test_rounding_carries_into_next_minute() -> None:
+    assert cli.format_timestamp(59.96) == "01:00.0"
+
+
+@pytest.mark.parametrize("explicit", [True, False])
+def test_doctor_checks_launcher_icd(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, explicit: bool
+) -> None:
+    icd = tmp_path / "custom.json"
+    icd.touch()
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("BREEZE_DEFAULT_VULKAN_ICD", "~/custom.json")
+    monkeypatch.delenv("VK_ICD_FILENAMES", raising=False)
+    if explicit:
+        other = tmp_path / "other.json"
+        other.touch()
+        monkeypatch.setenv("BREEZE_DEFAULT_VULKAN_ICD", "missing.json")
+        monkeypatch.setenv("VK_ICD_FILENAMES", f"{other}{os.pathsep}{icd}")
+
+    with patch.object(cli, "check_server_health", side_effect=ValueError):
+        result = runner.invoke(cli.app, ["doctor"])
+
+    assert any(
+        "[OK  ]" in line and str(icd) in line
+        for line in result.output.splitlines()
+    )
+
+
+def test_frames_extracts_held_frame_and_rejects_eof(tmp_path: Path) -> None:
+    video = tmp_path / "demo.mp4"
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc=size=64x64:rate=1:duration=2",
+            str(video),
+        ],
+        check=True,
+    )
+    frames = tmp_path / "frames"
+
+    result = runner.invoke(cli.app, ["frames", str(video), "0.9,1,1.5"])
+
+    assert result.exit_code == 0, result.output
+    first, second, held = sorted(frames.glob("*.png"))
+    assert first.read_bytes() != second.read_bytes() == held.read_bytes()
+
+    stale = frames / "demo_0003_00s.png"
+    stale.write_bytes(b"previous")
+    result = runner.invoke(cli.app, ["frames", str(video), "3"])
+
+    assert result.exit_code != 0
+    assert " -> " not in result.output
+    assert stale.read_bytes() == b"previous"
+
+
+@pytest.mark.parametrize("name", [[], ["Demo"], ["Other"]])
+@pytest.mark.parametrize("missing", [True, False])
+def test_render_probes_only_selected_output(
+    tmp_path: Path, name: list[str], missing: bool
+) -> None:
+    source = tmp_path / "scene.py"
+    source.write_text("raise AssertionError('unexpected second import')")
+    link = tmp_path / "render here/scene.py"
+    link.parent.mkdir()
+    link.symlink_to(source)
+    video = link.with_name("Demo.mp4")
+    if not missing:
+        video.write_bytes(b"video")
+    (tmp_path / "other.mp4").touch()
+    link.with_name("other.mp4").touch()
+    summary = f"{video}  1.00 s, 1280x720 at 30 fps, 0.1 MB (rendered in 0.2 s)"
+
+    with (
+        patch.object(cli.subprocess, "run") as run,
+        patch.object(cli, "_probe_media") as probe,
+    ):
+        run.return_value.stdout = f"log\n{summary}\nstoryboard: test.png\n"
+        run.return_value.returncode = 0
+        probe.return_value = cli.MediaProbe(1, ("video:h264",))
+        result = runner.invoke(cli.app, ["render", str(link), *name])
+
+    assert run.call_args.args[0] == ["manimgx", "render", str(link), *name]
+    if missing or name == ["Other"]:
+        assert result.exit_code != 0
+        probe.assert_not_called()
+    else:
+        assert result.exit_code == 0, result.output
+        probe.assert_called_once_with(video)
+        assert f"Verified {video}" in result.output

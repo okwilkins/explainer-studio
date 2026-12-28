@@ -82,7 +82,6 @@
         for ref in re.findall(r"\.agents/skills/explainer-video/references/[a-zA-Z0-9._-]+", canon_text):
             assert Path(ref).exists(), f"missing reviewer reference: {ref}"
 
-        # OpenCode slash command
         explainer_cmd = Path(".opencode/commands/explainer.md")
         assert explainer_cmd.exists(), "missing OpenCode /explainer command"
 
@@ -94,7 +93,6 @@
         assert ".agents/skills/explainer-video/SKILL.md" in cmd_text
         assert "$ARGUMENTS" in cmd_text
 
-        # OpenCode native subagent adapter
         opencode_agent = Path(".opencode/agents/feynman-reviewer.md")
         assert opencode_agent.exists(), "missing OpenCode feynman-reviewer.md"
 
@@ -115,7 +113,6 @@
         assert re.search(r"^subagent:\s*true\s*$", agy_front.group(1), re.MULTILINE)
         assert ".agents/skills/explainer-video/references/feynman-reviewer.md" in agy_text
 
-        # Codex native subagent adapter
         codex_agent = Path(".codex/agents/feynman-reviewer.toml")
         assert codex_agent.exists(), "missing Codex feynman-reviewer.toml"
 

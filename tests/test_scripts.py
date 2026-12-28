@@ -118,6 +118,17 @@ def test_setup_links_model_and_creates_writable_voices(
     assert not (tmp_path / "ignored").exists()
 
 
+def test_setup_ignores_invalid_default_icd(
+    tmp_path: Path, model_env: dict[str, str]
+) -> None:
+    model_env["BREEZE_DEFAULT_VULKAN_ICD"] = "~no-such-breeze-user/icd.json"
+
+    proc = _run_server(["--setup-model"], env=model_env)
+
+    assert proc.returncode == 0, proc.stderr
+    assert (tmp_path / "models" / MODEL_FILE).is_file()
+
+
 def test_setup_preserves_existing_file_and_help_skips_nix(
     tmp_path: Path, model_env: dict[str, str]
 ) -> None:
@@ -230,8 +241,8 @@ def test_voice_server_respects_env_overrides_and_help(
             "BREEZE_PORT": "2048",
             "BREEZE_IDLE_UNLOAD": "90",
             "BREEZE_SERVER_BIN": str(fake_server),
-            "BREEZE_DOWNLOAD_BIN": str(fail_download),
             "VK_ICD_FILENAMES": "/custom/icd.json",
+            "BREEZE_DEFAULT_VULKAN_ICD": "~no-such-breeze-user/icd.json",
         },
     )
 
@@ -260,7 +271,7 @@ def test_voice_server_respects_env_overrides_and_help(
             "EXPLAINER_ROOT": str(tmp_path),
             "BREEZE_SERVER_BIN": str(fake_server),
             "BREEZE_DOWNLOAD_BIN": str(fail_download),
-            "BREEZE_DEFAULT_VULKAN_ICD": str(tmp_path / "missing.json"),
+            "BREEZE_DEFAULT_VULKAN_ICD": "~no-such-breeze-user/icd.json",
         },
     )
 
@@ -282,13 +293,7 @@ def test_voice_server_fails_on_missing_custom_model_or_binary(
     extra_env: dict[str, str],
     expected_error: str,
 ) -> None:
-    env = {
-        **model_env,
-        "BREEZE_MODEL_URL": "https://example.invalid/obsolete",
-        "BREEZE_DEFAULT_VULKAN_ICD": str(tmp_path / "missing.json"),
-        **extra_env,
-    }
-    proc = _run_server(env=env)
+    proc = _run_server(env=model_env | extra_env)
 
     assert proc.returncode != 0
     assert expected_error in proc.stderr

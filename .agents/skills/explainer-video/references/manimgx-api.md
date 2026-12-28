@@ -51,7 +51,7 @@ emphatic = make_voice(
 - Full frame is 14.2 units wide by 8.0 units tall, centered at `(0, 0, 0)`.
 - Keep all geometry inside `x` from `-6.3` to `6.3` and `y` from `-2.95` to `3.4`.
 - Keep `y < -2.95` empty for `.srt` subtitles.
-- Place top headers with `to_edge(m.UP, buff=0.45)`.
+- Use `make_header()` to align the top of each header with the safe area.
 
 ## Word synced narration and sections
 

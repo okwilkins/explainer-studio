@@ -70,7 +70,7 @@ class ServerConfig:
         vulkan_icd = Path(
             env.get("BREEZE_DEFAULT_VULKAN_ICD", "").strip()
             or DEFAULT_VULKAN_ICD
-        ).expanduser()
+        )
 
         path_env = env.get("PATH")
         server_bin = shutil.which(
@@ -180,9 +180,6 @@ def prepare_launch(
         )
 
     env_out = dict(env_in)
-    if not env_out.get("VK_ICD_FILENAMES") and config.vulkan_icd.is_file():
-        env_out["VK_ICD_FILENAMES"] = str(config.vulkan_icd)
-
     if any(arg in ("-h", "--help") for arg in extra_args):
         return config.server_bin, [config.server_bin, *extra_args], env_out
 
@@ -194,6 +191,11 @@ def prepare_launch(
         )
 
     config.voices_dir.mkdir(parents=True, exist_ok=True)
+
+    if not env_out.get("VK_ICD_FILENAMES"):
+        vulkan_icd = config.vulkan_icd.expanduser()
+        if vulkan_icd.is_file():
+            env_out["VK_ICD_FILENAMES"] = str(vulkan_icd)
 
     argv = [
         config.server_bin,

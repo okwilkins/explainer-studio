@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Unpack
 
 import manimgx as m
 from manimgx.animation.timeline import (
     Animation,
     AnimationGroup,
-    Succession,
     Wait,
+    windows,
 )
+from manimgx.animation.transform import TransformOptions
 from manimgx.audio import Speech
 from manimgx.cli.scenes import load as load_scene_module
 from manimgx.cli.scenes import pick as pick_scene_class
@@ -47,27 +50,6 @@ class VisualAuditReport:
     symbol_count: int
     text_count: int
     box_count: int
-
-
-def _animation_start_and_end(anim: Animation) -> tuple[float, float]:
-    if isinstance(anim, Succession):
-        cursor = 0.0
-        first_visual: float | None = None
-        last_visual = 0.0
-
-        for child in anim.animations:
-            dur = float(child.run_time)
-            if not isinstance(child, Wait | Speech):
-                if first_visual is None:
-                    first_visual = cursor
-                last_visual = cursor + dur
-            cursor += dur
-
-        if first_visual is None:
-            return cursor, cursor
-        return first_visual, last_visual
-
-    return 0.0, float(anim.run_time)
 
 
 def _count_scene_kinds(mobjects: list[m.Mobject]) -> tuple[int, int, int]:
@@ -123,9 +105,10 @@ def audit_scene(
 
     issues: list[VisualIssue] = []
     sample_times: list[float] = []
+    still_times: set[float] = set()
     clutter_flagged: set[tuple[str, str]] = set()
 
-    prev_mobject_count = 0
+    opening_count = 0
     peak_symbols = 0
     peak_texts = 0
     peak_boxes = 0
@@ -134,12 +117,40 @@ def audit_scene(
         sections = scene.film.sections
         return sections[-1].name if sections else "scene"
 
+    # The film hook runs after animations have changed the stage.
+    play_scene = scene.play
+
+    def record_opening(
+        *animations: Animation, **options: Unpack[TransformOptions]
+    ) -> None:
+        nonlocal opening_count
+        opening_count = len(scene.mobjects)
+        play_scene(*animations, **options)
+
+    scene.play = record_opening
+
+    # ExplainerScene.say calls wait internally for the pause after each line.
+    in_say = False
+
+    def track_speech[**P](say: Callable[P, Speech]) -> Callable[P, Speech]:
+        def record_say(*args: P.args, **kwargs: P.kwargs) -> Speech:
+            nonlocal in_say
+            in_say = True
+            try:
+                return say(*args, **kwargs)
+            finally:
+                in_say = False
+
+        return record_say
+
+    scene.say = track_speech(scene.say)
+
     def hook(play: Play, animations: tuple[Animation, ...]) -> None:
-        nonlocal prev_mobject_count, peak_symbols, peak_texts, peak_boxes
+        nonlocal peak_symbols, peak_texts, peak_boxes
 
         start_s = float(play.start)
         end_s = float(play.end)
-        dur_s = end_s - start_s
+        play_duration = play.end - play.start
         beat = current_beat()
 
         symbols, texts, boxes = _count_scene_kinds(scene.mobjects)
@@ -197,11 +208,25 @@ def audit_scene(
         if is_say:
             group = animations[0]
             assert isinstance(group, AnimationGroup)
-            visual_children = [
-                child
-                for child in group.animations
-                if not isinstance(child, Speech | Wait)
-            ]
+            parts = windows(group)
+            speech = next(w for w in parts if isinstance(w.part, Speech))
+            # say starts speech immediately but waits for longer visuals.
+            duration = (
+                1 if speech.closes is None else speech.closes
+            ) * play_duration
+            dur_s = float(duration)
+            end_s = start_s + dur_s
+            motion = sorted(
+                (
+                    window.opens * play_duration,
+                    duration
+                    if window.closes is None
+                    else min(duration, window.closes * play_duration),
+                )
+                for window in parts
+                if not isinstance(window.part, Speech | Wait)
+                and window.opens * play_duration < duration
+            )
 
             # Sample right after speech begins to catch empty openings.
             sample_times.append(round(min(end_s, start_s + 0.6), 2))
@@ -209,15 +234,15 @@ def audit_scene(
                 sample_times.append(round(start_s + dur_s * 0.5, 2))
             sample_times.append(round(end_s, 2))
 
-            if not visual_children:
-                if prev_mobject_count <= 1:
+            if not motion:
+                if opening_count <= 1 and dur_s > EMPTY_STAGE_DELAY_LIMIT_S:
                     issues.append(
                         VisualIssue(
                             kind="EMPTY_STAGE_SPEAKING",
                             time_s=round(start_s, 2),
                             beat=beat,
                             detail=(
-                                f"Stage holds {prev_mobject_count} object(s) "
+                                f"Stage holds {opening_count} object(s) "
                                 f"while speaking for {dur_s:.1f}s with no "
                                 "visual animation."
                             ),
@@ -236,13 +261,9 @@ def audit_scene(
                         )
                     )
             else:
-                windows = sorted(
-                    _animation_start_and_end(child) for child in visual_children
-                )
-
-                first_start = windows[0][0]
+                first_start = motion[0][0]
                 if (
-                    prev_mobject_count <= 1
+                    opening_count <= 1
                     and first_start > EMPTY_STAGE_DELAY_LIMIT_S
                 ):
                     issues.append(
@@ -251,7 +272,7 @@ def audit_scene(
                             time_s=round(start_s, 2),
                             beat=beat,
                             detail=(
-                                f"Stage holds only {prev_mobject_count} "
+                                f"Stage holds only {opening_count} "
                                 f"object(s) for {first_start:.1f}s after "
                                 "narration starts. Move the first visual "
                                 "earlier or bring the subject on stage before "
@@ -272,8 +293,8 @@ def audit_scene(
                         )
                     )
 
-                covered_until = windows[0][1]
-                for w_start, w_end in windows[1:]:
+                covered_until = motion[0][1]
+                for w_start, w_end in motion[1:]:
                     gap = w_start - covered_until
                     if gap > STATIC_SPEECH_GAP_LIMIT_S:
                         issues.append(
@@ -290,7 +311,7 @@ def audit_scene(
 
                     covered_until = max(covered_until, w_end)
 
-                tail_gap = dur_s - covered_until
+                tail_gap = duration - covered_until
                 if tail_gap > STATIC_SPEECH_GAP_LIMIT_S:
                     issues.append(
                         VisualIssue(
@@ -303,10 +324,11 @@ def audit_scene(
                             ),
                         )
                     )
-        elif not all(isinstance(anim, Wait) for anim in animations):
+        elif all(isinstance(anim, Wait) for anim in animations):
+            if not in_say:
+                still_times.add(round((start_s + end_s) / 2, 2))
+        else:
             sample_times.append(round(end_s, 2))
-
-        prev_mobject_count = len(scene.mobjects)
 
     scene.render(None, plays=hook)
 
@@ -333,7 +355,7 @@ def audit_scene(
         scene_name=scene_cls.__name__,
         duration_s=round(float(scene.clock), 2),
         issues=tuple(issues),
-        sample_times=tuple(dedup_times),
+        sample_times=tuple(sorted(still_times.union(dedup_times))),
         symbol_count=peak_symbols,
         text_count=peak_texts,
         box_count=peak_boxes,

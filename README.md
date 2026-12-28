@@ -72,12 +72,14 @@ explainer visual-candidates my-topic 01_minimal_geometry 02_morphing_diagram
 explainer visual-audit videos/my-topic/scene.py --strict
 explainer inspect videos/my-topic/scene.py
 explainer beats videos/my-topic/scene.py
-explainer frames videos/my-topic/Explainer.mp4 0:15,0:42
 explainer render videos/my-topic/scene.py --draft
+explainer frames videos/my-topic/Explainer.mp4 0:00,0:01
 explainer render videos/my-topic/scene.py
 ```
 
-Outputs land in `videos/<slug>/` as `<Scene>.mp4`, `<Scene>.srt`, `<Scene>.storyboard.png`, and cached voice files under `videos/<slug>/voice/`. To expand or revise one part of a finished video, name the beat or timestamp to edit. Untouched `self.say()` lines play from `videos/<slug>/voice/` without calling Breeze again.
+Outputs land in `videos/<slug>/` as `<Scene>.mp4`, `<Scene>.srt`, `<Scene>.storyboard.png`, and cached voice files under `videos/<slug>/voice/`. To expand or revise one part of a finished video, name the beat or timestamp to edit. Untouched `self.say()` lines reuse the cache when the voice settings match.
+
+The cache now distinguishes word alignment, loudness normalization, and Whisper model settings. Older clips lack this information. Start `breeze-voice-server` for the first build of an existing scene after upgrading.
 
 ## Update Nix dependencies
 
