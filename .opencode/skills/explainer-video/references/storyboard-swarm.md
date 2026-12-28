@@ -1,69 +1,60 @@
-# Storyboard and script swarm with central Feynman review
+# Dynamic storyboard and script swarm
 
-Use this workflow to cast a wide net across visual metaphors, story arcs, and spoken scripts before writing `scene.py`. Skip the swarm only when the user supplies a finished storyboard or requests a single-beat edit.
+Use this workflow to explore genuinely different story arcs and scripts before locking `videos/<slug>/brief.md`. Skip it only when the user hands you a finished script or asks for a surgical edit to one beat.
 
-Open a todo list with five entries before spawning workers: `Frame`, `Fan out`, `Feynman review`, `Graft and lock`, and `Build and verify`.
+Never hardcode the number of agents or their roles. Let `feynman-reviewer` dictate the exact swarm roster for each topic.
 
-## Phase A. Frame
+Open a todo list with five entries before starting: `Plan swarm`, `Fan out`, `Feynman review`, `Synthesize brief`, and `Visual swarm and render`.
+
+## Phase A. Plan the storyboard swarm (`PLAN_STORYBOARD_SWARM`)
 
 1. Ingest external material first when given an arXiv ID, PDF, or codebase path so every worker reads the same `videos/<slug>/source.md`.
-2. Create isolated candidate paths under `videos/<slug>/candidates/` so parallel workers never touch the same file:
-   - `videos/<slug>/candidates/01_first_principles.md`
-   - `videos/<slug>/candidates/02_counterexample.md`
-   - `videos/<slug>/candidates/03_concrete_toy.md`
-   - `videos/<slug>/candidates/04_inverted_reveal.md`
-3. State the target video length and audience assumptions in one sentence.
-4. Check `/home/oli/.config/opencode/pstack-models.md` if present to pick diverse worker and reviewer models. If no model file exists, omit `model` so workers inherit the session model and state that all arms used the same model.
+2. Spawn one `feynman-reviewer` subagent in `PLAN_STORYBOARD_SWARM` mode. Pass it the topic, any user preferences (such as depth or desired length), and `videos/<slug>/source.md` when present.
+3. Save its returned charter verbatim to `videos/<slug>/storyboard-plan.md`. The charter sets:
+   - The natural runtime range for this topic (no artificial two-minute cap).
+   - The familiar starting ground and base-principles buildup sequence.
+   - The exact number of storyboard workers to spawn (typically 2 to 5) and each worker's bespoke filename slug (`01_<slug>.md`, `02_<slug>.md`, and so on) and narrative design angle.
+   - Shared story guardrails naming what must be built gradually rather than dumped cold.
+4. Check `/home/oli/.config/opencode/pstack-models.md` if present to pick diverse worker and reviewer models. If no model file exists, omit `model` so workers inherit the session model and note that all arms used the same model.
 
-## Phase B. Fan out
+## Phase B. Fan out the chartered storyboard workers
 
-Spawn all four `general` subagents in one message. Each worker brief must stand alone and include:
+Spawn all storyboard `general` subagents defined in `videos/<slug>/storyboard-plan.md` in one parallel batch. Each worker prompt must stand alone and include:
 
-- The topic and target length.
+- The topic, natural runtime target, and shared guardrails from `videos/<slug>/storyboard-plan.md`.
 - The exact path to `videos/<slug>/source.md` when present.
 - Instruction to read `.opencode/skills/explainer-video/references/pedagogy.md` and `references/writing-style.md`.
-- Its own exclusive output file path under `videos/<slug>/candidates/`.
-- Its assigned explanatory lens from the table below.
-- Instruction to return only a five line summary (`PASS` or `BLOCKED`, central metaphor, beat count, word count, output path) so the main context stays small.
-
-| Candidate file | Lens | Angle |
-| :--- | :--- | :--- |
-| `01_first_principles.md` | First principles | Strip away all terminology and build the idea from the single underlying invariant. |
-| `02_counterexample.md` | Counterexample | Open with the most plausible wrong guess, push it until it breaks, and let the repair expose the real mechanism. |
-| `03_concrete_toy.md` | Concrete toy | Run the smallest computable example with real numbers or states, then zoom out to the general law. |
-| `04_inverted_reveal.md` | Inverted reveal | Start from the surprising end result or real-world consequence, then peel back one layer at a time to show why it happens. |
+- Its own exclusive output file path `videos/<slug>/candidates/<agent_slug>.md`.
+- Its bespoke role, narrative entry point, and trap to avoid from `storyboard-plan.md`.
+- Instruction to return only a five line summary (`PASS` or `BLOCKED`, central story spine, beat count, word count, output path).
 
 Every candidate file must contain these sections:
 
 1. **Central idea in one plain sentence.**
-2. **Misconception to break.**
-3. **Visual mechanism and fixed color/zone map.**
-4. **Named beats** (`01_...`, `02_...`) with exact on-screen visuals and full `self.say("... [bracket] ...")` lines obeying `references/writing-style.md`.
+2. **Base-principles starting ground and story arc** showing how each beat earns the next question instead of dumping the viewer in.
+3. **Minimal visual motif and fixed color/zone map.**
+4. **Named beats** (`01_...`, `02_...`) with restrained ManimGX visual staging and full `self.say("... [bracket] ...")` lines obeying `references/writing-style.md`.
 5. **Alternatives rejected** in two to three bullets.
 
-If a worker drops out or fails to write its file, proceed with the remaining candidates and note the dropout in the final synthesis.
+If a worker drops out, proceed with the remaining candidates and note the dropout in `brief.md`.
 
-## Phase C. Central Feynman review
+## Phase C. Central Feynman review (`REVIEW_STORYBOARDS`)
 
-After all Phase B workers finish, spawn one fresh `feynman-reviewer` subagent. Pass it:
+After all workers complete, run `explainer candidates <slug>` and spawn one fresh `feynman-reviewer` subagent in `REVIEW_STORYBOARDS` mode. Pass it:
 
-- The topic and target length.
-- The path to `videos/<slug>/source.md` when present.
-- The exact paths to all completed `videos/<slug>/candidates/*.md` files.
+- `videos/<slug>/storyboard-plan.md`
+- `videos/<slug>/source.md` when present
+- Every completed `videos/<slug>/candidates/*.md` file
 
-Save the reviewer's returned report verbatim to `videos/<slug>/feynman-review.md`.
+Save its report verbatim to `videos/<slug>/feynman-review.md`.
 
-If the verdict is `REFRAME`, read the reviewer's stated missing mechanism, sharpen the Phase A framing, and run one fresh Phase B pass before coding.
+If the verdict is `REFRAME`, read the reviewer's stated buildup gap and run one fresh Phase B pass before writing `brief.md`.
 
-## Phase D. Graft and lock
+## Phase D. Pick whole or graft into `brief.md`
 
 Read `videos/<slug>/feynman-review.md` and the winning candidate end to end.
 
-1. Start from the single winning base. Never stitch conflicting visual metaphors from different candidates.
-2. Fold each approved graft in by hand so every beat shares one visual language, one color map, and one narrator voice.
-3. Audit every final `self.say()` line against `references/writing-style.md`.
-4. Write `videos/<slug>/brief.md` with the locked storyboard, full spoken script, and a short `## Synthesis` section naming the winning base, each accepted graft and its source candidate, what was cut, and any worker dropouts.
-
-## Phase E. Build and verify
-
-Proceed to `scene.py`, `explainer inspect`, storyboard PNG reading, and `explainer render` as specified in `SKILL.md`.
+- If the verdict is `APPROVE_WHOLE`, lock the winning candidate's story and script directly into `videos/<slug>/brief.md`.
+- If the verdict is `APPROVE_WITH_GRAFTS`, start from the single winning base and fold in only the reviewer's approved parts by hand so the video keeps one unified story voice and visual motif.
+- Audit every final `self.say()` line against `references/writing-style.md`.
+- Include a short `## Synthesis` note recording the reviewer's roster, the winning base, any accepted grafts or cuts, and any dropouts.

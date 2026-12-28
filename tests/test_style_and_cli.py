@@ -42,8 +42,27 @@ def test_cli_new_creates_workspace_files(tmp_path: Path, monkeypatch) -> None:
     )
     cand_res = runner.invoke(app, ["candidates", "fourier-series"])
     assert cand_res.exit_code == 0, cand_res.output
+    assert "storyboard-plan.md: missing" in cand_res.output
     assert "01_first_principles.md" in cand_res.output
     assert "1 say() lines" in cand_res.output
+
+    vis_empty = runner.invoke(app, ["visual-candidates", "fourier-series"])
+    assert vis_empty.exit_code == 0, vis_empty.output
+    assert "No visual arms yet" in vis_empty.output
+
+    vis_custom = runner.invoke(
+        app, ["visual-candidates", "fourier-series", "01_winding_curve", "02_pure_phasors"]
+    )
+    assert vis_custom.exit_code == 0, vis_custom.output
+    assert "01_winding_curve" in vis_custom.output
+    assert "02_pure_phasors" in vis_custom.output
+    assert (workspace / "visual_candidates" / "01_winding_curve" / "voice").is_symlink()
+    assert (workspace / "visual_candidates" / "02_pure_phasors" / "voice").is_symlink()
+
+    vis_list = runner.invoke(app, ["visual-candidates", "fourier-series"])
+    assert vis_list.exit_code == 0, vis_list.output
+    assert "01_winding_curve" in vis_list.output
+    assert "02_pure_phasors" in vis_list.output
 
 
 def test_parse_and_format_timestamp() -> None:

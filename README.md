@@ -42,12 +42,12 @@ Build 3Blue1Brown style narrated explainer videos for any subject with ManimGX, 
 
 ## Create or edit a video
 
-Open OpenCode in this directory and ask for an explanation of any topic, codebase, PDF, or arXiv paper. OpenCode loads the project skill at `.opencode/skills/explainer-video/SKILL.md` and the central reviewer agent at `.opencode/agents/feynman-reviewer.md`.
+Open OpenCode in this directory and ask for an explanation of any topic, codebase, PDF, or arXiv paper. OpenCode loads the project skill at `.opencode/skills/explainer-video/SKILL.md` and the central director and reviewer agent at `.opencode/agents/feynman-reviewer.md`.
 
-For new videos, the skill runs two parallel swarms judged by `feynman-reviewer`:
+For new videos, `feynman-reviewer` dynamically plans and judges two parallel swarms with no hardcoded agent roles and no artificial two-minute runtime cap:
 
-1. A four-lens storyboard and script swarm under `videos/<slug>/candidates/` (first principles, counterexample, concrete toy, and inverted reveal) that locks `videos/<slug>/brief.md`.
-2. A three-arm visual direction swarm under `videos/<slug>/visual_candidates/` (geometric minimalism, physical simulation, and continuous spatial diagram) sharing `videos/<slug>/voice/`, audited with `explainer visual-audit` and judged on actual rendered PNG tiles before writing the final `videos/<slug>/scene.py`.
+1. **Storyboard and script swarm.** `feynman-reviewer` chooses the natural runtime, base-principles starting point, worker count, and bespoke story roles (`videos/<slug>/storyboard-plan.md`), fans out candidates under `videos/<slug>/candidates/`, and picks a winning story whole or combines the strongest parts into `videos/<slug>/brief.md`.
+2. **Visual direction swarm.** `feynman-reviewer` reads `brief.md`, decides how many visual designers fit this topic, assigns bespoke minimal visual directions plus an explicit do-not-draw list (`videos/<slug>/visual-plan.md`), audits every arm under `videos/<slug>/visual_candidates/` with `explainer visual-audit`, and judges the rendered PNG sheets on taste, restraint, negative space, and clarity before writing `videos/<slug>/scene.py`.
 
 To run each stage directly inside `nix develop`, use the `explainer` CLI:
 
@@ -55,7 +55,7 @@ To run each stage directly inside `nix develop`, use the `explainer` CLI:
 explainer new my-topic --title "My Topic"
 explainer ingest https://arxiv.org/abs/1706.03762 --slug my-topic
 explainer candidates my-topic
-explainer visual-candidates my-topic
+explainer visual-candidates my-topic 01_minimal_geometry 02_morphing_diagram
 explainer visual-audit videos/my-topic/scene.py --strict
 explainer inspect videos/my-topic/scene.py
 explainer beats videos/my-topic/scene.py

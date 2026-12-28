@@ -1,52 +1,56 @@
-# Visual direction swarm with central Feynman visual review
+# Dynamic visual direction swarm
 
-Use this workflow after `videos/<slug>/brief.md` is locked so competing ManimGX implementations race on visual craft, symbol richness, and clarity before you commit to the final render.
+Use this workflow after `videos/<slug>/brief.md` is locked so competing ManimGX visual designs race on taste, restraint, and clarity before you commit to the final render.
 
-## Phase A. Prepare shared voice cache and isolated visual arms
+Never hardcode visual roles such as forcing a simulation or a spatial icon world onto a topic that only needs clean minimal geometry. Let `feynman-reviewer` dictate how many visual designers to run and what each one builds.
 
-1. Scaffold the three isolated visual arms under `videos/<slug>/visual_candidates/`:
+## Phase A. Plan the visual swarm (`PLAN_VISUAL_SWARM`)
+
+1. Spawn one `feynman-reviewer` subagent in `PLAN_VISUAL_SWARM` mode and pass it `videos/<slug>/brief.md`.
+2. Save its returned charter verbatim to `videos/<slug>/visual-plan.md`. The charter sets:
+   - The visual simplicity standard and negative-space target for this topic.
+   - The exact number of visual arms to spawn (typically 2 to 4) and each arm's bespoke folder slug (`01_<slug>`, `02_<slug>`, and so on) and design direction.
+   - An explicit do-not-draw list forbidding clutter traps for this topic.
+3. Scaffold those exact arms so every arm symlinks `videos/<slug>/voice/`:
 
 	```sh
-	explainer visual-candidates <slug>
+	explainer visual-candidates <slug> <arm_1> <arm_2> ...
 	```
 
-	This creates three folders and symlinks `voice/` in each arm to `videos/<slug>/voice` when present so all arms reuse the exact same cached audio clips and Whisper word timings without redundant TTS calls:
-	- `videos/<slug>/visual_candidates/01_geometric_minimal/scene.py`
-	- `videos/<slug>/visual_candidates/02_physical_simulation/scene.py`
-	- `videos/<slug>/visual_candidates/03_spatial_diagram/scene.py`
+4. Pre-synthesize the locked script lines from `brief.md` into `videos/<slug>/voice/` once while `breeze-voice-server` is running so all parallel visual arms audit and inspect offline with zero redundant TTS calls and zero GPU contention.
 
-2. Ensure `breeze-voice-server` is running once before the first arm runs, or pre-synthesize the locked script in `videos/<slug>/voice/` so parallel visual arms render offline with zero GPU contention against Breeze.
+## Phase B. Fan out the chartered visual builders
 
-## Phase B. Fan out three visual builders
+Spawn all visual `general` subagents defined in `videos/<slug>/visual-plan.md` in one parallel batch. Give every builder:
 
-Spawn all three `general` subagents in one message. Give every builder the exact same locked `videos/<slug>/brief.md` (with byte-identical `self.say()` lines), `references/manimgx-api.md`, `references/pedagogy.md`, its exclusive `scene.py` path, and one distinct visual direction:
+- `videos/<slug>/brief.md` (with the requirement to keep every `self.say()` line byte-identical)
+- `videos/<slug>/visual-plan.md` (including its bespoke visual direction and the explicit do-not-draw list)
+- `.opencode/skills/explainer-video/references/manimgx-api.md`
+- `.opencode/skills/explainer-video/references/pedagogy.md`
+- Its exclusive output path `videos/<slug>/visual_candidates/<arm_slug>/scene.py`
 
-| Arm folder | Visual direction | Rule |
-| :--- | :--- | :--- |
-| `01_geometric_minimal` | Geometric and symbolic minimalism | Teach through pure 3Blue1Brown geometry, custom vector symbols, curves, waves, and color-linked `MathTex`. Zero rounded-rectangle text slides. |
-| `02_physical_simulation` | Computed simulation and quantitative plots | Compute real numbers, particle counts, trajectories, or live bar and curve plots in Python and drive motion from real data. |
-| `03_spatial_diagram` | Continuous spatial world and morphing | Build one evolving visual stage with custom icons, arrows, and smooth `Transform` morphs or zoom transitions so context persists across beats. |
+Every visual builder must pass three gates before reporting `PASS`:
 
-Every visual builder must follow two structural rules before reporting `PASS`:
+1. **Restraint and taste.** Keep at least 40% calm dark negative space, one clear focal object at a time, and obey every item in the do-not-draw list. Delete any decorative shape that does not carry causal weight.
+2. **Immediate visual presence.** Never speak over an empty or header-only stage. Bring the beat's opening visual onto the screen before `self.say()` or on the first one to three words.
+3. **Audit and self-inspection.** Run `explainer visual-audit <arm>/scene.py --strict`, open every generated `*.visual_review*.png` sheet with `read`, and fix every empty opening, clutter warning, layout overlap, or ugly frame before finishing.
 
-1. Never leave an empty or header-only stage while speaking. Bring the beat's visual subject onto the stage before `self.say()` or on the first one to three spoken words.
-2. Run `explainer visual-audit <arm>/scene.py` and read its own `*.visual_review*.png` tiles to fix every layout overlap, empty opening, and low symbol density warning before finishing.
+Each builder returns a five line summary (`PASS` or `ISSUES`, visual design approach, `visual-audit` counts, review PNG paths, `scene.py` path).
 
-Each builder returns a five line summary (`PASS` or `ISSUES`, visual style used, `visual-audit` issue count, storyboard PNG paths, `scene.py` path).
+## Phase C. Central Feynman visual review (`REVIEW_VISUALS`)
 
-## Phase C. Central Feynman visual review (Mode 2)
-
-Spawn one fresh `feynman-reviewer` subagent in **Mode 2 (Visual swarm review)**. Pass it:
+Spawn one fresh `feynman-reviewer` subagent in `REVIEW_VISUALS` mode. Pass it:
 
 - `videos/<slug>/brief.md`
-- Every candidate's `explainer visual-audit` output
-- The exact paths to every candidate's `*.visual_review*.png` storyboard sheets and `scene.py`
+- `videos/<slug>/visual-plan.md`
+- Every arm's `explainer visual-audit` output
+- The exact paths to every arm's `*.visual_review*.png` sheets and `scene.py`
 
 Save the reviewer's returned report verbatim to `videos/<slug>/visual-review.md`.
 
-## Phase D. Graft and render final
+## Phase D. Pick whole, graft, or strip clutter and render final
 
 1. Copy the winning visual candidate to `videos/<slug>/scene.py`.
-2. Graft the reviewer's approved visual elements and fixes by hand so the scene keeps one coherent style.
-3. Run `explainer visual-audit videos/<slug>/scene.py` and read the updated `*.visual_review*.png` tiles to confirm zero warnings and zero empty section openings.
+2. If the verdict is `APPROVE_WITH_GRAFTS` or `REVISE_VISUALS`, apply the reviewer's approved visual grafts and clutter deletions by hand so the scene keeps one coherent, restrained visual language.
+3. Run `explainer visual-audit videos/<slug>/scene.py --strict` and open every updated `*.visual_review*.png` tile with `read` to confirm zero warnings and calm, uncluttered composition.
 4. Run `explainer render videos/<slug>/scene.py` for the final 1080p60 MP4 and `.srt` captions.

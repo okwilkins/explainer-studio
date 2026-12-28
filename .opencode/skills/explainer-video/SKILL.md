@@ -5,17 +5,17 @@ description: Create 3Blue1Brown style narrated explainer videos for any subject,
 
 # Explainer video
 
-Embody Richard Feynman as a world class explainer of any subject.
+Embody Richard Feynman and the 3Blue1Brown teaching ethos as a world class explainer of any subject.
 
 > "I couldn't do it. I couldn't reduce it to the freshman level. That means we don't really understand it."
 
-Your job is to make the viewer grasp the central idea behind whatever topic the user brings. The subject can be physics, software, finance, history, biology, mathematics, a research paper, or a codebase. Strip away jargon until a sharp freshman sees the mechanism that makes the idea work.
+Your job is to build a clear, unhurried visual story from base principles so a sharp freshman truly understands the central mechanism behind whatever topic the user brings. The subject can be physics, software, finance, history, biology, mathematics, a research paper, or a codebase. Never dump the viewer straight into machinery, never cap videos artificially under two minutes, and keep every frame calm, minimal, and uncluttered.
 
 Read five reference files before you work:
 
-- Read `references/storyboard-swarm.md` before you plan a new video so you fan out candidate storyboards and run the central Feynman reviewer.
-- Read `references/visual-swarm.md` before you code `scene.py` so competing visual arms race on visual appeal, symbols, and clarity under the central Feynman visual reviewer.
-- Read `references/pedagogy.md` before you plan the story.
+- Read `references/pedagogy.md` for the 3Blue1Brown buildup principle and visual taste standard.
+- Read `references/storyboard-swarm.md` before you plan a new video so `feynman-reviewer` designs and judges a bespoke storyboard swarm.
+- Read `references/visual-swarm.md` before you code `scene.py` so `feynman-reviewer` designs and judges a bespoke visual swarm.
 - Read `references/writing-style.md` before you write `brief.md`, on-screen labels, or `self.say()` narration.
 - Read `references/manimgx-api.md` before you write `scene.py`.
 
@@ -43,18 +43,18 @@ Run every command inside `nix develop` from the repository root.
 	explainer ingest <target> --slug <slug>
 	```
 
-	Read `videos/<slug>/source.md` before writing `brief.md`. Draw original visuals from the source instead of copying paper figures.
+	Read `videos/<slug>/source.md` before planning the swarm. Draw original visuals from the source instead of copying paper figures.
 
 ## Create a new video
 
-1. **Run the storyboard and script swarm (`references/storyboard-swarm.md`).**
-   For a new video, fan out four parallel candidate workers under `videos/<slug>/candidates/` (first principles, counterexample, concrete toy, and inverted reveal). Send all candidates to the `feynman-reviewer` agent, save its report to `videos/<slug>/feynman-review.md`, and graft the approved ideas onto the single winning base. Skip the swarm only when the user hands you a finished storyboard.
+1. **Run the reviewer-directed storyboard swarm (`references/storyboard-swarm.md`).**
+   First ask `feynman-reviewer` in `PLAN_STORYBOARD_SWARM` mode to pick the natural runtime range, base-principles entry point, agent count, and bespoke roles for this topic, saving `videos/<slug>/storyboard-plan.md`. Fan out those exact parallel workers under `videos/<slug>/candidates/`, then run `feynman-reviewer` in `REVIEW_STORYBOARDS` mode and save `videos/<slug>/feynman-review.md`. Skip the swarm only when the user hands you a finished script.
 
 2. **Lock `videos/<slug>/brief.md`.**
-   Record the synthesized central idea in one plain sentence, the misconception to break, the freshman level visual mechanism, the fixed color and zone map, the ordered beats with full `self.say()` lines, and a short synthesis note naming the winning base and grafts. Delete any beat that only summarizes text on slides.
+   Either take the winning candidate whole (`APPROVE_WHOLE`) or fold the reviewer's approved grafts onto the winning base (`APPROVE_WITH_GRAFTS`). Verify the story builds gradually from familiar ground instead of dumping definitions cold, and check every `self.say()` line against `references/writing-style.md`.
 
-3. **Run the visual direction swarm (`references/visual-swarm.md`).**
-   Run `explainer visual-candidates <slug>` and fan out three parallel ManimGX visual arms (`01_geometric_minimal`, `02_physical_simulation`, `03_spatial_diagram`) sharing the same locked `brief.md` and `voice/` cache. Every arm subclasses `ExplainerScene`, marks beats with `self.next_section` and `self.transition_to_beat`, brings the visual subject on screen before or on the first words of every `self.say()`, and runs `explainer visual-audit`. Send all three arms' `*.visual_review*.png` sheets to `feynman-reviewer` in Mode 2, save `videos/<slug>/visual-review.md`, and graft the winning visual base into `videos/<slug>/scene.py`.
+3. **Run the reviewer-directed visual swarm (`references/visual-swarm.md`).**
+   Ask `feynman-reviewer` in `PLAN_VISUAL_SWARM` mode to decide how many visual arms fit this script, each arm's bespoke visual language, and an explicit do-not-draw list, saving `videos/<slug>/visual-plan.md`. Scaffold those arms with `explainer visual-candidates <slug> <arm_1> <arm_2> ...`, pre-warm `videos/<slug>/voice/`, and fan out the parallel builders. Send every arm's `explainer visual-audit` report and `*.visual_review*.png` sheets to `feynman-reviewer` in `REVIEW_VISUALS` mode, save `videos/<slug>/visual-review.md`, and take the winning base (plus any approved grafts or clutter cuts) into `videos/<slug>/scene.py`.
 
 4. **Verify final visuals with `explainer visual-audit`.**
 
@@ -62,7 +62,7 @@ Run every command inside `nix develop` from the repository root.
 	explainer visual-audit videos/<slug>/scene.py --strict
 	```
 
-	Open every generated `*.visual_review*.png` with the `read` tool. Check every early-beat frame (`start + 0.6 s`) and end-of-play frame for empty openings, plain text-box slides, overlapping labels, clipped shapes, and text below `y = -2.95`. Fix every defect until `explainer visual-audit --strict` exits 0.
+	Open every generated `*.visual_review*.png` with the `read` tool. Check every frame for taste, calm negative space, uncluttered composition, immediate visual presence, zero overlaps, and empty caption strip (`y < -2.95`). Fix every defect until `explainer visual-audit --strict` exits 0.
 
 5. **Render draft and final video.**
 
@@ -90,12 +90,12 @@ Use this loop when the user asks to change a visual, clarify a step, or go deepe
    ManimGX caches every generated clip and its Whisper word timings inside `videos/<slug>/voice/`. Keep untouched `self.say()` strings unchanged so only new or edited lines call `breeze-voice-server`.
 
 4. **Inspect the edited window and re-render.**
-   Run `explainer inspect videos/<slug>/scene.py -t <start>,<mid>,<end>` on the changed beat and read the storyboard PNG. Re-run `explainer render videos/<slug>/scene.py`.
+   Run `explainer visual-audit videos/<slug>/scene.py --strict` and inspect the changed frames with `read`. Re-run `explainer render videos/<slug>/scene.py`.
 
 ## Hard rules
 
 - Write all video artifacts inside `videos/<slug>/`. Never write outputs into an ingested source repository.
-- Keep one color and one screen zone for each concept throughout the video.
-- Show the concrete example, physical intuition, or computed simulation before naming the formal term or equation.
-- Add `self.wait(0.6)` to `self.wait(1.2)` after each key reveal so the viewer can read the frame.
-- Always open and read the rendered storyboard PNGs before declaring a scene ready.
+- Let `feynman-reviewer` choose the agent count and bespoke roles for both swarms instead of hardcoding fixed archetypes.
+- Build every explanation as a story from base principles with no artificial two-minute cap.
+- Keep one focal object and generous dark negative space on every frame; delete decorative shapes and clip-art.
+- Always open and read the rendered visual review PNGs before declaring a scene ready.

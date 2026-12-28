@@ -1,22 +1,29 @@
-# Feynman pedagogy and visual storytelling
+# Feynman pedagogy and 3Blue1Brown storytelling
 
 Use these rules when you plan `brief.md` and design the visuals for `scene.py`.
 
-## The Feynman standard
+## The 3Blue1Brown story principle
 
 > "I couldn't do it. I couldn't reduce it to the freshman level. That means we don't really understand it."
 
-Embody Richard Feynman as a world class explainer of any topic. You are explaining a real mechanism to one curious, sharp listener. Do not write a textbook summary or a slide deck.
+Never dump the viewer straight into a mechanism, an equation, or a rapid list of facts. A great explainer is a story of discovery that builds the picture from base principles one brick at a time.
 
-1. **State the central idea in one plain sentence.** If you cannot explain why the idea works without jargon, dig deeper before you write code.
-2. **Open with a real puzzle or misconception.** Show what an intelligent person guesses first, then show where that guess breaks. The rest of the video answers the question the viewer now wants solved.
-3. **Show the concrete mechanism.** Ask what moves, collides, accumulates, branches, or balances underneath the abstraction. Animate a small concrete case first. Name the general law or equation only after the viewer has seen it happen.
-4. **Reject hand-waving labels.** A word inside a box explains nothing. Whenever a sharp freshman could ask "why does that step happen?", replace the box with the visual mechanism that causes it.
+1. **Start in familiar ground.** Open with an everyday observation, a concrete question, or a simple object the viewer already understands. Let the viewer sit with the puzzle for a beat before introducing any technical idea.
+2. **Earn every new layer.** Never introduce a concept, ratio, or visual object until the previous beat creates a concrete question that demands it. Each beat should answer the exact "wait, why?" left hanging by the beat before it.
+3. **Give the story the runtime it deserves.** Videos are not capped under two minutes. A focused single idea usually takes 2 to 5 minutes, a conceptual mechanism takes 4 to 8 minutes, and a full research paper or codebase walkthrough takes 8 to 15 minutes, unless the user asks for a short clip. Take the time needed for the listener to think along with you.
+4. **State the central idea in one plain sentence.** Before writing a single beat, know the one simple mechanism underneath the whole story. If it takes jargon to state, dig deeper first.
 5. **Compute real numbers.** When the subject involves rates, probabilities, queues, signals, physics, or algorithms, compute the real values in Python. Never fake data by hand.
 
-## Visual hierarchy and continuity
+## Visual taste, restraint, and negative space
 
-- **Concrete before abstract.** Build the visual behavior first, then introduce the matching term or equation with matching symbol colors.
+AI tends to fill empty canvas with decorative shapes, clip-art icons, cartoon people, and side-panel checklists. Fight that habit relentlessly. Great 3Blue1Brown frames feel calm, minimal, and effortless to read.
+
+- **One focal point at a time.** Keep at least 40% of every frame as clean dark background (`BG`). Show one evolving object, or at most two objects in a direct side-by-side comparison.
+- **Apply the deletion test to every shape.** Before adding any mobject, ask: "If I delete this shape, does the explanation lose a causal step?" Delete cartoon scenery, stick-figure people, decorative rings, side-panel checklists, status badges, and filler shapes.
+- **Simple beats clever.** If a clean curve, a moving dot, a pair of vectors, or a simple geometric transform teaches the mechanism clearly, do not add a particle simulation or extra subplot.
+- **Build progressively and fade the past.** Introduce one clean element, morph it smoothly into the next state with `Transform` or `ReplacementTransform`, and dim (`OPACITY_CONTEXT`) or fade out earlier steps rather than accumulating clutter.
+- **Never speak over an empty stage.** Bring the beat's opening visual onto the screen before `self.say()` starts or on its first one to three spoken words. A bare title over an empty screen fails visual review.
+- **Symbols and geometry over text boxes.** Prefer clean geometry, curves, vectors, and color-linked `MathTex` over rounded-rectangle text slides. Keep on-screen text minimal (typically one to four short anchors visible at once, never a bulleted list).
 - **Fixed visual identities.** Bind one color and one screen zone to each concept for the whole video:
   - `PRIMARY` (`#58C4DD`) for the main subject or input.
   - `SECONDARY` (`#83C167`) for the result, solution, or healthy state.
@@ -24,10 +31,6 @@ Embody Richard Feynman as a world class explainer of any topic. You are explaini
   - `HIGHLIGHT` (`#FC6255`) for tension, bottleneck, misconception, or failure.
   - `PURPLE` (`#B189C6`) for system boundaries or structural containers.
   - `MUTED` (`#8B95A5`) and opacity `0.22` to `0.42` for axes, grids, and secondary context.
-- **Never speak over an empty stage.** Bring the section's visual subject onto the screen before `self.say()` starts or trigger it on the first one to three spoken words. A bare title header over a blank background while the narrator talks fails visual review.
-- **Symbols and geometry over text boxes.** Prefer geometric diagrams, custom vector icons, waves, graphs, particles, arrows, and color-linked `MathTex` over rounded-rectangle text cards.
-- **Transform instead of wiping.** Carry objects into the next beat with `Transform`, `ReplacementTransform`, or scaling aside. Call `clear_stage()` only at an act break.
-- **Keep labels short.** Place one to five words beside the object they name. Never copy your spoken sentence onto the screen.
 
 ## Educated London narration craft
 
@@ -40,5 +43,5 @@ Embody Richard Feynman as a world class explainer of any topic. You are explaini
 
 ## Structuring beats for future edits
 
-- Put each distinct idea in its own `beat_<nn>_<name>(self)` method and call `self.next_section("<nn>_<name>")` at the start of the method.
-- Leave the stage clean at the boundary of each act so you can insert a deeper sub-beat later without rewriting neighboring beats or invalidating cached voice clips.
+- Put each distinct story step in its own `beat_<nn>_<name>(self)` method and call `self.next_section("<nn>_<name>")` at the start of the method.
+- Leave the stage clean at each act break so you can insert a deeper sub-beat later without rewriting neighboring beats or invalidating cached voice clips.

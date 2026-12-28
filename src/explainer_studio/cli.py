@@ -417,15 +417,16 @@ def candidates(
     cand_dir.mkdir(parents=True, exist_ok=True)
 
     files = sorted(cand_dir.glob("*.md"))
+    plan_path = workspace / "storyboard-plan.md"
+    typer.echo(
+        f"storyboard-plan.md: {'present' if plan_path.exists() else 'missing'} ({plan_path})"
+    )
+
     if not files:
-        typer.echo(f"No candidates yet in {cand_dir}")
-        for lens in (
-            "01_first_principles",
-            "02_counterexample",
-            "03_concrete_toy",
-            "04_inverted_reveal",
-        ):
-            typer.echo(f"  expected: {cand_dir / (lens + '.md')}")
+        typer.echo(
+            f"No candidates yet in {cand_dir}. Run feynman-reviewer in PLAN_STORYBOARD_SWARM "
+            "mode to choose the roles and filenames."
+        )
     else:
         typer.echo(f"{len(files)} candidate(s) in {cand_dir}:")
         for path in files:
@@ -493,28 +494,56 @@ def frames(
         typer.echo(f"{format_timestamp(sec)} -> {out_png}")
 
 
+def _arm_slug(raw: str) -> str:
+    slug = re.sub(r"[^a-z0-9_-]+", "_", raw.lower()).strip("_-")
+    if not slug:
+        raise typer.BadParameter(f"Visual arm name {raw!r} must contain letters or digits.")
+    return slug
+
+
 @app.command("visual-candidates")
 def visual_candidates(
     slug: Annotated[str, typer.Argument(help="Workspace slug under videos/")],
+    arms: Annotated[
+        list[str] | None,
+        typer.Argument(
+            help="Arm folder slugs dictated by feynman-reviewer (omit to list existing arms)",
+        ),
+    ] = None,
 ) -> None:
-    """Scaffold three isolated visual candidate arms sharing videos/<slug>/voice/."""
+    """Scaffold or list reviewer-chosen visual arms sharing videos/<slug>/voice/."""
     workspace = _project_root() / "videos" / _slugify(slug)
     shared_voice = workspace / "voice"
     shared_voice.mkdir(parents=True, exist_ok=True)
     arms_root = workspace / "visual_candidates"
     arms_root.mkdir(parents=True, exist_ok=True)
 
-    arms = ("01_geometric_minimal", "02_physical_simulation", "03_spatial_diagram")
-    for arm in arms:
-        arm_dir = arms_root / arm
-        arm_dir.mkdir(parents=True, exist_ok=True)
-        voice_link = arm_dir / "voice"
-        if not voice_link.exists() and not voice_link.is_symlink():
-            voice_link.symlink_to("../../voice")
-        scene_py = arm_dir / "scene.py"
-        reviews = sorted(arm_dir.glob("*.visual_review*.png"))
-        status = "ready" if scene_py.exists() else "empty"
-        typer.echo(f"  {arm:<24} scene={status:<6} review_sheets={len(reviews)}  ({arm_dir})")
+    plan_md = workspace / "visual-plan.md"
+    typer.echo(f"visual-plan.md: {'present' if plan_md.exists() else 'missing'} ({plan_md})")
+
+    if arms:
+        target_arms = [_arm_slug(name) for name in arms]
+        for arm in target_arms:
+            arm_dir = arms_root / arm
+            arm_dir.mkdir(parents=True, exist_ok=True)
+            voice_link = arm_dir / "voice"
+            if not voice_link.exists() and not voice_link.is_symlink():
+                voice_link.symlink_to("../../voice")
+    else:
+        target_arms = sorted(p.name for p in arms_root.iterdir() if p.is_dir())
+
+    if not target_arms:
+        typer.echo(
+            f"No visual arms yet in {arms_root}. Run feynman-reviewer in PLAN_VISUAL_SWARM "
+            "mode, then pass its chosen arm slugs to `explainer visual-candidates`."
+        )
+    else:
+        for arm in target_arms:
+            arm_dir = arms_root / arm
+            scene_py = arm_dir / "scene.py"
+            reviews = sorted(arm_dir.glob("*.visual_review*.png"))
+            status = "ready" if scene_py.exists() else "empty"
+            typer.echo(f"  {arm:<28} scene={status:<6} review_sheets={len(reviews)}  ({arm_dir})")
 
     review_md = workspace / "visual-review.md"
     typer.echo(f"visual-review.md: {'present' if review_md.exists() else 'missing'} ({review_md})")

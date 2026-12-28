@@ -74,3 +74,21 @@ def test_audit_passes_clean_visual_scene_with_immediate_anchor(tmp_path: Path) -
     report = audit_scene(scene_py)
     assert report.issues == ()
     assert report.symbol_count >= 2
+
+
+def test_audit_flags_text_and_stage_clutter(tmp_path: Path) -> None:
+    scene_py = tmp_path / "cluttered_scene.py"
+    scene_py.write_text(
+        "import manimgx as m\n\n"
+        "class ClutteredScene(m.Scene):\n"
+        "    def construct(self) -> None:\n"
+        '        self.next_section("01_busy")\n'
+        "        labels = m.VGroup(*[m.Text(f'Item {i}') for i in range(11)])\n"
+        "        dots = m.VGroup(*[m.Dot([i * 0.05, 0, 0]) for i in range(85)])\n"
+        "        self.play(m.FadeIn(labels), m.FadeIn(dots), run_time=0.5)\n",
+        encoding="utf-8",
+    )
+    report = audit_scene(scene_py)
+    kinds = {issue.kind for issue in report.issues}
+    assert "TEXT_CLUTTER" in kinds
+    assert "STAGE_CLUTTER" in kinds

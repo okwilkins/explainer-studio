@@ -15,6 +15,8 @@ from manimgx.rendering.film import Play
 EMPTY_STAGE_DELAY_LIMIT_S = 1.0
 LATE_VISUAL_DELAY_LIMIT_S = 2.5
 STATIC_SPEECH_GAP_LIMIT_S = 5.0
+MAX_CONCURRENT_TEXTS = 9
+MAX_CONCURRENT_PRIMITIVES = 85
 
 
 @dataclass(frozen=True)
@@ -86,13 +88,14 @@ def _count_scene_kinds(mobjects: list[m.Mobject]) -> tuple[int, int, int]:
 
 
 def audit_scene(scene_file: Path, scene_name: str | None = None) -> VisualAuditReport:
-    """Analyze a ManimGX scene for empty-stage narration, long static gaps, and symbol density."""
+    """Audit empty-stage narration, static gaps, box slides, and visual clutter."""
     module = load_scene_module(scene_file)
     scene_cls = pick_scene_class(scene_file, module, scene_name)
     scene = scene_cls()
 
     issues: list[VisualIssue] = []
     sample_times: list[float] = []
+    clutter_flagged: set[tuple[str, str]] = set()
     prev_mobject_count = 0
     peak_symbols = 0
     peak_texts = 0
@@ -113,6 +116,40 @@ def audit_scene(scene_file: Path, scene_name: str | None = None) -> VisualAuditR
         peak_symbols = max(peak_symbols, symbols)
         peak_texts = max(peak_texts, texts)
         peak_boxes = max(peak_boxes, boxes)
+
+        if texts > MAX_CONCURRENT_TEXTS and ("TEXT_CLUTTER", beat) not in clutter_flagged:
+            clutter_flagged.add(("TEXT_CLUTTER", beat))
+            issues.append(
+                VisualIssue(
+                    kind="TEXT_CLUTTER",
+                    time_s=round(end_s, 2),
+                    beat=beat,
+                    detail=(
+                        f"Frame holds {texts} concurrent text labels (limit "
+                        f"{MAX_CONCURRENT_TEXTS}). Remove checklist sidebars or fade earlier "
+                        "labels so one focal idea owns the stage."
+                    ),
+                )
+            )
+
+        total_primitives = symbols + texts + boxes
+        if (
+            total_primitives > MAX_CONCURRENT_PRIMITIVES
+            and ("STAGE_CLUTTER", beat) not in clutter_flagged
+        ):
+            clutter_flagged.add(("STAGE_CLUTTER", beat))
+            issues.append(
+                VisualIssue(
+                    kind="STAGE_CLUTTER",
+                    time_s=round(end_s, 2),
+                    beat=beat,
+                    detail=(
+                        f"Frame holds {total_primitives} simultaneous shapes and labels "
+                        f"(limit {MAX_CONCURRENT_PRIMITIVES}). Simplify the diagram, remove "
+                        "decorative shapes, or fade older elements."
+                    ),
+                )
+            )
 
         is_say = (
             len(animations) == 1
@@ -221,8 +258,8 @@ def audit_scene(scene_file: Path, scene_name: str | None = None) -> VisualAuditR
                 beat="scene",
                 detail=(
                     f"Peak geometric/math symbols ({peak_symbols}) is below peak text boxes "
-                    f"({peak_boxes}). Replace boxed labels with visual mechanisms, icons, "
-                    "curves, or equations."
+                    f"({peak_boxes}). Replace boxed labels with visual mechanisms, curves, "
+                    "or equations."
                 ),
             )
         )
