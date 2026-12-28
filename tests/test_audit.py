@@ -10,14 +10,17 @@ import pytest
 from explainer_studio.audit import VisualAuditReport, audit_scene
 
 
-def _audit_steps(tmp_path: Path, steps: str) -> VisualAuditReport:
+def _audit_steps(
+    tmp_path: Path, steps: str, *, base: str = "m.Scene"
+) -> VisualAuditReport:
     scene_py = tmp_path / "steps.py"
     scene_py.write_text(
         "import manimgx as m\n"
         "import numpy as np\n"
         "from manimgx.audio import Speech\n"
+        "from explainer_studio.style import ExplainerScene\n"
         "\n"
-        "class Steps(m.Scene):\n"
+        f"class Steps({base}):\n"
         "    def speech(self, text, voice=None):\n"
         "        pcm = np.zeros(int(float(text) * 8000))\n"
         "        return Speech(pcm, text=text, rate=8000)\n"
@@ -66,15 +69,41 @@ def test_audit_times_nested_static_gap(tmp_path: Path, duration: int) -> None:
     ]
 
 
-def test_audit_samples_each_still_before_stage_changes(tmp_path: Path) -> None:
+def test_audit_stops_at_speech_end(tmp_path: Path) -> None:
     report = _audit_steps(
         tmp_path,
-        "self.add(m.Dot())\nself.wait(2)\nself.clear()\n"
-        "self.add(m.Circle())\nself.wait(2)\n",
+        "self.say('2', m.Succession(m.FadeIn(m.Dot(), run_time=1), m.Wait(6)))",
     )
 
-    assert any(0 < t < 2 for t in report.sample_times)
-    assert any(2 < t < 4 for t in report.sample_times)
+    assert report.duration_s == 7
+    assert report.issues == ()
+    assert report.sample_times == (0.6, 2.0)
+
+
+def test_audit_skips_line_pauses_but_keeps_explicit_wait(
+    tmp_path: Path,
+) -> None:
+    report = _audit_steps(
+        tmp_path,
+        "self.say('2', pause_after=2)\nself.add(m.Dot())\nself.wait(0.2)\n",
+        base="ExplainerScene",
+    )
+
+    assert report.sample_times == (0.6, 2.0, 4.1)
+
+
+@pytest.mark.parametrize("duration", [0.2, 2])
+def test_audit_samples_each_still_before_stage_changes(
+    tmp_path: Path, duration: float
+) -> None:
+    report = _audit_steps(
+        tmp_path,
+        f"self.add(m.Dot())\nself.wait({duration})\nself.clear()\n"
+        f"self.add(m.Circle())\nself.wait({duration})\n",
+    )
+
+    assert any(0 < t < duration for t in report.sample_times)
+    assert any(duration < t < 2 * duration for t in report.sample_times)
 
 
 def test_audit_flags_empty_stage_narration_and_box_slides(
