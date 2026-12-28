@@ -68,6 +68,12 @@ let
     ];
   };
 
+  breeze-model = pkgs.fetchurl {
+    url = "https://huggingface.co/HoppouAI/Breeze-TTS-2.cpp/resolve/e4fae6493ffb8bbeacc402d1b36f18dfa18fc8d5/breeze-tts-2-f16.gguf";
+    sha256 = "db740cd464d75f2635a891586f083c5b466fd63542bebd957fe7890324b04c35";
+    meta.license = lib.licenses.unfree;
+  };
+
   download-breeze-model = pkgs.writers.writePython3Bin "download-breeze-model" {
     doCheck = false;
   } ../scripts/download_breeze_model.py;
@@ -95,6 +101,7 @@ in
 {
   inherit
     python
+    breeze-model
     download-breeze-model
     breeze-voice-server
     ;
