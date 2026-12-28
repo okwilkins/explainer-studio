@@ -614,16 +614,24 @@ def frames(
 
         with TemporaryDirectory(dir=target_dir) as temp:
             frame = Path(temp) / "frame.png"
+            # ManimGX holds stills across timestamps. Keep the preceding frame
+            # and sample the millisecond requested, even during the last hold.
+            sample = f"settb=1/1000,fps=1000:start_time={sec:.3f}:round=up"
             subprocess.run(
                 [
                     "ffmpeg",
                     "-y",
                     "-v",
                     "error",
+                    "-copyts",
+                    "-start_at_zero",
                     "-ss",
                     f"{sec:.3f}",
+                    "-noaccurate_seek",
                     "-i",
                     str(resolved),
+                    "-vf",
+                    sample,
                     "-frames:v",
                     "1",
                     str(frame),
