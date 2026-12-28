@@ -8,8 +8,18 @@ import manimgx as m
 import pytest
 from typer.testing import CliRunner
 
-from explainer_studio.cli import app, collect_beats, format_timestamp, parse_timestamp
-from explainer_studio.style import ExplainerScene, make_axes, make_equation_card, make_header
+from explainer_studio.cli import (
+    app,
+    collect_beats,
+    format_timestamp,
+    parse_timestamp,
+)
+from explainer_studio.style import (
+    ExplainerScene,
+    make_axes,
+    make_equation_card,
+    make_header,
+)
 
 runner = CliRunner()
 
@@ -26,7 +36,9 @@ def test_style_helpers_construct_manimgx_mobjects() -> None:
 
 def test_cli_new_creates_workspace_files(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("EXPLAINER_ROOT", str(tmp_path))
-    result = runner.invoke(app, ["new", "Fourier Series!", "--title", "Fourier Series"])
+    result = runner.invoke(
+        app, ["new", "Fourier Series!", "--title", "Fourier Series"]
+    )
     assert result.exit_code == 0, result.output
     workspace = tmp_path / "videos" / "fourier-series"
     assert (workspace / "brief.md").exists()
@@ -51,13 +63,23 @@ def test_cli_new_creates_workspace_files(tmp_path: Path, monkeypatch) -> None:
     assert "No visual arms yet" in vis_empty.output
 
     vis_custom = runner.invoke(
-        app, ["visual-candidates", "fourier-series", "01_winding_curve", "02_pure_phasors"]
+        app,
+        [
+            "visual-candidates",
+            "fourier-series",
+            "01_winding_curve",
+            "02_pure_phasors",
+        ],
     )
     assert vis_custom.exit_code == 0, vis_custom.output
     assert "01_winding_curve" in vis_custom.output
     assert "02_pure_phasors" in vis_custom.output
-    assert (workspace / "visual_candidates" / "01_winding_curve" / "voice").is_symlink()
-    assert (workspace / "visual_candidates" / "02_pure_phasors" / "voice").is_symlink()
+    assert (
+        workspace / "visual_candidates" / "01_winding_curve" / "voice"
+    ).is_symlink()
+    assert (
+        workspace / "visual_candidates" / "02_pure_phasors" / "voice"
+    ).is_symlink()
 
     vis_list = runner.invoke(app, ["visual-candidates", "fourier-series"])
     assert vis_list.exit_code == 0, vis_list.output
@@ -108,5 +130,9 @@ def test_explainer_scene_transition_to_beat_adds_pacing_and_sections() -> None:
 
     scene = PacedDemo()
     film = scene.render(None)
-    assert [s.name for s in film.sections] == ["unnamed", "01_first", "02_second"]
+    assert [s.name for s in film.sections] == [
+        "unnamed",
+        "01_first",
+        "02_second",
+    ]
     assert abs(float(scene.clock) - 3.4) < 0.05

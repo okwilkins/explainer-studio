@@ -30,10 +30,16 @@ pythonpath = ["src"]
 
 [tool.ruff]
 src = ["src", "tests"]
-line-length = 100
+line-length = 80
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP", "SIM"]
+select = ["E", "F", "I", "B", "UP", "SIM", "D", "N"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*.py" = ["D"]
 
 [tool.ty.src]
 include = ["src", "tests"]

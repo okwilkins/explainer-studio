@@ -28,11 +28,19 @@ SAFE_Y = 3.4
 CAPTION_FLOOR_Y = -2.95
 
 
-def make_header(title: str, *, color: str = TEXT, font_size: float = 40) -> m.Text:
-    return m.Text(title, font_size=font_size, color=color, weight=m.BOLD).to_edge(m.UP, buff=0.45)
+def make_header(
+    title: str, *, color: str = TEXT, font_size: float = 40
+) -> m.Text:
+    """Creates a bold section header anchored near the top edge."""
+    return m.Text(
+        title, font_size=font_size, color=color, weight=m.BOLD
+    ).to_edge(m.UP, buff=0.45)
 
 
-def make_label(text: str, *, color: str = TEXT, font_size: float = 26) -> m.Text:
+def make_label(
+    text: str, *, color: str = TEXT, font_size: float = 26
+) -> m.Text:
+    """Creates a clean unboxed text label in the shared palette."""
     return m.Text(text, font_size=font_size, color=color)
 
 
@@ -43,6 +51,7 @@ def make_equation_card(
     border_color: str = PRIMARY,
     font_size: float = 44,
 ) -> m.VGroup:
+    """Creates a framed MathTex equation card for focal callouts."""
     eq = m.MathTex(tex, font_size=font_size, color=color)
     box = m.SurroundingRectangle(
         eq,
@@ -63,6 +72,7 @@ def make_axes(
     x_length: float = 7.2,
     y_length: float = 4.4,
 ) -> m.Axes:
+    """Creates muted coordinate axes sized for the standard explainer stage."""
     return m.Axes(
         x_range=x_range,
         y_range=y_range,
@@ -79,11 +89,12 @@ DEFAULT_BEAT_BREATH = 0.55
 
 
 class ExplainerScene(m.Scene):
-    """Base ManimGX scene preconfigured with the 3B1B palette and local BreezeVoice."""
+    """Base ManimGX scene configured with the 3B1B palette and BreezeVoice."""
 
     voice = DEFAULT_VOICE
 
     def setup(self) -> None:
+        """Applies the dark background color before constructing the scene."""
         self.camera.background_color = BG
         super().setup()
 
@@ -94,12 +105,26 @@ class ExplainerScene(m.Scene):
         voice: Voice | None = None,
         pause_after: float = DEFAULT_LINE_PAUSE,
     ) -> Speech:
+        """Speaks one word-synced line followed by a short calm pause.
+
+        Args:
+            script: Narration text with optional ``[bracketed]`` cue spans.
+            *animations: Animations aligned to each bracketed cue span.
+            voice: Optional voice override; defaults to ``self.voice``.
+            pause_after: Silent pause duration in seconds after speech ends.
+
+        Returns:
+            The generated or cached ``Speech`` clip.
+        """
         speech = super().say(script, *animations, voice=voice)
         if pause_after > 0:
             self.wait(pause_after)
         return speech
 
-    def clear_stage(self, *keep: m.Mobject, run_time: float = DEFAULT_BEAT_FADE) -> None:
+    def clear_stage(
+        self, *keep: m.Mobject, run_time: float = DEFAULT_BEAT_FADE
+    ) -> None:
+        """Fades out every mobject on stage except those passed in ``keep``."""
         keep_ids = {id(obj) for obj in keep}
         to_fade = [obj for obj in self.mobjects if id(obj) not in keep_ids]
         if to_fade:
@@ -113,6 +138,15 @@ class ExplainerScene(m.Scene):
         fade_time: float = DEFAULT_BEAT_FADE,
         breath: float = DEFAULT_BEAT_BREATH,
     ) -> None:
+        """Holds, clears stage, starts a named section, and pauses briefly.
+
+        Args:
+            name: Named section identifier for beat lookup and editing.
+            *keep: Mobjects carried across the section boundary.
+            hold: Seconds to hold before fading out the previous beat.
+            fade_time: Fade-out duration in seconds.
+            breath: Silent breath duration after starting the new section.
+        """
         if hold > 0:
             self.wait(hold)
         self.clear_stage(*keep, run_time=fade_time)

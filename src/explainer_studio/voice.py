@@ -19,9 +19,10 @@ from manimgx.audio import Speech, Word, timed
 
 DEFAULT_SERVER_URL = "http://127.0.0.1:1923"
 DEFAULT_VOICE_DESIGN_INSTRUCTION = (
-    "A warm, plainspoken British man in his early thirties from London talking quietly into a "
-    "close podcast microphone. Level, matter-of-fact, understated tone at a natural awake pace "
-    "with brief pauses between thoughts, dry broadcast booth acoustics."
+    "A warm, plainspoken British man in his early thirties from London "
+    "talking quietly into a close podcast microphone. Level, matter-of-fact, "
+    "understated tone at a natural awake pace with brief pauses between "
+    "thoughts, dry broadcast booth acoustics."
 )
 DEFAULT_INSTRUCTION = ""
 DEFAULT_CFG_SCALE = 1.0
@@ -49,11 +50,14 @@ _WHISPER_MODELS: dict[str, object] = {}
 
 
 def default_server_url() -> str:
+    """Returns the configured Breeze-TTS server base URL."""
     return os.environ.get("BREEZE_TTS_URL", DEFAULT_SERVER_URL).rstrip("/")
 
 
 @dataclass(frozen=True)
 class AlignmentReport:
+    """Word-level alignment result matching ASR output to a script."""
+
     spoken_text: str
     transcribed_text: str
     matched_ratio: float
@@ -61,8 +65,12 @@ class AlignmentReport:
 
 
 def fix_streaming_wav_header(wav_bytes: bytes) -> bytes:
-    """Repair streaming WAV headers whose RIFF or data sizes are set to 0xFFFFFFFF."""
-    if len(wav_bytes) < 44 or wav_bytes[:4] != b"RIFF" or wav_bytes[8:12] != b"WAVE":
+    """Repairs streaming WAV headers with 0xFFFFFFFF RIFF or data sizes."""
+    if (
+        len(wav_bytes) < 44
+        or wav_bytes[:4] != b"RIFF"
+        or wav_bytes[8:12] != b"WAVE"
+    ):
         return wav_bytes
 
     data_offset = wav_bytes.find(b"data", 12)
@@ -78,6 +86,7 @@ def fix_streaming_wav_header(wav_bytes: bytes) -> bytes:
 
 
 def wav_duration_seconds(wav_bytes: bytes) -> float:
+    """Returns the audio duration in seconds for raw WAV bytes."""
     info = sf.info(io.BytesIO(wav_bytes))
     return float(info.frames) / float(info.samplerate)
 
@@ -112,7 +121,7 @@ def _expand_whisper_pieces(
     timed_pieces: Sequence[tuple[str, float, float]],
     total_duration: float,
 ) -> list[tuple[str, float, float]]:
-    """Split fused digit-letter tokens such as '2x' so they align with 'two x'."""
+    """Splits fused digit-letter tokens like '2x' to align with 'two x'."""
     expanded: list[tuple[str, float, float]] = []
     for piece, start, end in timed_pieces:
         s = max(0.0, float(start))
@@ -128,7 +137,9 @@ def _expand_whisper_pieces(
         cursor = s
         for part in parts:
             span = (e - s) * (len(part) / total_len)
-            expanded.append((_NUMBER_WORDS.get(part, part), cursor, cursor + span))
+            expanded.append(
+                (_NUMBER_WORDS.get(part, part), cursor, cursor + span)
+            )
             cursor += span
     return expanded
 
@@ -138,9 +149,11 @@ def align_words_to_script(
     timed_pieces: Sequence[tuple[str, float, float]],
     total_duration: float,
 ) -> AlignmentReport:
-    """Align ASR timed pieces onto every whitespace token required by ManimGX."""
+    """Aligns ASR timed pieces onto every whitespace token in ``text``."""
     script_tokens = _TOKEN_RE.findall(text)
-    transcribed_text = " ".join(piece.strip() for piece, _, _ in timed_pieces if piece.strip())
+    transcribed_text = " ".join(
+        piece.strip() for piece, _, _ in timed_pieces if piece.strip()
+    )
     if not script_tokens:
         return AlignmentReport(text, transcribed_text, 1.0, ())
 
@@ -152,7 +165,9 @@ def align_words_to_script(
     whisper_clean = _expand_whisper_pieces(timed_pieces, total_duration)
     whisper_norm = [norm for norm, _, _ in whisper_clean]
 
-    matcher = difflib.SequenceMatcher(a=script_norm, b=whisper_norm, autojunk=False)
+    matcher = difflib.SequenceMatcher(
+        a=script_norm, b=whisper_norm, autojunk=False
+    )
     anchors: dict[int, tuple[float, float]] = {}
     for block in matcher.get_matching_blocks():
         for offset in range(block.size):
@@ -185,7 +200,9 @@ def align_words_to_script(
         first_idx = anchor_indices[0]
         if first_idx > 0:
             segments.append((0, first_idx, 0.0, starts[first_idx]))
-        for left, right in zip(anchor_indices, anchor_indices[1:], strict=False):
+        for left, right in zip(
+            anchor_indices, anchor_indices[1:], strict=False
+        ):
             if right > left + 1:
                 segments.append((left + 1, right, ends[left], starts[right]))
         last_idx = anchor_indices[-1]
@@ -194,7 +211,9 @@ def align_words_to_script(
 
         for seg_start, seg_end, t0, t1 in segments:
             t1 = max(t0, t1)
-            weights = [max(1, len(script_tokens[i])) for i in range(seg_start, seg_end)]
+            weights = [
+                max(1, len(script_tokens[i])) for i in range(seg_start, seg_end)
+            ]
             total_w = float(sum(weights))
             cursor = t0
             for offset, w in enumerate(weights):
@@ -231,6 +250,7 @@ def transcribe_words(
     wav_bytes: bytes,
     model_name: str = "base.en",
 ) -> list[tuple[str, float, float]]:
+    """Transcribes WAV bytes on CPU with faster-whisper word timestamps."""
     model = _load_whisper_model(model_name)
     segments, _ = model.transcribe(
         io.BytesIO(wav_bytes),
@@ -242,11 +262,16 @@ def transcribe_words(
     for segment in segments:
         for word in segment.words or ():
             if word.word and word.word.strip():
-                pieces.append((word.word.strip(), float(word.start), float(word.end)))
+                pieces.append(
+                    (word.word.strip(), float(word.start), float(word.end))
+                )
     return pieces
 
 
-def check_server_health(server_url: str | None = None, timeout_s: float = 3.0) -> dict[str, object]:
+def check_server_health(
+    server_url: str | None = None, timeout_s: float = 3.0
+) -> dict[str, object]:
+    """Fetches and validates ``GET /health`` from the local Breeze server."""
     url = (server_url or default_server_url()).rstrip("/")
     response = httpx.get(f"{url}/health", timeout=timeout_s)
     response.raise_for_status()
@@ -264,6 +289,7 @@ def build_speech_payload(
     cfg_scale: float,
     seed: int,
 ) -> dict[str, object]:
+    """Builds the OpenAI-compatible JSON payload for Breeze speech synthesis."""
     payload: dict[str, object] = {
         "model": "breeze-tts-2",
         "input": text,
@@ -289,6 +315,7 @@ def synthesize_wav(
     timeout_s: float = 120.0,
     max_busy_retries: int = 8,
 ) -> bytes:
+    """Synthesizes WAV bytes via Breeze-TTS-2 with retry on HTTP 409."""
     payload = build_speech_payload(
         text,
         voice=voice,
@@ -320,15 +347,20 @@ def synthesize_wav(
         response.raise_for_status()
         wav_bytes = fix_streaming_wav_header(response.content)
         if len(wav_bytes) <= 44:
-            raise RuntimeError(f"breeze-server returned empty audio for: {text!r}")
+            raise RuntimeError(
+                f"breeze-server returned empty audio for: {text!r}"
+            )
         return wav_bytes
 
-    raise RuntimeError(f"breeze-server at {server_url} stayed busy after {max_busy_retries} tries")
+    raise RuntimeError(
+        f"breeze-server at {server_url} stayed busy after "
+        f"{max_busy_retries} tries"
+    )
 
 
 @dataclass(frozen=True)
 class BreezeVoice:
-    """ManimGX Voice callable backed by local Breeze-TTS-2 and faster-whisper."""
+    """ManimGX Voice callable backed by Breeze-TTS-2 and faster-whisper."""
 
     voice: str = "narrator"
     instruction: str = DEFAULT_INSTRUCTION
@@ -342,6 +374,7 @@ class BreezeVoice:
     warn_below_match: float = field(default=0.80, repr=False)
 
     def __call__(self, text: str) -> Speech:
+        """Synthesizes, levels, and word-aligns a spoken narration string."""
         wav_bytes = synthesize_wav(
             text,
             voice=self.voice,
@@ -382,6 +415,7 @@ def make_voice(
     align_words: bool = True,
     whisper_model: str = "base.en",
 ) -> BreezeVoice:
+    """Constructs a configured ``BreezeVoice`` instance."""
     return BreezeVoice(
         voice=voice,
         instruction=instruction,

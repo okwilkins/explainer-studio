@@ -33,26 +33,32 @@ app = typer.Typer(
 
 DEFAULT_MODEL_FILE = "breeze-tts-2-f16.gguf"
 DEFAULT_REF_TEXT = (
-    "Whenever an idea looks complicated at first glance, one simple mechanism usually does the "
-    "real work underneath. Strip away the jargon, watch what moves, and the whole thing clicks."
+    "Whenever an idea looks complicated at first glance, one simple mechanism "
+    "usually does the real work underneath. Strip away the jargon, watch what "
+    "moves, and the whole thing clicks."
 )
 _SLUG_RE = re.compile(r"[^a-z0-9]+")
 
 
 @dataclass(frozen=True)
 class MediaProbe:
+    """Probed duration and stream codecs returned by ffprobe."""
+
     duration_s: float
     stream_codecs: tuple[str, ...]
 
 
 @dataclass(frozen=True)
 class BeatWindow:
+    """Named scene section start and end timestamps in seconds."""
+
     name: str
     start_s: float
     end_s: float
 
     @property
     def duration_s(self) -> float:
+        """Returns the non-negative duration of this beat in seconds."""
         return max(0.0, self.end_s - self.start_s)
 
 
@@ -71,12 +77,14 @@ def _model_path(root: Path) -> Path:
 def _slugify(value: str) -> str:
     slug = _SLUG_RE.sub("-", value.lower()).strip("-")
     if not slug:
-        raise typer.BadParameter("Slug must contain at least one letter or digit.")
+        raise typer.BadParameter(
+            "Slug must contain at least one letter or digit."
+        )
     return slug
 
 
 def parse_timestamp(raw: str) -> float:
-    """Parse seconds ('42.5') or clock strings ('1:15.2' or '0:01:15') into seconds."""
+    """Parses seconds ('42.5') or clock strings ('1:15.2') into seconds."""
     text = raw.strip()
     if not text:
         raise ValueError("Empty timestamp.")
@@ -95,13 +103,17 @@ def parse_timestamp(raw: str) -> float:
 
 
 def format_timestamp(seconds: float) -> str:
+    """Formats seconds into a zero-padded MM:SS.s display string."""
     whole = int(seconds)
     mins, secs = divmod(whole, 60)
     frac = seconds - whole
     return f"{mins:02d}:{secs + frac:04.1f}"
 
 
-def collect_beats(scene_file: Path, scene_name: str | None = None) -> tuple[str, list[BeatWindow]]:
+def collect_beats(
+    scene_file: Path, scene_name: str | None = None
+) -> tuple[str, list[BeatWindow]]:
+    """Dry-runs a ManimGX scene to collect every named section window."""
     module = load_scene_module(scene_file)
     scene_cls = pick_scene_class(scene_file, module, scene_name)
     scene = scene_cls()
@@ -114,7 +126,9 @@ def collect_beats(scene_file: Path, scene_name: str | None = None) -> tuple[str,
     windows: list[BeatWindow] = []
     for idx, section in enumerate(sections):
         start_s = float(section.start)
-        end_s = float(sections[idx + 1].start) if idx + 1 < len(sections) else total
+        end_s = (
+            float(sections[idx + 1].start) if idx + 1 < len(sections) else total
+        )
         windows.append(BeatWindow(section.name, start_s, end_s))
     return scene_cls.__name__, windows
 
@@ -139,7 +153,9 @@ def _probe_media(mp4_path: Path) -> MediaProbe:
     )
     raw = json.loads(result.stdout)
     fmt = raw.get("format", {})
-    duration_s = float(fmt.get("duration", 0.0)) if isinstance(fmt, dict) else 0.0
+    duration_s = (
+        float(fmt.get("duration", 0.0)) if isinstance(fmt, dict) else 0.0
+    )
     streams = raw.get("streams", [])
     codecs = tuple(
         f"{s.get('codec_type', '?')}:{s.get('codec_name', '?')}"
@@ -164,12 +180,23 @@ def doctor(
         if not ok:
             failures.append(label)
 
-    for binary in ("manimgx", "breeze-server", "breeze-cli", "ffmpeg", "ffprobe", "pdftotext"):
+    for binary in (
+        "manimgx",
+        "breeze-server",
+        "breeze-cli",
+        "ffmpeg",
+        "ffprobe",
+        "pdftotext",
+    ):
         found = shutil.which(binary)
         report(found is not None, binary, found or "not found on PATH")
 
     icd = Path("/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json")
-    report(icd.exists(), "nvidia-vulkan-icd", str(icd) if icd.exists() else "missing")
+    report(
+        icd.exists(),
+        "nvidia-vulkan-icd",
+        str(icd) if icd.exists() else "missing",
+    )
 
     model = _model_path(root)
     report(
@@ -182,28 +209,35 @@ def doctor(
 
     voices_dir = root / "models" / "voices"
     saved_voices = (
-        sorted(p.stem for p in voices_dir.glob("*.breeze")) if voices_dir.exists() else []
+        sorted(p.stem for p in voices_dir.glob("*.breeze"))
+        if voices_dir.exists()
+        else []
     )
     report(
         bool(saved_voices),
         "saved-voices",
-        ", ".join(saved_voices) if saved_voices else "none; run `explainer create-voice narrator`",
+        ", ".join(saved_voices)
+        if saved_voices
+        else "none; run `explainer create-voice narrator`",
     )
 
     try:
         health = check_server_health(resolved_server_url)
-        voices_resp = httpx.get(f"{resolved_server_url.rstrip('/')}/v1/voices", timeout=3.0)
+        voices_resp = httpx.get(
+            f"{resolved_server_url.rstrip('/')}/v1/voices", timeout=3.0
+        )
         voices_resp.raise_for_status()
         voice_ids = [v["id"] for v in voices_resp.json()]
         report(
             True,
             "breeze-server",
-            f"{resolved_server_url} loaded={health.get('loaded')} voices={voice_ids}",
+            f"{resolved_server_url} loaded={health.get('loaded')} "
+            f"voices={voice_ids}",
         )
     except (httpx.HTTPError, ValueError) as exc:
         typer.echo(
             f"[WARN] breeze-server: offline at {resolved_server_url} ({exc}). "
-            "Start with `breeze-voice-server` before generating new voice lines."
+            "Start with `breeze-voice-server` before generating voice lines."
         )
 
     if failures:
@@ -213,7 +247,9 @@ def doctor(
 @app.command()
 def new(
     slug: Annotated[str, typer.Argument(help="Folder name under videos/")],
-    title: Annotated[str, typer.Option("--title", help="Video title for the brief")] = "",
+    title: Annotated[
+        str, typer.Option("--title", help="Video title for the brief")
+    ] = "",
 ) -> None:
     """Create a new video workspace under videos/<slug>/."""
     clean_slug = _slugify(slug)
@@ -238,7 +274,12 @@ def new(
     if not scene_path.exists():
         scene_path.write_text(
             "import manimgx as m\n\n"
-            "from explainer_studio.style import ACCENT, PRIMARY, ExplainerScene, make_header\n\n\n"
+            "from explainer_studio.style import (\n"
+            "    ACCENT,\n"
+            "    PRIMARY,\n"
+            "    ExplainerScene,\n"
+            "    make_header,\n"
+            ")\n\n\n"
             "class Explainer(ExplainerScene):\n"
             "    def construct(self) -> None:\n"
             f'        self.header = make_header("{title or clean_slug}")\n'
@@ -246,12 +287,16 @@ def new(
             "        self.beat_01_hook()\n\n"
             "    def beat_01_hook(self) -> None:\n"
             '        self.next_section("01_hook")\n'
-            "        circle = m.Circle(radius=1.6, color=PRIMARY, fill_opacity=0.25)\n"
+            "        circle = m.Circle(\n"
+            "            radius=1.6, color=PRIMARY, fill_opacity=0.25\n"
+            "        )\n"
             "        self.say(\n"
             '            "Watch this [circle] appear on screen.",\n'
             "            m.Create(circle),\n"
             "        )\n"
-            "        self.play(circle.animate.set_color(ACCENT), run_time=0.8)\n"
+            "        self.play(\n"
+            "            circle.animate.set_color(ACCENT), run_time=0.8\n"
+            "        )\n"
             "        self.wait(0.6)\n",
             encoding="utf-8",
         )
@@ -262,9 +307,17 @@ def new(
 @app.command()
 def ingest(
     target: Annotated[
-        str, typer.Argument(help="arXiv ID/URL, alphaXiv URL, PDF path, or code path")
+        str,
+        typer.Argument(
+            help="arXiv ID/URL, alphaXiv URL, PDF path, or code path"
+        ),
     ],
-    slug: Annotated[str, typer.Option("--slug", "-s", help="Target workspace under videos/<slug>")],
+    slug: Annotated[
+        str,
+        typer.Option(
+            "--slug", "-s", help="Target workspace under videos/<slug>"
+        ),
+    ],
 ) -> None:
     """Extract an arXiv paper, PDF, or codebase into videos/<slug>/source.md."""
     workspace = _project_root() / "videos" / _slugify(slug)
@@ -284,7 +337,9 @@ def audition_voice(
     ] = DEFAULT_VOICE_DESIGN_INSTRUCTION,
     text: Annotated[
         str,
-        typer.Option("--text", help="Sample sentence spoken for every candidate seed"),
+        typer.Option(
+            "--text", help="Sample sentence spoken for every candidate seed"
+        ),
     ] = DEFAULT_REF_TEXT,
     seeds: Annotated[
         str,
@@ -296,7 +351,9 @@ def audition_voice(
     root = _project_root()
     model = _model_path(root)
     if not model.exists():
-        raise typer.BadParameter(f"Model missing at {model}. Run `download-breeze-model` first.")
+        raise typer.BadParameter(
+            f"Model missing at {model}. Run `download-breeze-model` first."
+        )
 
     out_dir = root / "models" / "voices" / "auditions"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -328,24 +385,29 @@ def audition_voice(
 
 @app.command("create-voice")
 def create_voice(
-    name: Annotated[str, typer.Argument(help="Voice name saved as models/voices/<name>.breeze")],
+    name: Annotated[
+        str,
+        typer.Argument(help="Voice name saved as models/voices/<name>.breeze"),
+    ],
     instruction: Annotated[
         str,
         typer.Option(
             "--instruction",
-            help="Voice design description when generating a new reference clip",
+            help="Voice design description for a new reference clip",
         ),
     ] = DEFAULT_VOICE_DESIGN_INSTRUCTION,
     ref_audio: Annotated[
         Path | None,
         typer.Option(
             "--ref-audio",
-            help="Existing reference WAV to clone instead of designing a new voice",
+            help="Existing reference WAV to clone instead of designing one",
         ),
     ] = None,
     ref_text: Annotated[
         str,
-        typer.Option("--ref-text", help="Exact transcript of the reference audio"),
+        typer.Option(
+            "--ref-text", help="Exact transcript of the reference audio"
+        ),
     ] = DEFAULT_REF_TEXT,
     seed: Annotated[int, typer.Option("--seed")] = 2191,
     cfg_scale: Annotated[float, typer.Option("--cfg-scale")] = 1.5,
@@ -357,7 +419,9 @@ def create_voice(
     root = _project_root()
     model = _model_path(root)
     if not model.exists():
-        raise typer.BadParameter(f"Model missing at {model}. Run `download-breeze-model` first.")
+        raise typer.BadParameter(
+            f"Model missing at {model}. Run `download-breeze-model` first."
+        )
 
     voices_dir = root / "models" / "voices"
     voices_dir.mkdir(parents=True, exist_ok=True)
@@ -418,14 +482,13 @@ def candidates(
 
     files = sorted(cand_dir.glob("*.md"))
     plan_path = workspace / "storyboard-plan.md"
-    typer.echo(
-        f"storyboard-plan.md: {'present' if plan_path.exists() else 'missing'} ({plan_path})"
-    )
+    plan_state = "present" if plan_path.exists() else "missing"
+    typer.echo(f"storyboard-plan.md: {plan_state} ({plan_path})")
 
     if not files:
         typer.echo(
-            f"No candidates yet in {cand_dir}. Run feynman-reviewer in PLAN_STORYBOARD_SWARM "
-            "mode to choose the roles and filenames."
+            f"No candidates yet in {cand_dir}. Run feynman-reviewer in "
+            "PLAN_STORYBOARD_SWARM mode to choose roles and filenames."
         )
     else:
         typer.echo(f"{len(files)} candidate(s) in {cand_dir}:")
@@ -433,7 +496,9 @@ def candidates(
             text = path.read_text(encoding="utf-8")
             words = len(text.split())
             say_lines = len(re.findall(r"self\.say\(", text))
-            typer.echo(f"  {path.name:<28} {words:4d} words  {say_lines:2d} say() lines")
+            typer.echo(
+                f"  {path.name:<28} {words:4d} words {say_lines:2d} say() lines"
+            )
 
     review_path = workspace / "feynman-review.md"
     status = "present" if review_path.exists() else "missing"
@@ -460,13 +525,19 @@ def frames(
     video_file: Annotated[Path, typer.Argument(exists=True, readable=True)],
     timestamps: Annotated[
         str,
-        typer.Argument(help="Comma separated timestamps such as '0:12,0:45.5' or '12,45.5'"),
+        typer.Argument(
+            help="Comma separated timestamps such as '0:12,0:45.5' or '12,45.5'"
+        ),
     ],
     out_dir: Annotated[Path | None, typer.Option("-o", "--out-dir")] = None,
 ) -> None:
-    """Extract full resolution PNG frames at given timestamps for targeted edits."""
+    """Extract full resolution PNG frames at given timestamps."""
     resolved = video_file.expanduser().resolve()
-    target_dir = out_dir.expanduser().resolve() if out_dir else resolved.parent / "frames"
+    target_dir = (
+        out_dir.expanduser().resolve()
+        if out_dir
+        else resolved.parent / "frames"
+    )
     target_dir.mkdir(parents=True, exist_ok=True)
 
     for raw in timestamps.split(","):
@@ -497,7 +568,9 @@ def frames(
 def _arm_slug(raw: str) -> str:
     slug = re.sub(r"[^a-z0-9_-]+", "_", raw.lower()).strip("_-")
     if not slug:
-        raise typer.BadParameter(f"Visual arm name {raw!r} must contain letters or digits.")
+        raise typer.BadParameter(
+            f"Visual arm name {raw!r} must contain letters or digits."
+        )
     return slug
 
 
@@ -507,11 +580,11 @@ def visual_candidates(
     arms: Annotated[
         list[str] | None,
         typer.Argument(
-            help="Arm folder slugs dictated by feynman-reviewer (omit to list existing arms)",
+            help="Arm slugs chosen by feynman-reviewer (omit to list existing)",
         ),
     ] = None,
 ) -> None:
-    """Scaffold or list reviewer-chosen visual arms sharing videos/<slug>/voice/."""
+    """Scaffold or list reviewer-chosen visual arms sharing voice/."""
     workspace = _project_root() / "videos" / _slugify(slug)
     shared_voice = workspace / "voice"
     shared_voice.mkdir(parents=True, exist_ok=True)
@@ -519,7 +592,8 @@ def visual_candidates(
     arms_root.mkdir(parents=True, exist_ok=True)
 
     plan_md = workspace / "visual-plan.md"
-    typer.echo(f"visual-plan.md: {'present' if plan_md.exists() else 'missing'} ({plan_md})")
+    plan_state = "present" if plan_md.exists() else "missing"
+    typer.echo(f"visual-plan.md: {plan_state} ({plan_md})")
 
     if arms:
         target_arms = [_arm_slug(name) for name in arms]
@@ -534,8 +608,9 @@ def visual_candidates(
 
     if not target_arms:
         typer.echo(
-            f"No visual arms yet in {arms_root}. Run feynman-reviewer in PLAN_VISUAL_SWARM "
-            "mode, then pass its chosen arm slugs to `explainer visual-candidates`."
+            f"No visual arms yet in {arms_root}. Run feynman-reviewer in "
+            "PLAN_VISUAL_SWARM mode, then pass its arm slugs to "
+            "`explainer visual-candidates`."
         )
     else:
         for arm in target_arms:
@@ -543,10 +618,14 @@ def visual_candidates(
             scene_py = arm_dir / "scene.py"
             reviews = sorted(arm_dir.glob("*.visual_review*.png"))
             status = "ready" if scene_py.exists() else "empty"
-            typer.echo(f"  {arm:<28} scene={status:<6} review_sheets={len(reviews)}  ({arm_dir})")
+            typer.echo(
+                f"  {arm:<28} scene={status:<6} "
+                f"review_sheets={len(reviews)} ({arm_dir})"
+            )
 
     review_md = workspace / "visual-review.md"
-    typer.echo(f"visual-review.md: {'present' if review_md.exists() else 'missing'} ({review_md})")
+    review_state = "present" if review_md.exists() else "missing"
+    typer.echo(f"visual-review.md: {review_state} ({review_md})")
 
 
 @app.command("visual-audit")
@@ -554,14 +633,18 @@ def visual_audit(
     scene_file: Annotated[Path, typer.Argument(exists=True, readable=True)],
     scene_name: Annotated[str | None, typer.Argument()] = None,
     strict: Annotated[
-        bool, typer.Option("--strict", help="Exit non-zero when structural warnings are found")
+        bool,
+        typer.Option(
+            "--strict", help="Exit non-zero when structural warnings are found"
+        ),
     ] = False,
 ) -> None:
-    """Audit empty-stage narration, static gaps, symbol density, and render dense review sheets."""
+    """Audit narration pacing, clutter, and render dense visual sheets."""
     report = audit_scene(scene_file, scene_name)
     typer.echo(
         f"{scene_file}: {report.scene_name} ({report.duration_s:.1f}s) "
-        f"symbols={report.symbol_count} text={report.text_count} boxes={report.box_count}"
+        f"symbols={report.symbol_count} text={report.text_count} "
+        f"boxes={report.box_count}"
     )
     if not report.issues:
         typer.echo("audit: no structural visual problems")
@@ -569,10 +652,18 @@ def visual_audit(
         typer.echo(f"audit: {len(report.issues)} warning(s)")
         for issue in report.issues:
             ts = format_timestamp(issue.time_s)
-            typer.echo(f"  [{issue.kind}] t={ts} ({issue.beat}): {issue.detail}")
+            typer.echo(
+                f"  [{issue.kind}] t={ts} ({issue.beat}): {issue.detail}"
+            )
 
-    out_png = scene_file.resolve().parent / f"{report.scene_name}.visual_review.png"
-    times_arg = ",".join(f"{t:.2f}" for t in report.sample_times) if report.sample_times else "end"
+    out_png = (
+        scene_file.resolve().parent / f"{report.scene_name}.visual_review.png"
+    )
+    times_arg = (
+        ",".join(f"{t:.2f}" for t in report.sample_times)
+        if report.sample_times
+        else "end"
+    )
     cmd = ["manimgx", "inspect", str(scene_file)]
     if scene_name:
         cmd.append(scene_name)
@@ -589,7 +680,8 @@ def inspect(
     scene_file: Annotated[Path, typer.Argument(exists=True, readable=True)],
     scene_name: Annotated[str | None, typer.Argument()] = None,
     times: Annotated[
-        str | None, typer.Option("-t", "--times", help="Comma separated sample times")
+        str | None,
+        typer.Option("-t", "--times", help="Comma separated sample times"),
     ] = None,
 ) -> None:
     """Run ManimGX storyboard and 2D layout inspection on a scene."""
@@ -607,7 +699,10 @@ def render(
     scene_file: Annotated[Path, typer.Argument(exists=True, readable=True)],
     scene_name: Annotated[str | None, typer.Argument()] = None,
     draft: Annotated[
-        bool, typer.Option("--draft", help="Render 1280x720 at 30 fps for fast review")
+        bool,
+        typer.Option(
+            "--draft", help="Render 1280x720 at 30 fps for fast review"
+        ),
     ] = False,
 ) -> None:
     """Render a ManimGX scene and probe the output MP4 streams."""
@@ -622,9 +717,16 @@ def render(
     candidates = (
         [search_dir / f"{scene_name}.mp4"]
         if scene_name
-        else sorted(search_dir.glob("*.mp4"), key=lambda p: p.stat().st_mtime, reverse=True)
+        else sorted(
+            search_dir.glob("*.mp4"),
+            key=lambda p: p.stat().st_mtime,
+            reverse=True,
+        )
     )
     if candidates and candidates[0].exists():
         probe = _probe_media(candidates[0])
         codecs = ", ".join(probe.stream_codecs)
-        typer.echo(f"Verified {candidates[0]} ({probe.duration_s:.2f}s, streams: {codecs})")
+        typer.echo(
+            f"Verified {candidates[0]} "
+            f"({probe.duration_s:.2f}s, streams: {codecs})"
+        )

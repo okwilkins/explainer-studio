@@ -6,7 +6,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import manimgx as m
-from manimgx.animation.timeline import Animation, AnimationGroup, Succession, Wait
+from manimgx.animation.timeline import (
+    Animation,
+    AnimationGroup,
+    Succession,
+    Wait,
+)
 from manimgx.audio import Speech
 from manimgx.cli.scenes import load as load_scene_module
 from manimgx.cli.scenes import pick as pick_scene_class
@@ -21,6 +26,8 @@ MAX_CONCURRENT_PRIMITIVES = 85
 
 @dataclass(frozen=True)
 class VisualIssue:
+    """Single structural or clutter finding reported by the visual auditor."""
+
     kind: str
     time_s: float
     beat: str
@@ -29,6 +36,8 @@ class VisualIssue:
 
 @dataclass(frozen=True)
 class VisualAuditReport:
+    """Summary metrics, warnings, and sample timestamps for one scene."""
+
     scene_name: str
     duration_s: float
     issues: tuple[VisualIssue, ...]
@@ -87,8 +96,18 @@ def _count_scene_kinds(mobjects: list[m.Mobject]) -> tuple[int, int, int]:
     return symbols, texts, boxes
 
 
-def audit_scene(scene_file: Path, scene_name: str | None = None) -> VisualAuditReport:
-    """Audit empty-stage narration, static gaps, box slides, and visual clutter."""
+def audit_scene(
+    scene_file: Path, scene_name: str | None = None
+) -> VisualAuditReport:
+    """Audits empty-stage speech, static gaps, box slides, and stage clutter.
+
+    Args:
+        scene_file: Path to the Python file defining a ManimGX scene.
+        scene_name: Optional scene class name to select from ``scene_file``.
+
+    Returns:
+        A ``VisualAuditReport`` with findings and dense inspection timestamps.
+    """
     module = load_scene_module(scene_file)
     scene_cls = pick_scene_class(scene_file, module, scene_name)
     scene = scene_cls()
@@ -117,7 +136,10 @@ def audit_scene(scene_file: Path, scene_name: str | None = None) -> VisualAuditR
         peak_texts = max(peak_texts, texts)
         peak_boxes = max(peak_boxes, boxes)
 
-        if texts > MAX_CONCURRENT_TEXTS and ("TEXT_CLUTTER", beat) not in clutter_flagged:
+        if (
+            texts > MAX_CONCURRENT_TEXTS
+            and ("TEXT_CLUTTER", beat) not in clutter_flagged
+        ):
             clutter_flagged.add(("TEXT_CLUTTER", beat))
             issues.append(
                 VisualIssue(
@@ -125,9 +147,10 @@ def audit_scene(scene_file: Path, scene_name: str | None = None) -> VisualAuditR
                     time_s=round(end_s, 2),
                     beat=beat,
                     detail=(
-                        f"Frame holds {texts} concurrent text labels (limit "
-                        f"{MAX_CONCURRENT_TEXTS}). Remove checklist sidebars or fade earlier "
-                        "labels so one focal idea owns the stage."
+                        f"Frame holds {texts} concurrent text labels "
+                        f"(limit {MAX_CONCURRENT_TEXTS}). Remove checklist "
+                        "sidebars or fade earlier labels so one focal idea "
+                        "owns the stage."
                     ),
                 )
             )
@@ -144,9 +167,10 @@ def audit_scene(scene_file: Path, scene_name: str | None = None) -> VisualAuditR
                     time_s=round(end_s, 2),
                     beat=beat,
                     detail=(
-                        f"Frame holds {total_primitives} simultaneous shapes and labels "
-                        f"(limit {MAX_CONCURRENT_PRIMITIVES}). Simplify the diagram, remove "
-                        "decorative shapes, or fade older elements."
+                        f"Frame holds {total_primitives} simultaneous shapes "
+                        f"and labels (limit {MAX_CONCURRENT_PRIMITIVES}). "
+                        "Simplify the diagram, remove decorative shapes, or "
+                        "fade older elements."
                     ),
                 )
             )
@@ -154,16 +178,20 @@ def audit_scene(scene_file: Path, scene_name: str | None = None) -> VisualAuditR
         is_say = (
             len(animations) == 1
             and isinstance(animations[0], AnimationGroup)
-            and any(isinstance(child, Speech) for child in animations[0].animations)
+            and any(
+                isinstance(child, Speech) for child in animations[0].animations
+            )
         )
 
         if is_say:
             group = animations[0]
             assert isinstance(group, AnimationGroup)
             visual_children = [
-                child for child in group.animations if not isinstance(child, Speech | Wait)
+                child
+                for child in group.animations
+                if not isinstance(child, Speech | Wait)
             ]
-            # Sample right after speech begins to expose empty-stage openings visually.
+            # Sample right after speech begins to catch empty openings.
             sample_times.append(round(min(end_s, start_s + 0.6), 2))
             if dur_s > 6.0:
                 sample_times.append(round(start_s + dur_s * 0.5, 2))
@@ -177,8 +205,9 @@ def audit_scene(scene_file: Path, scene_name: str | None = None) -> VisualAuditR
                             time_s=round(start_s, 2),
                             beat=beat,
                             detail=(
-                                f"Stage holds {prev_mobject_count} object(s) while speaking "
-                                f"for {dur_s:.1f}s with no visual animation."
+                                f"Stage holds {prev_mobject_count} object(s) "
+                                f"while speaking for {dur_s:.1f}s with no "
+                                "visual animation."
                             ),
                         )
                     )
@@ -188,22 +217,32 @@ def audit_scene(scene_file: Path, scene_name: str | None = None) -> VisualAuditR
                             kind="STATIC_SPEECH_GAP",
                             time_s=round(start_s, 2),
                             beat=beat,
-                            detail=f"Stage stays frozen for {dur_s:.1f}s during speech.",
+                            detail=(
+                                f"Stage stays frozen for {dur_s:.1f}s "
+                                "during speech."
+                            ),
                         )
                     )
             else:
-                windows = sorted(_animation_start_and_end(child) for child in visual_children)
+                windows = sorted(
+                    _animation_start_and_end(child) for child in visual_children
+                )
                 first_start = windows[0][0]
-                if prev_mobject_count <= 1 and first_start > EMPTY_STAGE_DELAY_LIMIT_S:
+                if (
+                    prev_mobject_count <= 1
+                    and first_start > EMPTY_STAGE_DELAY_LIMIT_S
+                ):
                     issues.append(
                         VisualIssue(
                             kind="EMPTY_STAGE_SPEAKING",
                             time_s=round(start_s, 2),
                             beat=beat,
                             detail=(
-                                f"Stage holds only {prev_mobject_count} object(s) for "
-                                f"{first_start:.1f}s after narration starts. Move the first "
-                                "visual earlier or bring the subject on stage before self.say()."
+                                f"Stage holds only {prev_mobject_count} "
+                                f"object(s) for {first_start:.1f}s after "
+                                "narration starts. Move the first visual "
+                                "earlier or bring the subject on stage before "
+                                "self.say()."
                             ),
                         )
                     )
@@ -214,7 +253,8 @@ def audit_scene(scene_file: Path, scene_name: str | None = None) -> VisualAuditR
                             time_s=round(start_s, 2),
                             beat=beat,
                             detail=(
-                                f"First visual animation waits {first_start:.1f}s into narration."
+                                f"First visual animation waits "
+                                f"{first_start:.1f}s into narration."
                             ),
                         )
                     )
@@ -228,7 +268,10 @@ def audit_scene(scene_file: Path, scene_name: str | None = None) -> VisualAuditR
                                 kind="STATIC_SPEECH_GAP",
                                 time_s=round(start_s + covered_until, 2),
                                 beat=beat,
-                                detail=f"No visual motion for {gap:.1f}s during narration.",
+                                detail=(
+                                    f"No visual motion for {gap:.1f}s "
+                                    "during narration."
+                                ),
                             )
                         )
                     covered_until = max(covered_until, w_end)
@@ -240,7 +283,10 @@ def audit_scene(scene_file: Path, scene_name: str | None = None) -> VisualAuditR
                             kind="STATIC_SPEECH_GAP",
                             time_s=round(start_s + covered_until, 2),
                             beat=beat,
-                            detail=f"Final {tail_gap:.1f}s of narration has no visual change.",
+                            detail=(
+                                f"Final {tail_gap:.1f}s of narration has "
+                                "no visual change."
+                            ),
                         )
                     )
         elif not all(isinstance(anim, Wait) for anim in animations):
@@ -257,9 +303,9 @@ def audit_scene(scene_file: Path, scene_name: str | None = None) -> VisualAuditR
                 time_s=0.0,
                 beat="scene",
                 detail=(
-                    f"Peak geometric/math symbols ({peak_symbols}) is below peak text boxes "
-                    f"({peak_boxes}). Replace boxed labels with visual mechanisms, curves, "
-                    "or equations."
+                    f"Peak geometric/math symbols ({peak_symbols}) is below "
+                    f"peak text boxes ({peak_boxes}). Replace boxed labels "
+                    "with visual mechanisms, curves, or equations."
                 ),
             )
         )

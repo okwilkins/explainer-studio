@@ -1,4 +1,4 @@
-"""Unit tests for BreezeVoice alignment, WAV repair, and ManimGX cache identity."""
+"""Unit tests for BreezeVoice alignment, WAV repair, and cache identity."""
 
 from __future__ import annotations
 
@@ -58,7 +58,9 @@ def test_align_words_exact_match_preserves_timestamps() -> None:
     assert report.words[6] == Word("two", 1.7, 2.0)
 
 
-def test_align_words_interpolates_mismatched_tokens_and_constructs_speech() -> None:
+def test_align_words_interpolates_mismatched_tokens_and_constructs_speech() -> (
+    None
+):
     text = "Watch f(x) double to 2x right here."
     pieces = [
         ("Watch", 0.1, 0.4),
@@ -84,10 +86,18 @@ def test_align_words_interpolates_mismatched_tokens_and_constructs_speech() -> N
     assert speech.words[5] == Word("right", 2.0, 2.3)
 
 
-def test_breeze_voice_cache_identity_changes_on_profile_not_server_url() -> None:
-    v1 = BreezeVoice(voice="narrator", seed=42, server_url="http://127.0.0.1:1923")
-    v2 = BreezeVoice(voice="narrator", seed=42, server_url="http://127.0.0.1:9999")
-    v3 = BreezeVoice(voice="narrator", seed=7, server_url="http://127.0.0.1:1923")
+def test_breeze_voice_cache_identity_changes_on_profile_not_server_url() -> (
+    None
+):
+    v1 = BreezeVoice(
+        voice="narrator", seed=42, server_url="http://127.0.0.1:1923"
+    )
+    v2 = BreezeVoice(
+        voice="narrator", seed=42, server_url="http://127.0.0.1:9999"
+    )
+    v3 = BreezeVoice(
+        voice="narrator", seed=7, server_url="http://127.0.0.1:1923"
+    )
     v4 = BreezeVoice(voice="other", seed=42, server_url="http://127.0.0.1:1923")
 
     assert _identity(v1) == _identity(v2)
@@ -120,7 +130,11 @@ def test_build_speech_payload_uses_pure_clone_when_instruction_empty() -> None:
     assert "instructions" not in pure_clone
 
     directed = build_speech_payload(
-        "Hello.", voice="narrator", instruction="Quiet tone.", cfg_scale=1.5, seed=42
+        "Hello.",
+        voice="narrator",
+        instruction="Quiet tone.",
+        cfg_scale=1.5,
+        seed=42,
     )
     assert directed["instructions"] == "Quiet tone."
 
@@ -130,7 +144,9 @@ def test_normalize_wav_loudness_levels_rms_without_clipping() -> None:
     quiet = (0.04 * np.sin(2 * np.pi * 220 * t)).astype(np.float32)
     buf = io.BytesIO()
     sf.write(buf, quiet, 24000, format="WAV", subtype="PCM_16")
-    leveled = normalize_wav_loudness(buf.getvalue(), target_rms=0.085, max_peak=0.89)
+    leveled = normalize_wav_loudness(
+        buf.getvalue(), target_rms=0.085, max_peak=0.89
+    )
     samples, _ = sf.read(io.BytesIO(leveled), dtype="float32")
     rms = float(np.sqrt(np.mean(np.square(samples))))
     assert abs(rms - 0.085) < 0.005

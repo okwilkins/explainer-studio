@@ -1,4 +1,4 @@
-"""Ingest arXiv papers, local PDFs, and source code into a clean SourcePacket."""
+"""Ingests arXiv papers, local PDFs, and codebases into a SourcePacket."""
 
 from __future__ import annotations
 
@@ -67,6 +67,8 @@ _MAX_BODY_CHARS = 120_000
 
 @dataclass(frozen=True)
 class SourcePacket:
+    """Normalized source content extracted from a paper, PDF, or codebase."""
+
     kind: SourceKind
     title: str
     origin: str
@@ -74,6 +76,7 @@ class SourcePacket:
     key_equations: tuple[str, ...] = ()
 
     def to_markdown(self) -> str:
+        """Renders the packet as a standalone Markdown document."""
         lines = [
             f"# {self.title}",
             "",
@@ -89,6 +92,7 @@ class SourcePacket:
 
 
 def parse_arxiv_id(raw: str) -> str | None:
+    """Extracts a canonical arXiv ID from a bare identifier or URL."""
     candidate = raw.strip()
     for pattern in _ARXIV_PATTERNS:
         match = pattern.match(candidate)
@@ -123,7 +127,9 @@ def _strip_tex_comments(tex: str) -> str:
     return "\n".join(cleaned_lines)
 
 
-def _flatten_tex_files(files: dict[str, str], root_name: str, seen: set[str] | None = None) -> str:
+def _flatten_tex_files(
+    files: dict[str, str], root_name: str, seen: set[str] | None = None
+) -> str:
     visited = set() if seen is None else set(seen)
     visited.add(root_name)
     text = _strip_tex_comments(files[root_name])
@@ -133,7 +139,9 @@ def _flatten_tex_files(files: dict[str, str], root_name: str, seen: set[str] | N
         target = match.group(1).strip()
         candidates = [target, f"{target}.tex"]
         if root_dir not in ("", "."):
-            candidates.extend([f"{root_dir}/{target}", f"{root_dir}/{target}.tex"])
+            candidates.extend(
+                [f"{root_dir}/{target}", f"{root_dir}/{target}.tex"]
+            )
         for cand in candidates:
             norm = str(Path(cand))
             if norm in files and norm not in visited:
@@ -166,9 +174,15 @@ def _extract_equations(tex: str) -> tuple[str, ...]:
 
 
 def clean_latex_source(tex: str) -> tuple[str, str, tuple[str, ...]]:
-    """Extract title, clean markdown body, and key display equations from flattened LaTeX."""
-    title_match = re.search(r"\\title(?:\[[^\]]*\])?\{((?:[^{}]|\{[^{}]*\})+)\}", tex, re.DOTALL)
-    title = re.sub(r"\s+", " ", title_match.group(1)).strip() if title_match else "Untitled paper"
+    """Extracts title, Markdown body, and display equations from LaTeX."""
+    title_match = re.search(
+        r"\\title(?:\[[^\]]*\])?\{((?:[^{}]|\{[^{}]*\})+)\}", tex, re.DOTALL
+    )
+    title = (
+        re.sub(r"\s+", " ", title_match.group(1)).strip()
+        if title_match
+        else "Untitled paper"
+    )
     title = re.sub(r"\\[a-zA-Z]+\*?(?:\[[^\]]*\])?", "", title).strip()
 
     body = tex
@@ -193,7 +207,9 @@ def clean_latex_source(tex: str) -> tuple[str, str, tuple[str, ...]]:
 
     def _figure_caption(match: re.Match[str]) -> str:
         cap = re.search(
-            r"\\caption(?:\[[^\]]*\])?\{((?:[^{}]|\{[^{}]*\})+)\}", match.group(0), re.DOTALL
+            r"\\caption(?:\[[^\]]*\])?\{((?:[^{}]|\{[^{}]*\})+)\}",
+            match.group(0),
+            re.DOTALL,
         )
         if not cap:
             return ""
@@ -201,7 +217,10 @@ def clean_latex_source(tex: str) -> tuple[str, str, tuple[str, ...]]:
         return f"\n[Figure caption: {caption_text}]\n"
 
     body = re.sub(
-        r"\\begin\{figure\*?\}.*?\\end\{figure\*?\}", _figure_caption, body, flags=re.DOTALL
+        r"\\begin\{figure\*?\}.*?\\end\{figure\*?\}",
+        _figure_caption,
+        body,
+        flags=re.DOTALL,
     )
     body = re.sub(r"\\section\*?\{([^}]+)\}", r"\n## \1\n", body)
     body = re.sub(r"\\subsection\*?\{([^}]+)\}", r"\n### \1\n", body)
@@ -210,7 +229,9 @@ def clean_latex_source(tex: str) -> tuple[str, str, tuple[str, ...]]:
     return title, _truncate_keeping_ends(body), equations
 
 
-def extract_latex_archive(payload: bytes) -> tuple[str, str, tuple[str, ...]] | None:
+def extract_latex_archive(
+    payload: bytes,
+) -> tuple[str, str, tuple[str, ...]] | None:
     """Extract and flatten LaTeX source from an arXiv e-print payload."""
     tex_files: dict[str, str] = {}
 
@@ -225,7 +246,9 @@ def extract_latex_archive(payload: bytes) -> tuple[str, str, tuple[str, ...]] | 
                 norm_name = str(Path(member.name.lstrip("./")))
                 if norm_name.startswith(".."):
                     continue
-                tex_files[norm_name] = extracted.read().decode("utf-8", errors="replace")
+                tex_files[norm_name] = extracted.read().decode(
+                    "utf-8", errors="replace"
+                )
     except tarfile.TarError:
         raw = payload
         if payload[:2] == b"\x1f\x8b":
@@ -245,12 +268,17 @@ def extract_latex_archive(payload: bytes) -> tuple[str, str, tuple[str, ...]] | 
         for name, content in tex_files.items()
         if "\\documentclass" in content and "\\begin{document}" in content
     ]
-    root = roots[0] if roots else max(tex_files, key=lambda name: len(tex_files[name]))
+    root = (
+        roots[0]
+        if roots
+        else max(tex_files, key=lambda name: len(tex_files[name]))
+    )
     flattened = _flatten_tex_files(tex_files, root)
     return clean_latex_source(flattened)
 
 
 def extract_pdf_text(pdf_path: Path) -> str:
+    """Extracts layout-preserved text from a PDF using ``pdftotext``."""
     result = subprocess.run(
         ["pdftotext", "-layout", str(pdf_path), "-"],
         capture_output=True,
@@ -262,13 +290,18 @@ def extract_pdf_text(pdf_path: Path) -> str:
 
 
 def ingest_arxiv(raw_id_or_url: str, timeout_s: float = 45.0) -> SourcePacket:
+    """Downloads and parses an arXiv paper from LaTeX source or PDF."""
     arxiv_id = parse_arxiv_id(raw_id_or_url)
     if arxiv_id is None:
-        raise ValueError(f"Unrecognized arXiv identifier or URL: {raw_id_or_url!r}")
+        raise ValueError(
+            f"Unrecognized arXiv identifier or URL: {raw_id_or_url!r}"
+        )
 
     headers = {"User-Agent": "explainer-studio/0.1"}
     eprint_url = f"https://arxiv.org/e-print/{arxiv_id}"
-    with httpx.Client(follow_redirects=True, timeout=timeout_s, headers=headers) as client:
+    with httpx.Client(
+        follow_redirects=True, timeout=timeout_s, headers=headers
+    ) as client:
         response = client.get(eprint_url)
         if response.status_code == 200:
             parsed = extract_latex_archive(response.content)
@@ -291,7 +324,8 @@ def ingest_arxiv(raw_id_or_url: str, timeout_s: float = 45.0) -> SourcePacket:
             text = extract_pdf_text(Path(tmp.name))
 
     first_line = next(
-        (line.strip() for line in text.splitlines() if line.strip()), f"arXiv:{arxiv_id}"
+        (line.strip() for line in text.splitlines() if line.strip()),
+        f"arXiv:{arxiv_id}",
     )
     return SourcePacket(
         kind="arxiv",
@@ -302,9 +336,13 @@ def ingest_arxiv(raw_id_or_url: str, timeout_s: float = 45.0) -> SourcePacket:
 
 
 def ingest_pdf(path: Path) -> SourcePacket:
+    """Extracts a local PDF file into a ``SourcePacket``."""
     resolved = path.expanduser().resolve()
     text = extract_pdf_text(resolved)
-    first_line = next((line.strip() for line in text.splitlines() if line.strip()), resolved.stem)
+    first_line = next(
+        (line.strip() for line in text.splitlines() if line.strip()),
+        resolved.stem,
+    )
     return SourcePacket(
         kind="pdf",
         title=first_line[:160],
@@ -314,6 +352,7 @@ def ingest_pdf(path: Path) -> SourcePacket:
 
 
 def ingest_code(paths: Sequence[Path], max_files: int = 40) -> SourcePacket:
+    """Collects text and code files from local paths into a ``SourcePacket``."""
     collected: list[Path] = []
     for raw_path in paths:
         resolved = raw_path.expanduser().resolve()
@@ -323,13 +362,18 @@ def ingest_code(paths: Sequence[Path], max_files: int = 40) -> SourcePacket:
             for child in sorted(resolved.rglob("*")):
                 if len(collected) >= max_files:
                     break
-                if any(part in _IGNORED_DIRS for part in child.relative_to(resolved).parts):
+                if any(
+                    part in _IGNORED_DIRS
+                    for part in child.relative_to(resolved).parts
+                ):
                     continue
                 if child.is_file() and child.suffix.lower() in _TEXT_EXTS:
                     collected.append(child)
 
     if not collected:
-        raise ValueError("No readable text or code files found in the given paths.")
+        raise ValueError(
+            "No readable text or code files found in the given paths."
+        )
 
     chunks: list[str] = []
     for file_path in collected[:max_files]:
@@ -337,7 +381,11 @@ def ingest_code(paths: Sequence[Path], max_files: int = 40) -> SourcePacket:
         lang = file_path.suffix.lstrip(".")
         chunks.append(f"### {file_path}\n\n```{lang}\n{content}\n```")
 
-    title = collected[0].name if len(collected) == 1 else f"Codebase: {paths[0].name}"
+    title = (
+        collected[0].name
+        if len(collected) == 1
+        else f"Codebase: {paths[0].name}"
+    )
     return SourcePacket(
         kind="code",
         title=title,
@@ -347,6 +395,7 @@ def ingest_code(paths: Sequence[Path], max_files: int = 40) -> SourcePacket:
 
 
 def ingest_target(target: str) -> SourcePacket:
+    """Routes an arXiv ID/URL, PDF path, code path, or prompt string."""
     if parse_arxiv_id(target) is not None:
         return ingest_arxiv(target)
 
@@ -364,10 +413,15 @@ def ingest_target(target: str) -> SourcePacket:
     )
 
 
-def write_source_packet(packet: SourcePacket, output_dir: Path) -> tuple[Path, Path]:
+def write_source_packet(
+    packet: SourcePacket, output_dir: Path
+) -> tuple[Path, Path]:
+    """Writes ``source.md`` and ``source.json`` inside ``output_dir``."""
     output_dir.mkdir(parents=True, exist_ok=True)
     md_path = output_dir / "source.md"
     json_path = output_dir / "source.json"
     md_path.write_text(packet.to_markdown(), encoding="utf-8")
-    json_path.write_text(json.dumps(asdict(packet), indent=2) + "\n", encoding="utf-8")
+    json_path.write_text(
+        json.dumps(asdict(packet), indent=2) + "\n", encoding="utf-8"
+    )
     return md_path, json_path
