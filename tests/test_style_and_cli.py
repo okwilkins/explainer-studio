@@ -150,12 +150,10 @@ def test_cli_new_creates_workspace_files(tmp_path: Path, monkeypatch) -> None:
     assert "styleframes=empty" in vis_custom.output
     assert "02_pure_phasors" in vis_custom.output
 
-    assert (
-        workspace / "visual_candidates" / "01_winding_curve" / "voice"
-    ).is_symlink()
-    assert (
-        workspace / "visual_candidates" / "02_pure_phasors" / "voice"
-    ).is_symlink()
+    for arm in ("01_winding_curve", "02_pure_phasors"):
+        link = workspace / "visual_candidates" / arm / "voice"
+        assert link.is_symlink()
+        assert link.resolve() == workspace / "voice"
 
     (
         workspace / "visual_candidates" / "01_winding_curve" / "styleframes.py"
