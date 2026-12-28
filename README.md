@@ -81,18 +81,12 @@ Outputs land in `videos/<slug>/` as `<Scene>.mp4`, `<Scene>.srt`, `<Scene>.story
 
 ## Update Nix dependencies
 
-The development shell includes `npins`. Run both commands from the repository root:
+Run these commands from the repository root inside `nix develop`:
 
 ```sh
-nix flake update
-npins update
+nix flake update  # nixpkgs, flake-utils, and Breeze-TTS
+npins update      # ManimGX and its fonts
 ```
-
-`nix flake update` updates `nixpkgs`, `flake-utils`, and Breeze-TTS in `flake.lock`.
-
-`npins update` writes the URL, revision, and hash of the latest stable ManimGX release to `npins/sources.json`. Nix builds the engine and both font packages from that release.
-
-Review the changes with `git diff -- flake.lock npins/sources.json` and run the checks below.
 
 ## Verify the repository
 
