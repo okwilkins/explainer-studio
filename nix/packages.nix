@@ -54,6 +54,7 @@ let
       "PATH"
       ":"
       (lib.makeBinPath [
+        breezeTts
         pkgs.ffmpeg
         pkgs.poppler-utils
       ])
@@ -66,81 +67,29 @@ let
     ];
   };
 
-  breezeModelFile = "breeze-tts-2-f16.gguf";
-  breezeModelSha256 = "db740cd464d75f2635a891586f083c5b466fd63542bebd957fe7890324b04c35";
+  download-breeze-model = pkgs.writers.writePython3Bin "download-breeze-model" {
+    libraries = [ pkgs.python3Packages.httpx ];
+    doCheck = false;
+  } ../scripts/download_breeze_model.py;
 
-  download-breeze-model = pkgs.writeShellApplication {
-    name = "download-breeze-model";
-    runtimeInputs = [
-      pkgs.curl
-      pkgs.coreutils
+  breeze-voice-server = pkgs.writers.writePython3Bin "breeze-voice-server" {
+    doCheck = false;
+    makeWrapperArgs = [
+      "--prefix"
+      "PATH"
+      ":"
+      (lib.makeBinPath [
+        breezeTts
+        download-breeze-model
+      ])
+    ]
+    ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+      "--prefix"
+      "LD_LIBRARY_PATH"
+      ":"
+      "/run/opengl-driver/lib:${pkgs.libglvnd}/lib:${pkgs.vulkan-loader}/lib"
     ];
-    text = ''
-      set -euo pipefail
-      model_dir="''${1:-models}"
-      mkdir -p "$model_dir" "$model_dir/voices"
-      target="$model_dir/${breezeModelFile}"
-      hash="${breezeModelSha256}"
-      url="https://huggingface.co/HoppouAI/Breeze-TTS-2.cpp/resolve/main/${breezeModelFile}"
-
-      verify() {
-        printf '%s  %s\n' "$hash" "$1" | sha256sum --status -c -
-      }
-
-      if [ -f "$target" ]; then
-        if verify "$target"; then
-          printf 'verified %s\n' "$target"
-          exit 0
-        fi
-        printf 'checksum mismatch for %s, re-downloading\n' "$target" >&2
-        rm -f "$target"
-      fi
-
-      part="$target.part"
-      resume=()
-      if [ -f "$part" ]; then
-        resume=(-C -)
-      fi
-      printf 'downloading %s to %s\n' "${breezeModelFile}" "$target"
-      curl -fL --retry 5 --retry-delay 3 --connect-timeout 15 "''${resume[@]}" -o "$part" "$url"
-      verify "$part"
-      mv -f "$part" "$target"
-      printf 'ready %s\n' "$target"
-    '';
-  };
-
-  breeze-voice-server = pkgs.writeShellApplication {
-    name = "breeze-voice-server";
-    runtimeInputs = [
-      breezeTts
-      download-breeze-model
-    ];
-    text = ''
-      set -euo pipefail
-      root="''${EXPLAINER_ROOT:-$PWD}"
-      model_dir="$root/models"
-      model="$model_dir/${breezeModelFile}"
-      voices_dir="$model_dir/voices"
-      port="''${BREEZE_PORT:-1923}"
-      host="''${BREEZE_HOST:-127.0.0.1}"
-
-      if [ ! -f "$model" ]; then
-        download-breeze-model "$model_dir"
-      fi
-      mkdir -p "$voices_dir"
-
-      export VK_ICD_FILENAMES="''${VK_ICD_FILENAMES:-/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json}"
-      export LD_LIBRARY_PATH="/run/opengl-driver/lib:${pkgs.libglvnd}/lib:${pkgs.vulkan-loader}/lib:''${LD_LIBRARY_PATH:-}"
-
-      exec breeze-server "$model" \
-        --host "$host" \
-        --port "$port" \
-        --voices-dir "$voices_dir" \
-        --lazy \
-        --idle-unload 300 \
-        "$@"
-    '';
-  };
+  } ../scripts/breeze_voice_server.py;
 in
 {
   inherit

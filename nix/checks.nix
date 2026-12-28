@@ -27,9 +27,9 @@
       ''
         cd ${self}
         export RUFF_NO_CACHE=true
-        ruff check src tests
-        ruff format --check src tests
-        ty check --python ${packages.python}/bin/python3 src tests
+        ruff check src scripts tests
+        ruff format --check src scripts tests
+        ty check --python ${packages.python}/bin/python3 src scripts tests
         touch "$out"
       '';
 
@@ -41,7 +41,7 @@
       ''
         cd ${self}
         export HOME="$TMPDIR"
-        export PYTHONPATH="$PWD/src"
+        export PYTHONPATH="$PWD/src:$PWD/scripts"
         pytest -q -p no:cacheprovider
         touch "$out"
       '';

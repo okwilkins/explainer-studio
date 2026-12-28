@@ -26,10 +26,10 @@ packages = ["src/explainer_studio"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "scripts"]
 
 [tool.ruff]
-src = ["src", "tests"]
+src = ["src", "scripts", "tests"]
 line-length = 80
 
 [tool.ruff.lint]
@@ -41,5 +41,8 @@ convention = "google"
 [tool.ruff.lint.per-file-ignores]
 "tests/*.py" = ["D"]
 
+[tool.ty.environment]
+extra-paths = ["src", "scripts"]
+
 [tool.ty.src]
-include = ["src", "tests"]
+include = ["src", "scripts", "tests"]
