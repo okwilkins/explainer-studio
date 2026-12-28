@@ -24,6 +24,7 @@ pkgs.mkShell {
     pkgs.ruff
     pkgs.ty
     pkgs.nixfmt
+    pkgs.npins
     pkgs.git
     pkgs.curl
   ];

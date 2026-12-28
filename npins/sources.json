@@ -1,0 +1,21 @@
+{
+  "pins": {
+    "manimgx": {
+      "type": "GitRelease",
+      "repository": {
+        "type": "GitHub",
+        "owner": "academa-labs",
+        "repo": "manimgx"
+      },
+      "pre_releases": false,
+      "version_upper_bound": null,
+      "release_prefix": null,
+      "submodules": false,
+      "version": "v0.1.1",
+      "revision": "dabdde739b3565c84c30f6b7c8eb795ead09148b",
+      "url": "https://api.github.com/repos/academa-labs/manimgx/tarball/refs/tags/v0.1.1",
+      "hash": "sha256-H41x2hFddp590/1okaQeC9583RVLwAmAX+X5uLuRA4M="
+    }
+  },
+  "version": 8
+}

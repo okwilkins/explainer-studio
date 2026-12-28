@@ -132,7 +132,10 @@
   manimgx-inspect-smoke =
     pkgs.runCommand "check-manimgx-inspect-smoke"
       {
-        nativeBuildInputs = [ packages.python ];
+        nativeBuildInputs = [
+          packages.python
+          pkgs.ffmpeg
+        ];
       }
       ''
         export HOME="$TMPDIR"
@@ -147,6 +150,7 @@
 
         class Smoke(ExplainerScene):
             def construct(self) -> None:
+                self.add_sound("silence.wav")
                 header = make_header("Smoke Test")
                 card = make_equation_card(r"a^2 + b^2 = c^2")
 
@@ -154,8 +158,12 @@
         PY
 
         cd "$TMPDIR/smoke"
+        ffmpeg -v error -f lavfi -i anullsrc=r=24000:cl=mono -t 0.25 silence.wav
         manimgx inspect scene.py
         test -f Smoke.storyboard.png
+
+        manimgx render scene.py -r 320x180 --fps 4
+        ffmpeg -v error -xerror -i Smoke.mp4 -map 0:v:0 -map 0:a:0 -f null -
         touch "$out"
       '';
 }

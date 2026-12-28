@@ -17,6 +17,8 @@ Build 3Blue1Brown style narrated explainer videos for any subject with ManimGX, 
 	nix develop
 	```
 
+	Nix builds ManimGX from source. The first build can take several minutes.
+
 2. Download and checksum verify the full precision `f16` Breeze-TTS-2 checkpoint:
 
 	```sh
@@ -77,9 +79,18 @@ explainer render videos/my-topic/scene.py
 
 Outputs land in `videos/<slug>/` as `<Scene>.mp4`, `<Scene>.srt`, `<Scene>.storyboard.png`, and cached voice files under `videos/<slug>/voice/`. To expand or revise one part of a finished video, name the beat or timestamp to edit. Untouched `self.say()` lines play from `videos/<slug>/voice/` without calling Breeze again.
 
+## Update Nix dependencies
+
+Run these commands from the repository root inside `nix develop`:
+
+```sh
+nix flake update  # nixpkgs, flake-utils, and Breeze-TTS
+npins update      # ManimGX and its fonts
+```
+
 ## Verify the repository
 
-Run all Nix checks, covering `nixfmt`, `ruff` under the Google Python Style Guide, `ty`, `pytest`, cross-client skill and agent validation, and a sandboxed ManimGX inspect test:
+Run all Nix checks, covering `nixfmt`, `ruff` under the Google Python Style Guide, `ty`, `pytest`, and cross-client skill and agent validation. The sandboxed ManimGX test inspects a scene, renders it, and checks that FFmpeg can decode both video and audio.
 
 ```sh
 nix flake check
