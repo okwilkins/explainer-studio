@@ -1,7 +1,8 @@
-"""Launch the local Breeze-TTS-2 voice server with lazy GPU loading."""
+"""Set up the Breeze-TTS-2 checkpoint and launch the local voice server."""
 
 from __future__ import annotations
 
+import argparse
 import os
 import shutil
 import subprocess
@@ -25,6 +26,7 @@ class ServerConfig:
 
     model_dir: Path
     model_path: Path
+    model_installable: str | None
     voices_dir: Path
 
     host: str
@@ -33,8 +35,6 @@ class ServerConfig:
 
     vulkan_icd: Path
     server_bin: str | None
-    download_bin: str | None
-    allow_download: bool
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> ServerConfig:
@@ -77,15 +77,15 @@ class ServerConfig:
             env.get("BREEZE_SERVER_BIN", "").strip() or "breeze-server",
             path=path_env,
         )
-        download_bin = shutil.which(
-            env.get("BREEZE_DOWNLOAD_BIN", "").strip()
-            or "download-breeze-model",
-            path=path_env,
-        )
 
         return cls(
             model_dir=model_dir,
             model_path=model_dir / model_file,
+            model_installable=(
+                env.get("BREEZE_MODEL_INSTALLABLE", ".#breeze-model")
+                if model_file == DEFAULT_MODEL_FILE
+                else None
+            ),
             voices_dir=voices_dir,
             host=env.get("BREEZE_HOST", "").strip() or DEFAULT_SERVER_HOST,
             port=env.get("BREEZE_PORT", "").strip() or DEFAULT_SERVER_PORT,
@@ -95,12 +95,62 @@ class ServerConfig:
             ),
             vulkan_icd=vulkan_icd,
             server_bin=server_bin,
-            download_bin=download_bin,
-            allow_download=(
-                model_file == DEFAULT_MODEL_FILE
-                or bool(env.get("BREEZE_MODEL_URL", "").strip())
-            ),
         )
+
+
+def _setup_model(
+    config: ServerConfig,
+    env: Mapping[str, str],
+    *,
+    download_bin: str = "",
+) -> None:
+    target = config.model_path
+    if config.model_installable is None:
+        raise FileNotFoundError(
+            f"Provide {target} locally. Nix only supplies {DEFAULT_MODEL_FILE}."
+        )
+
+    if target.exists() and not target.is_symlink():
+        raise FileExistsError(
+            f"Refusing to replace {target}. Move it aside to use the Nix model."
+        )
+
+    config.model_dir.mkdir(parents=True, exist_ok=True)
+    if download_bin:
+        cmd = [download_bin, str(config.model_dir)]
+    else:
+        cmd = [
+            "nix",
+            "build",
+            "--out-link",
+            str(target),
+            config.model_installable,
+        ]
+
+    subprocess.run(cmd, env=env, check=True)
+    if not target.is_file():
+        raise FileNotFoundError(f"Model setup did not create {target}.")
+
+
+def _setup_only(args: Sequence[str]) -> None:
+    parser = argparse.ArgumentParser(
+        prog="download-breeze-model",
+        description="Fetch, verify, and link the Breeze model with Nix.",
+    )
+    parser.add_argument(
+        "model_dir",
+        nargs="?",
+        help="Destination directory. Defaults to BREEZE_MODEL_DIR or models.",
+    )
+    options = parser.parse_args(args)
+
+    env = os.environ.copy()
+    if options.model_dir:
+        env["BREEZE_MODEL_DIR"] = options.model_dir
+
+    config = ServerConfig.from_env(env)
+    _setup_model(config, env)
+    config.voices_dir.mkdir(parents=True, exist_ok=True)
 
 
 def prepare_launch(
@@ -118,8 +168,8 @@ def prepare_launch(
         Tuple of ``(executable, argv, env)`` ready for ``os.execvpe``.
 
     Raises:
-        FileNotFoundError: If ``breeze-server``, ``download-breeze-model``, or
-            a custom model file without ``BREEZE_MODEL_URL`` is missing.
+        FileNotFoundError: If the server, model, or setup command is missing.
+        subprocess.CalledProcessError: If model setup fails.
     """
     env_in = os.environ if environ is None else environ
     config = ServerConfig.from_env(env_in)
@@ -137,22 +187,10 @@ def prepare_launch(
         return config.server_bin, [config.server_bin, *extra_args], env_out
 
     if not config.model_path.is_file():
-        if not config.allow_download:
-            raise FileNotFoundError(
-                f"Configured model missing at {config.model_path}. Set "
-                "BREEZE_MODEL_URL and BREEZE_MODEL_SHA256 to download it."
-            )
-
-        if not config.download_bin:
-            raise FileNotFoundError(
-                "download-breeze-model not found on PATH. Run inside "
-                "`nix develop` or set BREEZE_DOWNLOAD_BIN."
-            )
-
-        subprocess.run(
-            [config.download_bin, str(config.model_dir)],
-            env=env_out,
-            check=True,
+        _setup_model(
+            config,
+            env_out,
+            download_bin=env_in.get("BREEZE_DOWNLOAD_BIN", "").strip(),
         )
 
     config.voices_dir.mkdir(parents=True, exist_ok=True)
@@ -184,12 +222,12 @@ def main(argv: Sequence[str] | None = None) -> None:
     extra_args = list(sys.argv[1:] if argv is None else argv)
 
     try:
+        if extra_args[:1] == ["--setup-model"]:
+            _setup_only(extra_args[1:])
+            return
+
         executable, cmd, env = prepare_launch(extra_args)
-    except (
-        FileNotFoundError,
-        OSError,
-        subprocess.CalledProcessError,
-    ) as exc:
+    except (OSError, subprocess.CalledProcessError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         raise SystemExit(1) from exc
 

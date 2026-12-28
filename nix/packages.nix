@@ -74,9 +74,11 @@ let
     meta.license = lib.licenses.unfree;
   };
 
-  download-breeze-model = pkgs.writers.writePython3Bin "download-breeze-model" {
-    doCheck = false;
-  } ../scripts/download_breeze_model.py;
+  modelRecipe = builtins.unsafeDiscardOutputDependency breeze-model.drvPath;
+
+  download-breeze-model = pkgs.writeShellScriptBin "download-breeze-model" ''
+    exec ${breeze-voice-server}/bin/breeze-voice-server --setup-model "$@"
+  '';
 
   breeze-voice-server = pkgs.writers.writePython3Bin "breeze-voice-server" {
     doCheck = false;
@@ -87,8 +89,11 @@ let
       ":"
       (lib.makeBinPath [
         breezeTts
-        download-breeze-model
+        pkgs.nix
       ])
+      "--set"
+      "BREEZE_MODEL_INSTALLABLE"
+      "${modelRecipe}^out"
     ]
     ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
       "--prefix"
