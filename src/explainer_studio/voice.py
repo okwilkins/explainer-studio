@@ -19,10 +19,10 @@ from manimgx.audio import Speech, Word, timed
 DEFAULT_SERVER_URL = "http://127.0.0.1:1923"
 DEFAULT_INSTRUCTION = (
     "Calm, grounded, and natural educated London conversational tone with understated emphasis "
-    "and deliberate pauses between thoughts. Relaxed and plain, with no exaggeration or "
-    "theatricality."
+    "and deliberate pauses between thoughts. Relaxed and plain, with no exaggeration, no "
+    "theatricality, and a dry close-mic sound with zero room reverb."
 )
-DEFAULT_CFG_SCALE = 1.0
+DEFAULT_CFG_SCALE = 1.4
 _TOKEN_RE = re.compile(r"\S+")
 _ALNUM_RE = re.compile(r"[^a-z0-9]+")
 _DIGIT_SPLIT_RE = re.compile(r"(\d+|[a-z]+)")
