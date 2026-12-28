@@ -18,9 +18,9 @@ from manimgx.audio import Speech, Word, timed
 
 DEFAULT_SERVER_URL = "http://127.0.0.1:1923"
 DEFAULT_INSTRUCTION = (
-    "A calm, thoughtful British man in his thirties with a refined, neutral educated London "
-    "accent. Measured, unhurried, conversational delivery with understated emphasis on key "
-    "ideas, minimal theatricality, and an intimate close-mic studio sound."
+    "Calm, grounded, and natural educated London conversational tone with understated emphasis "
+    "and deliberate pauses between thoughts. Relaxed and plain, with no exaggeration or "
+    "theatricality."
 )
 DEFAULT_CFG_SCALE = 1.0
 _TOKEN_RE = re.compile(r"\S+")
