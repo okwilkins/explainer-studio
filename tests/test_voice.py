@@ -110,7 +110,6 @@ def test_align_words_interpolates_mismatched_tokens_and_constructs_speech() -> (
 
     report = align_words_to_script(text, pieces, total_duration=2.8)
 
-    assert len(report.words) == 7
     assert [w.text for w in report.words] == text.split()
 
     for prev, curr in zip(report.words, report.words[1:], strict=False):

@@ -192,9 +192,7 @@ def align_words_to_script(
         for offset in range(block.size):
             si = block.a + offset
             wi = block.b + offset
-            if script_norm[si]:
-                _, start, end = whisper_clean[wi]
-                anchors[si] = (start, max(start, end))
+            anchors[si] = whisper_clean[wi][1:]
 
     n = len(script_tokens)
     starts = [0.0] * n
