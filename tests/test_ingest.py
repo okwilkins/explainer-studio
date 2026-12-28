@@ -2,14 +2,21 @@
 
 from __future__ import annotations
 
+import gzip
 import io
+import os
 import tarfile
 from pathlib import Path
+from unittest.mock import patch
+
+import httpx
+import pytest
 
 from explainer_studio.ingest import (
     clean_latex_source,
     extract_latex_archive,
     ingest_code,
+    ingest_target,
     parse_arxiv_id,
     write_source_packet,
 )
@@ -29,6 +36,70 @@ def test_parse_arxiv_id_handles_urls_and_bare_ids() -> None:
     )
 
     assert parse_arxiv_id("explain fourier transforms") is None
+
+
+def test_legacy_arxiv_ids() -> None:
+    assert parse_arxiv_id("hep-th/9901001") == "hep-th/9901001"
+    assert (
+        parse_arxiv_id("https://arxiv.org/pdf/math.GT/0309136v2.pdf#page=2")
+        == "math.GT/0309136v2"
+    )
+    assert parse_arxiv_id("https://arxiv.org/abs/cs/0101001") == "cs/0101001"
+
+
+def _archive(files: dict[str, str]) -> bytes:
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+        for name, text in files.items():
+            raw = text.encode("utf-8")
+            info = tarfile.TarInfo(name=name)
+            info.size = len(raw)
+            tar.addfile(info, io.BytesIO(raw))
+    return buf.getvalue()
+
+
+def test_archive_keeps_dotfiles_distinct_and_skips_unsafe_names() -> None:
+    payload = _archive(
+        {
+            "./main.tex": (
+                r"\documentclass{article}\begin{document}"
+                r"\input{part} and \input{.part}\end{document}"
+            ),
+            "part.tex": "visible",
+            ".part.tex": "hidden",
+            "../part.tex": "parent",
+            "/part.tex": "absolute",
+        }
+    )
+
+    parsed = extract_latex_archive(payload)
+
+    assert parsed is not None
+    assert parsed[1] == "visible and hidden"
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [b"\x1f\x8b", gzip.compress(b"x" * 1024)[:-4]],
+    ids=["header", "trailer"],
+)
+def test_truncated_eprint_falls_back_to_pdf(payload: bytes) -> None:
+    paper = "1706.03762"
+    pdf_url = f"https://arxiv.org/pdf/{paper}.pdf"
+    with (
+        patch("explainer_studio.ingest.httpx.Client") as client,
+        patch("explainer_studio.ingest.extract_pdf_text", return_value="PDF"),
+    ):
+        get = client.return_value.__enter__.return_value.get
+        get.side_effect = [
+            httpx.Response(200, content=payload),
+            httpx.Response(200, request=httpx.Request("GET", pdf_url)),
+        ]
+
+        packet = ingest_target(paper)
+
+    get.assert_called_with(pdf_url)
+    assert packet.body_markdown == "PDF"
 
 
 def test_extract_latex_archive_flattens_inputs_and_drops_bibliography() -> None:
@@ -56,18 +127,9 @@ def test_extract_latex_archive_flattens_inputs_and_drops_bibliography() -> None:
         "\\end{figure}\n"
     )
 
-    buf = io.BytesIO()
-    with tarfile.open(fileobj=buf, mode="w:gz") as tar:
-        for name, text in (
-            ("main.tex", main_tex),
-            ("sections/math.tex", sec_tex),
-        ):
-            raw = text.encode("utf-8")
-            info = tarfile.TarInfo(name=name)
-            info.size = len(raw)
-            tar.addfile(info, io.BytesIO(raw))
+    payload = _archive({"main.tex": main_tex, "sections/math.tex": sec_tex})
 
-    parsed = extract_latex_archive(buf.getvalue())
+    parsed = extract_latex_archive(payload)
 
     assert parsed is not None
 
@@ -105,7 +167,7 @@ def test_ingest_code_and_write_packet(tmp_path: Path) -> None:
 
     ignored = src_dir / ".git"
     ignored.mkdir()
-    (ignored / "config").write_text("secret")
+    (ignored / "config.py").write_text("secret")
 
     packet = ingest_code([src_dir])
 
@@ -119,3 +181,20 @@ def test_ingest_code_and_write_packet(tmp_path: Path) -> None:
     assert md_path.exists()
     assert json_path.exists()
     assert "def square" in md_path.read_text()
+
+
+def test_code_walk_prunes_ignored_and_stops_at_limit(tmp_path: Path) -> None:
+    for name in ("z", "a", ".git"):
+        directory = tmp_path / name
+        directory.mkdir()
+        (directory / "file.py").write_text(name)
+    (tmp_path / "a.py").write_text("second")
+
+    with patch("os.scandir", wraps=os.scandir) as scan:
+        packet = ingest_code([tmp_path], max_files=1)
+
+    assert packet.title == "file.py"
+    assert [Path(call.args[0]) for call in scan.call_args_list] == [
+        tmp_path,
+        tmp_path / "a",
+    ]
