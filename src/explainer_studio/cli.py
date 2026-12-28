@@ -16,6 +16,7 @@ import typer
 from manimgx.cli.scenes import load as load_scene_module
 from manimgx.cli.scenes import pick as pick_scene_class
 
+from explainer_studio.audit import audit_scene
 from explainer_studio.ingest import ingest_target, write_source_packet
 from explainer_studio.voice import (
     DEFAULT_VOICE_DESIGN_INSTRUCTION,
@@ -490,6 +491,68 @@ def frames(
             check=True,
         )
         typer.echo(f"{format_timestamp(sec)} -> {out_png}")
+
+
+@app.command("visual-candidates")
+def visual_candidates(
+    slug: Annotated[str, typer.Argument(help="Workspace slug under videos/")],
+) -> None:
+    """Scaffold three isolated visual candidate arms sharing videos/<slug>/voice/."""
+    workspace = _project_root() / "videos" / _slugify(slug)
+    shared_voice = workspace / "voice"
+    shared_voice.mkdir(parents=True, exist_ok=True)
+    arms_root = workspace / "visual_candidates"
+    arms_root.mkdir(parents=True, exist_ok=True)
+
+    arms = ("01_geometric_minimal", "02_physical_simulation", "03_spatial_diagram")
+    for arm in arms:
+        arm_dir = arms_root / arm
+        arm_dir.mkdir(parents=True, exist_ok=True)
+        voice_link = arm_dir / "voice"
+        if not voice_link.exists() and not voice_link.is_symlink():
+            voice_link.symlink_to("../../voice")
+        scene_py = arm_dir / "scene.py"
+        reviews = sorted(arm_dir.glob("*.visual_review*.png"))
+        status = "ready" if scene_py.exists() else "empty"
+        typer.echo(f"  {arm:<24} scene={status:<6} review_sheets={len(reviews)}  ({arm_dir})")
+
+    review_md = workspace / "visual-review.md"
+    typer.echo(f"visual-review.md: {'present' if review_md.exists() else 'missing'} ({review_md})")
+
+
+@app.command("visual-audit")
+def visual_audit(
+    scene_file: Annotated[Path, typer.Argument(exists=True, readable=True)],
+    scene_name: Annotated[str | None, typer.Argument()] = None,
+    strict: Annotated[
+        bool, typer.Option("--strict", help="Exit non-zero when structural warnings are found")
+    ] = False,
+) -> None:
+    """Audit empty-stage narration, static gaps, symbol density, and render dense review sheets."""
+    report = audit_scene(scene_file, scene_name)
+    typer.echo(
+        f"{scene_file}: {report.scene_name} ({report.duration_s:.1f}s) "
+        f"symbols={report.symbol_count} text={report.text_count} boxes={report.box_count}"
+    )
+    if not report.issues:
+        typer.echo("audit: no structural visual problems")
+    else:
+        typer.echo(f"audit: {len(report.issues)} warning(s)")
+        for issue in report.issues:
+            ts = format_timestamp(issue.time_s)
+            typer.echo(f"  [{issue.kind}] t={ts} ({issue.beat}): {issue.detail}")
+
+    out_png = scene_file.resolve().parent / f"{report.scene_name}.visual_review.png"
+    times_arg = ",".join(f"{t:.2f}" for t in report.sample_times) if report.sample_times else "end"
+    cmd = ["manimgx", "inspect", str(scene_file)]
+    if scene_name:
+        cmd.append(scene_name)
+    cmd.extend(["-t", times_arg, "-o", str(out_png)])
+    result = subprocess.run(cmd)
+    if result.returncode != 0:
+        raise typer.Exit(code=result.returncode)
+    if strict and report.issues:
+        raise typer.Exit(code=1)
 
 
 @app.command()

@@ -44,7 +44,10 @@ Build 3Blue1Brown style narrated explainer videos for any subject with ManimGX, 
 
 Open OpenCode in this directory and ask for an explanation of any topic, codebase, PDF, or arXiv paper. OpenCode loads the project skill at `.opencode/skills/explainer-video/SKILL.md` and the central reviewer agent at `.opencode/agents/feynman-reviewer.md`.
 
-For new videos, the skill fans out four parallel candidate storyboards and scripts under `videos/<slug>/candidates/` (first principles, counterexample, concrete toy, and inverted reveal), sends all candidates to `feynman-reviewer` for rubric grading, and grafts the best ideas onto one winning base in `videos/<slug>/brief.md` before writing `scene.py`.
+For new videos, the skill runs two parallel swarms judged by `feynman-reviewer`:
+
+1. A four-lens storyboard and script swarm under `videos/<slug>/candidates/` (first principles, counterexample, concrete toy, and inverted reveal) that locks `videos/<slug>/brief.md`.
+2. A three-arm visual direction swarm under `videos/<slug>/visual_candidates/` (geometric minimalism, physical simulation, and continuous spatial diagram) sharing `videos/<slug>/voice/`, audited with `explainer visual-audit` and judged on actual rendered PNG tiles before writing the final `videos/<slug>/scene.py`.
 
 To run each stage directly inside `nix develop`, use the `explainer` CLI:
 
@@ -52,6 +55,8 @@ To run each stage directly inside `nix develop`, use the `explainer` CLI:
 explainer new my-topic --title "My Topic"
 explainer ingest https://arxiv.org/abs/1706.03762 --slug my-topic
 explainer candidates my-topic
+explainer visual-candidates my-topic
+explainer visual-audit videos/my-topic/scene.py --strict
 explainer inspect videos/my-topic/scene.py
 explainer beats videos/my-topic/scene.py
 explainer frames videos/my-topic/Explainer.mp4 0:15,0:42

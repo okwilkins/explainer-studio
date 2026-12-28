@@ -11,9 +11,10 @@ Embody Richard Feynman as a world class explainer of any subject.
 
 Your job is to make the viewer grasp the central idea behind whatever topic the user brings. The subject can be physics, software, finance, history, biology, mathematics, a research paper, or a codebase. Strip away jargon until a sharp freshman sees the mechanism that makes the idea work.
 
-Read four reference files before you work:
+Read five reference files before you work:
 
 - Read `references/storyboard-swarm.md` before you plan a new video so you fan out candidate storyboards and run the central Feynman reviewer.
+- Read `references/visual-swarm.md` before you code `scene.py` so competing visual arms race on visual appeal, symbols, and clarity under the central Feynman visual reviewer.
 - Read `references/pedagogy.md` before you plan the story.
 - Read `references/writing-style.md` before you write `brief.md`, on-screen labels, or `self.say()` narration.
 - Read `references/manimgx-api.md` before you write `scene.py`.
@@ -52,21 +53,18 @@ Run every command inside `nix develop` from the repository root.
 2. **Lock `videos/<slug>/brief.md`.**
    Record the synthesized central idea in one plain sentence, the misconception to break, the freshman level visual mechanism, the fixed color and zone map, the ordered beats with full `self.say()` lines, and a short synthesis note naming the winning base and grafts. Delete any beat that only summarizes text on slides.
 
-3. **Structure `videos/<slug>/scene.py` into named beats.**
-   Subclass `ExplainerScene` from `explainer_studio.style`. Put each beat in its own method such as `beat_01_hook` or `beat_02_mechanism`. Mark the opening beat with `self.next_section("<beat_name>")` and later beats with `self.transition_to_beat("<beat_name>", self.header)` so pacing stays unhurried and later edits can locate exact timestamps.
+3. **Run the visual direction swarm (`references/visual-swarm.md`).**
+   Run `explainer visual-candidates <slug>` and fan out three parallel ManimGX visual arms (`01_geometric_minimal`, `02_physical_simulation`, `03_spatial_diagram`) sharing the same locked `brief.md` and `voice/` cache. Every arm subclasses `ExplainerScene`, marks beats with `self.next_section` and `self.transition_to_beat`, brings the visual subject on screen before or on the first words of every `self.say()`, and runs `explainer visual-audit`. Send all three arms' `*.visual_review*.png` sheets to `feynman-reviewer` in Mode 2, save `videos/<slug>/visual-review.md`, and graft the winning visual base into `videos/<slug>/scene.py`.
 
-4. **Write spoken narration with word sync.**
-   Pass spoken British English strings to `self.say("... [key words] ...", anim)`. Every bracketed span triggers its matching animation on those exact spoken words. Spell out symbols, acronyms, and numbers the way a human reads them aloud. Audit every spoken line against `references/writing-style.md` before running TTS.
-
-5. **Inspect before rendering.**
+4. **Verify final visuals with `explainer visual-audit`.**
 
 	```sh
-	explainer inspect videos/<slug>/scene.py
+	explainer visual-audit videos/<slug>/scene.py --strict
 	```
 
-	Open every generated `*.storyboard.png` with the `read` tool. Check every tile for overlapping labels, clipped shapes, dead space, and text below `y = -2.95`. Fix every defect and re-run `explainer inspect` until layout reports zero problems.
+	Open every generated `*.visual_review*.png` with the `read` tool. Check every early-beat frame (`start + 0.6 s`) and end-of-play frame for empty openings, plain text-box slides, overlapping labels, clipped shapes, and text below `y = -2.95`. Fix every defect until `explainer visual-audit --strict` exits 0.
 
-6. **Render draft and final video.**
+5. **Render draft and final video.**
 
 	```sh
 	explainer render videos/<slug>/scene.py --draft
@@ -75,8 +73,8 @@ Run every command inside `nix develop` from the repository root.
 
 	Confirm `explainer render` reports both a video stream and an audio stream. Confirm `<Scene>.srt` exists beside `<Scene>.mp4`. If `BreezeVoice` prints a pronunciation mismatch warning, rewrite that line phonetically in `self.say()` and re-render.
 
-7. **Deliver outputs and beat timestamps.**
-   Run `explainer beats videos/<slug>/scene.py`. Return clickable `file://` links for `<Scene>.mp4`, `<Scene>.srt`, and the storyboard PNGs, along with the beat timestamp list.
+6. **Deliver outputs and beat timestamps.**
+   Run `explainer beats videos/<slug>/scene.py`. Return clickable `file://` links for `<Scene>.mp4`, `<Scene>.srt`, and the visual review PNGs, along with the beat timestamp list.
 
 ## Edit parts or go deeper
 
