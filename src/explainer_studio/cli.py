@@ -71,9 +71,25 @@ def _project_root() -> Path:
     return Path.cwd()
 
 
-def _model_path(root: Path) -> Path:
-    filename = os.environ.get("BREEZE_MODEL_FILE", DEFAULT_MODEL_FILE)
-    return root / "models" / filename
+def _model_file() -> str:
+    return os.environ.get("BREEZE_MODEL_FILE", "").strip() or DEFAULT_MODEL_FILE
+
+
+def _breeze_paths() -> tuple[Path, Path]:
+    models = os.environ.get("BREEZE_MODEL_DIR", "").strip()
+    model_dir = (
+        Path(models).expanduser() if models else _project_root() / "models"
+    )
+
+    voices = os.environ.get("BREEZE_VOICES_DIR", "").strip()
+    voices_dir = Path(voices).expanduser() if voices else model_dir / "voices"
+    return model_dir / _model_file(), voices_dir
+
+
+def _missing_model_message(model: Path) -> str:
+    if _model_file() == DEFAULT_MODEL_FILE:
+        return f"Model missing at {model}. Run `download-breeze-model` first."
+    return f"Provide the custom model at {model} or unset BREEZE_MODEL_FILE."
 
 
 def _slugify(value: str) -> str:
@@ -181,7 +197,6 @@ def doctor(
 ) -> None:
     """Verify ManimGX, GPU Vulkan ICD, Breeze-TTS-2, ffmpeg, and pdftotext."""
     resolved_server_url = server_url or default_server_url()
-    root = _project_root()
     failures: list[str] = []
 
     def report(ok: bool, label: str, detail: str) -> None:
@@ -208,16 +223,15 @@ def doctor(
         str(icd) if icd.exists() else "missing",
     )
 
-    model = _model_path(root)
+    model, voices_dir = _breeze_paths()
     report(
-        model.exists(),
+        model.is_file(),
         "breeze-model",
         f"{model} ({model.stat().st_size / (1024**3):.2f} GiB)"
-        if model.exists()
-        else "missing; run `download-breeze-model`",
+        if model.is_file()
+        else _missing_model_message(model),
     )
 
-    voices_dir = root / "models" / "voices"
     saved_voices = (
         sorted(p.stem for p in voices_dir.glob("*.breeze"))
         if voices_dir.exists()
@@ -381,14 +395,11 @@ def audition_voice(
     cfg_scale: Annotated[float, typer.Option("--cfg-scale")] = 1.5,
 ) -> None:
     """Generate candidate voice WAVs so you can pick a narrator by ear."""
-    root = _project_root()
-    model = _model_path(root)
-    if not model.exists():
-        raise typer.BadParameter(
-            f"Model missing at {model}. Run `download-breeze-model` first."
-        )
+    model, voices_dir = _breeze_paths()
+    if not model.is_file():
+        raise typer.BadParameter(_missing_model_message(model))
 
-    out_dir = root / "models" / "voices" / "auditions"
+    out_dir = voices_dir / "auditions"
     out_dir.mkdir(parents=True, exist_ok=True)
 
     seed_list = [int(item.strip()) for item in seeds.split(",") if item.strip()]
@@ -423,7 +434,7 @@ def audition_voice(
 def create_voice(
     name: Annotated[
         str,
-        typer.Argument(help="Voice name saved as models/voices/<name>.breeze"),
+        typer.Argument(help="Voice name for the saved .breeze file"),
     ],
     instruction: Annotated[
         str,
@@ -451,15 +462,11 @@ def create_voice(
         str, typer.Option("--description")
     ] = "Plainspoken London narrator (2191), dry broadcast booth delivery.",
 ) -> None:
-    """Design or clone a speaker and save it as models/voices/<name>.breeze."""
-    root = _project_root()
-    model = _model_path(root)
-    if not model.exists():
-        raise typer.BadParameter(
-            f"Model missing at {model}. Run `download-breeze-model` first."
-        )
+    """Design or clone a speaker and save it in the voices directory."""
+    model, voices_dir = _breeze_paths()
+    if not model.is_file():
+        raise typer.BadParameter(_missing_model_message(model))
 
-    voices_dir = root / "models" / "voices"
     voices_dir.mkdir(parents=True, exist_ok=True)
     clean_name = _slugify(name).replace("-", "_")
 

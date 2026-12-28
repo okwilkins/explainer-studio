@@ -35,11 +35,10 @@ Run all commands inside `nix develop` from the repository root. Never create a `
 - `flake.nix`, `nix/manimgx.nix`, `nix/packages.nix`, `nix/dev-shell.nix`, `nix/checks.nix`: pure Nix packaging.
   - `manimgx`, `manimgx-fonts`, `manimgx-fonts-cjk`, and `explainer-studio` set `dontWrapPythonPrograms = true` and share one `python314.buildEnv` closure so `manimgx` and `explainer` execute inside the same Python environment with Vulkan GPU libraries.
   - Package standalone scripts in `scripts/` with `pkgs.writers.writePython3Bin` without extra `libraries`.
+  - `nix/packages.nix` pins the Breeze checkpoint URL and SHA-256 in `breeze-model`. Keep the model out of the default shell and checks. `download-breeze-model` links the store file into `models/` on demand. Keep `models/voices/` writable.
   - PDF ingestion uses `poppler-utils` (`pdftotext`), not `pymupdf` (which fails to compile under Clang 23 in nixpkgs-unstable).
   - `nix/checks.nix` lists `.nix` files explicitly in `nix-fmt`; update that line if you add a new `.nix` file.
-- `scripts/`:
-  - `download_breeze_model.py`: Breeze-TTS-2 checkpoint download and SHA-256 verification (`download-breeze-model`), configurable via `BREEZE_*` environment variables.
-  - `breeze_voice_server.py`: local voice server launcher (`breeze-voice-server`), configurable via `EXPLAINER_ROOT`, `BREEZE_*`, and `VK_ICD_FILENAMES`.
+- `scripts/breeze_voice_server.py`: local voice server launcher (`breeze-voice-server`), configurable via `EXPLAINER_ROOT`, `BREEZE_*`, and `VK_ICD_FILENAMES`.
 - `src/explainer_studio/`:
   - `cli.py`: Typer entrypoint (`explainer`).
   - `style.py`: `ExplainerScene` base class, 3B1B palette, safe-zone constants (`SAFE_X = 6.3`, `SAFE_Y = 3.4`, `CAPTION_FLOOR_Y = -2.95`), `say()` (`0.45 s` default pause), and `transition_to_beat()`.
