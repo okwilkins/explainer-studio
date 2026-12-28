@@ -24,6 +24,8 @@ pkgs.mkShell {
     pkgs.ruff
     pkgs.ty
     pkgs.nixfmt
+    pkgs.npins
+    (pkgs.writers.writePython3Bin "update-pins" { doCheck = false; } ../scripts/update_pins.py)
     pkgs.git
     pkgs.curl
   ];

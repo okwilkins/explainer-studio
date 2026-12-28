@@ -77,6 +77,24 @@ explainer render videos/my-topic/scene.py
 
 Outputs land in `videos/<slug>/` as `<Scene>.mp4`, `<Scene>.srt`, `<Scene>.storyboard.png`, and cached voice files under `videos/<slug>/voice/`. To expand or revise one part of a finished video, name the beat or timestamp to edit. Untouched `self.say()` lines play from `videos/<slug>/voice/` without calling Breeze again.
 
+## Update Nix dependencies
+
+From the repository root, update `nixpkgs`, `flake-utils`, and Breeze-TTS in `flake.lock`. Then update the ManimGX wheels in `npins/sources.json`.
+
+```sh
+nix flake update
+nix develop -c update-pins
+```
+
+`npins update` tracks PyPI source releases but cannot select wheels. `update-pins` runs it, then uses `npins` to pin both Linux wheels and the exact font versions that ManimGX requires.
+
+Review both lock files before you run the checks:
+
+```sh
+git diff -- flake.lock npins/sources.json
+nix flake check
+```
+
 ## Verify the repository
 
 Run all Nix checks, covering `nixfmt`, `ruff` under the Google Python Style Guide, `ty`, `pytest`, cross-client skill and agent validation, and a sandboxed ManimGX inspect test:

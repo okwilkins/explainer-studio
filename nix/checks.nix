@@ -130,6 +130,12 @@
       '';
 
   manimgx-inspect-smoke =
+    let
+      release = (pkgs.lib.importJSON ../npins/sources.json).pins.manimgx.version;
+    in
+    assert pkgs.lib.assertMsg (
+      packages.manimgx.version == release
+    ) "ManimGX wheels are out of date. Run `nix develop -c update-pins`.";
     pkgs.runCommand "check-manimgx-inspect-smoke"
       {
         nativeBuildInputs = [ packages.python ];
