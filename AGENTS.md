@@ -53,13 +53,14 @@ Run all commands inside `nix develop` from the repository root. Never create a `
 - ManimGX caches WAVs and word timings under `videos/<slug>/voice/` keyed by exact spoken text. Keep untouched `self.say()` lines byte-identical during edits. `explainer visual-candidates <slug> <arm_1> <arm_2> ...` symlinks each arm's `voice/` to `../../voice` so parallel visual builds audit and inspect offline.
 - `explainer visual-audit --strict` fails on `EMPTY_STAGE_SPEAKING` (> 1.0 s with `<= 1` mobject), `LATE_VISUAL_START` (> 2.5 s), `STATIC_SPEECH_GAP` (> 5.0 s), `TEXT_CLUTTER` (> 9 concurrent `m.Text`), `STAGE_CLUTTER` (> 85 concurrent primitives), `LOW_VISUAL_SYMBOL_DENSITY`, and ManimGX 2D layout lint errors. Keep all mobjects inside `x in [-6.3, 6.3]`, `y in [-2.95, 3.4]`, and set `stroke_width=0` on filled background strips placed behind text so layout lint does not flag stroke crossings.
 
-## Cross-harness skills and reviewer adapters
+## Cross-client skills and reviewer adapters
 
-- Canonical Agent Skill bundle (discovered natively by OpenCode, Codex, and Antigravity): `.agents/skills/explainer-video/SKILL.md` with reference playbooks under `.agents/skills/explainer-video/references/` (`pedagogy.md`, `writing-style.md`, `feynman-reviewer.md`, `storyboard-swarm.md`, `visual-swarm.md`, `manimgx-api.md`).
-- Native read-only `feynman-reviewer` subagent adapters (all pointing to `.agents/skills/explainer-video/references/feynman-reviewer.md` as the single prompt source):
+- Canonical Agent Skill bundle is at `.agents/skills/explainer-video/SKILL.md`, with reference playbooks under `.agents/skills/explainer-video/references/` covering `research-and-intake.md`, `pedagogy.md`, `writing-style.md`, `feynman-reviewer.md`, `storyboard-swarm.md`, `visual-swarm.md`, and `manimgx-api.md`.
+- OpenCode `/explainer` slash command is at `.opencode/commands/explainer.md` and starts Gate 0 web research and brief shaping.
+- Native read-only `feynman-reviewer` subagent adapters point to `.agents/skills/explainer-video/references/feynman-reviewer.md` as the single prompt source:
   - OpenCode: `.opencode/agents/feynman-reviewer.md`
   - Codex: `.codex/agents/feynman-reviewer.toml`
   - Antigravity: `.agents/agents/feynman-reviewer.md`
-- `nix/checks.nix` (`skill-valid`) validates the canonical skill frontmatter, all referenced files, and all three native agent definitions.
+- `nix/checks.nix` (`skill-valid`) validates the canonical skill frontmatter, all referenced files, `.opencode/commands/explainer.md`, and all three native agent definitions.
 - Never hardcode swarm agent counts or archetypes; `feynman-reviewer` dynamically plans and judges both swarms across four modes (`PLAN_STORYBOARD_SWARM`, `REVIEW_STORYBOARDS`, `PLAN_VISUAL_SWARM`, `REVIEW_VISUALS`).
 - Apply `.agents/skills/explainer-video/references/writing-style.md` to all briefs, spoken narration, on-screen labels, and repository documentation.
