@@ -25,13 +25,14 @@ Run all commands inside `nix develop` from the repository root. Never create a `
   - Google-style docstrings (`Args:`, `Returns:`, `Raises:`) on public modules, classes, methods, and functions (`D` with `pydocstyle.convention = "google"`; `D` ignored in `tests/*.py`).
   - Google naming (`snake_case` modules, functions, variables; `CapWords` classes; `UPPER_SNAKE_CASE` constants; leading `_` for internals), enforced by Ruff `N`.
   - Explicit type annotations checked by `ty`, no wildcard imports, and no mutable default arguments (`B006`).
-- **Python over shell scripts.** Limit bash or POSIX shell to a few plain commands with no branching, loops, functions, or argument parsing, or to shell hooks such as `mkShell.shellHook` that must export environment variables into the parent shell. Write any script that needs conditionals, loops, retries, checksums, or multi-step logic in Python under `scripts/` (packaged with `pkgs.writers.writePython3Bin`) with environment-variable overrides for defaults so `ruff`, `ty`, and `pytest` check it without mixing operational scripts into `src/explainer_studio/`.
+- **Keep shell scripts short.** Use Bash or POSIX shell for a few plain commands or for hooks that export variables into the current shell. Use Python for branching, loops, functions, argument parsing, retries, checksums, or longer workflows.
+- **Use only the Python standard library in `scripts/`.** Never import third-party packages or application modules. Allow environment variables to override defaults. `tests/test_scripts.py` checks imports.
 
 ## Repository structure and packaging constraints
 
 - `flake.nix`, `nix/manimgx.nix`, `nix/packages.nix`, `nix/dev-shell.nix`, `nix/checks.nix`: pure Nix packaging.
   - `manimgx`, `manimgx-fonts`, `manimgx-fonts-cjk`, and `explainer-studio` set `dontWrapPythonPrograms = true` and share one `python314.buildEnv` closure so `manimgx` and `explainer` execute inside the same Python environment with Vulkan GPU libraries.
-  - Standalone operational scripts in `scripts/` are packaged with `pkgs.writers.writePython3Bin`.
+  - Package standalone scripts in `scripts/` with `pkgs.writers.writePython3Bin` without extra `libraries`.
   - PDF ingestion uses `poppler-utils` (`pdftotext`), not `pymupdf` (which fails to compile under Clang 23 in nixpkgs-unstable).
   - `nix/checks.nix` lists `.nix` files explicitly in `nix-fmt`; update that line if you add a new `.nix` file.
 - `scripts/`:
