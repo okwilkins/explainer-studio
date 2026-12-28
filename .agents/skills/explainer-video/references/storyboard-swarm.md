@@ -4,26 +4,26 @@ Use this workflow to explore genuinely different story arcs and scripts before l
 
 Never hardcode the number of agents or their roles. Let `feynman-reviewer` dictate the exact swarm roster for each topic.
 
-Open a todo list with five entries before starting: `Plan swarm`, `Fan out`, `Feynman review`, `Synthesize brief`, and `Visual swarm and render`.
+Track five workflow steps using your harness's plan tool: `Plan swarm`, `Fan out`, `Feynman review`, `Synthesize brief`, and `Visual swarm and render`.
 
 ## Phase A. Plan the storyboard swarm (`PLAN_STORYBOARD_SWARM`)
 
 1. Ingest external material first when given an arXiv ID, PDF, or codebase path so every worker reads the same `videos/<slug>/source.md`.
-2. Spawn one `feynman-reviewer` subagent in `PLAN_STORYBOARD_SWARM` mode. Pass it the topic, any user preferences (such as depth or desired length), and `videos/<slug>/source.md` when present.
+2. Spawn one `feynman-reviewer` subagent in `PLAN_STORYBOARD_SWARM` mode (using your harness's subagent tool mapped in `SKILL.md`, or a read-only subagent instructed to read `.agents/skills/explainer-video/references/feynman-reviewer.md`). Pass it the topic, any user preferences, and `videos/<slug>/source.md` when present.
 3. Save its returned charter verbatim to `videos/<slug>/storyboard-plan.md`. The charter sets:
    - The natural runtime range for this topic (no artificial two-minute cap).
    - The familiar starting ground and base-principles buildup sequence.
    - The exact number of storyboard workers to spawn (typically 2 to 5) and each worker's bespoke filename slug (`01_<slug>.md`, `02_<slug>.md`, and so on) and narrative design angle.
    - Shared story guardrails naming what must be built gradually rather than dumped cold.
-4. Check `/home/oli/.config/opencode/pstack-models.md` if present to pick diverse worker and reviewer models. If no model file exists, omit `model` so workers inherit the session model and note that all arms used the same model.
+4. Check the user's harness model preference file if present (`~/.config/opencode/pstack-models.md`, `~/.codex/pstack-models.md`, or `~/.gemini/config/rules/pstack-models.md`). If absent, omit model overrides so workers inherit the active session model and note that all arms used the same model.
 
 ## Phase B. Fan out the chartered storyboard workers
 
-Spawn all storyboard `general` subagents defined in `videos/<slug>/storyboard-plan.md` in one parallel batch. Each worker prompt must stand alone and include:
+Spawn all storyboard worker subagents defined in `videos/<slug>/storyboard-plan.md` in one parallel batch. Each worker prompt must stand alone and include:
 
 - The topic, natural runtime target, and shared guardrails from `videos/<slug>/storyboard-plan.md`.
 - The exact path to `videos/<slug>/source.md` when present.
-- Instruction to read `.opencode/skills/explainer-video/references/pedagogy.md` and `references/writing-style.md`.
+- Instruction to read `.agents/skills/explainer-video/references/pedagogy.md` and `.agents/skills/explainer-video/references/writing-style.md`.
 - Its own exclusive output file path `videos/<slug>/candidates/<agent_slug>.md`.
 - Its bespoke role, narrative entry point, and trap to avoid from `storyboard-plan.md`.
 - Instruction to return only a five line summary (`PASS` or `BLOCKED`, central story spine, beat count, word count, output path).

@@ -85,6 +85,7 @@ self.say(
 ## Differences from Manim Community Edition
 
 - Import `import manimgx as m` instead of `from manim import *`.
+- Follow the Google Python Style Guide in `scene.py` (80 character lines, Google docstrings, `snake_case` helpers, `CapWords` scenes).
 - ManimGX compiles LaTeX through Typst and `mitex`. Avoid custom TeX packages.
-- `manimgx inspect scene.py` checks 2D layout overlaps and clipping at sampled play boundaries and writes `<Scene>.storyboard.png`. 3D scenes write storyboards without 2D overlap checks.
+- `manimgx inspect scene.py` checks 2D layout overlaps and clipping at sampled play boundaries and writes `<Scene>.storyboard.png`. Set `stroke_width=0` on filled background strips placed behind text so layout lint does not flag stroke crossings. 3D scenes write storyboards without 2D overlap checks.
 - Inside `self.say()`, `run_time` acts as a minimum duration. ManimGX stretches each animation when its bracketed words take longer.

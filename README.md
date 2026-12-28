@@ -1,6 +1,6 @@
 # Explainer studio
 
-Build 3Blue1Brown style narrated explainer videos for any subject with ManimGX, local full precision Breeze-TTS-2 (`f16`), CPU `faster-whisper` word timing, and an OpenCode skill built around Richard Feynman's standard of clarity. One Nix flake provides every binary and Python package with no `venv` and no `nix-ld`.
+Build 3Blue1Brown style narrated explainer videos for any subject with ManimGX, local full precision Breeze-TTS-2 (`f16`), CPU `faster-whisper` word timing, and a portable Agent Skill built around Richard Feynman's standard of clarity. One Nix flake provides every binary and Python package with no `venv` and no `nix-ld`.
 
 ## Prerequisites
 
@@ -25,7 +25,7 @@ Build 3Blue1Brown style narrated explainer videos for any subject with ManimGX, 
 
 	```sh
 	explainer audition-voice
-	explainer create-voice narrator --seed 42
+	explainer create-voice narrator --seed 2191
 	```
 
 4. Start the local voice server in a second terminal or background job. It loads on the first request and unloads after 300 seconds idle:
@@ -42,7 +42,13 @@ Build 3Blue1Brown style narrated explainer videos for any subject with ManimGX, 
 
 ## Create or edit a video
 
-Open OpenCode in this directory and ask for an explanation of any topic, codebase, PDF, or arXiv paper. OpenCode loads the project skill at `.opencode/skills/explainer-video/SKILL.md` and the central director and reviewer agent at `.opencode/agents/feynman-reviewer.md`.
+Open OpenCode, OpenAI Codex, Google Antigravity, or another Agent Skills compatible tool in this directory and ask for an explanation of any topic, codebase, PDF, or arXiv paper.
+
+- Canonical skill bundle: `.agents/skills/explainer-video/SKILL.md` (with playbooks and the canonical `references/feynman-reviewer.md` prompt)
+- Native read-only `feynman-reviewer` subagent adapters:
+  - OpenCode: `.opencode/agents/feynman-reviewer.md`
+  - Codex: `.codex/agents/feynman-reviewer.toml`
+  - Antigravity: `.agents/agents/feynman-reviewer.md`
 
 For new videos, `feynman-reviewer` dynamically plans and judges two parallel swarms with no hardcoded agent roles and no artificial two-minute runtime cap:
 
@@ -64,11 +70,11 @@ explainer render videos/my-topic/scene.py --draft
 explainer render videos/my-topic/scene.py
 ```
 
-Outputs land in `videos/<slug>/` as `<Scene>.mp4`, `<Scene>.srt`, `<Scene>.storyboard.png`, and cached voice files under `videos/<slug>/voice/`. To expand or revise one part of a finished video, tell OpenCode which beat or timestamp to edit. Untouched `self.say()` lines play from `videos/<slug>/voice/` without calling Breeze again.
+Outputs land in `videos/<slug>/` as `<Scene>.mp4`, `<Scene>.srt`, `<Scene>.storyboard.png`, and cached voice files under `videos/<slug>/voice/`. To expand or revise one part of a finished video, name the beat or timestamp to edit. Untouched `self.say()` lines play from `videos/<slug>/voice/` without calling Breeze again.
 
 ## Verify the repository
 
-Run all Nix checks, covering `nixfmt`, `ruff`, `ty`, `pytest`, skill validation, and a sandboxed ManimGX inspect test:
+Run all Nix checks, covering `nixfmt`, `ruff` (Google Python Style Guide), `ty`, `pytest`, cross-harness skill and agent validation, and a sandboxed ManimGX inspect test:
 
 ```sh
 nix flake check

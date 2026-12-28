@@ -55,30 +55,55 @@
         cd ${self}
         python3 - << 'PY'
         import re
+        import tomllib
         from pathlib import Path
 
-        skill_dir = Path(".opencode/skills/explainer-video")
+        skill_dir = Path(".agents/skills/explainer-video")
         skill_md = skill_dir / "SKILL.md"
-        assert skill_md.exists(), "missing SKILL.md"
+        assert skill_md.exists(), "missing .agents/skills/explainer-video/SKILL.md"
         text = skill_md.read_text(encoding="utf-8")
         front = re.match(r"^---\n(.*?)\n---\n", text, re.DOTALL)
-        assert front, "missing YAML frontmatter"
+        assert front, "missing SKILL.md YAML frontmatter"
         header = front.group(1)
         assert re.search(r"^name:\s*explainer-video\s*$", header, re.MULTILINE)
         assert re.search(r"^description:\s*\S+", header, re.MULTILINE)
         for ref in re.findall(r"references/[a-zA-Z0-9._-]+", text):
             assert (skill_dir / ref).exists(), f"missing referenced file: {ref}"
 
-        reviewer_md = Path(".opencode/agents/feynman-reviewer.md")
-        assert reviewer_md.exists(), "missing feynman-reviewer.md"
-        rev_text = reviewer_md.read_text(encoding="utf-8")
-        rev_front = re.match(r"^---\n(.*?)\n---\n", rev_text, re.DOTALL)
-        assert rev_front, "missing reviewer YAML frontmatter"
-        rev_header = rev_front.group(1)
-        assert re.search(r"^mode:\s*subagent\s*$", rev_header, re.MULTILINE)
-        assert re.search(r"^description:\s*\S+", rev_header, re.MULTILINE)
-        for ref in re.findall(r"\.opencode/skills/explainer-video/references/[a-zA-Z0-9._-]+", rev_text):
+        canonical_reviewer = skill_dir / "references/feynman-reviewer.md"
+        assert canonical_reviewer.exists(), "missing canonical feynman-reviewer.md"
+        canon_text = canonical_reviewer.read_text(encoding="utf-8")
+        for ref in re.findall(r"\.agents/skills/explainer-video/references/[a-zA-Z0-9._-]+", canon_text):
             assert Path(ref).exists(), f"missing reviewer reference: {ref}"
+
+        # OpenCode native subagent adapter
+        opencode_agent = Path(".opencode/agents/feynman-reviewer.md")
+        assert opencode_agent.exists(), "missing OpenCode feynman-reviewer.md"
+        oc_text = opencode_agent.read_text(encoding="utf-8")
+        oc_front = re.match(r"^---\n(.*?)\n---\n", oc_text, re.DOTALL)
+        assert oc_front, "missing OpenCode agent frontmatter"
+        assert re.search(r"^mode:\s*subagent\s*$", oc_front.group(1), re.MULTILINE)
+        assert ".agents/skills/explainer-video/references/feynman-reviewer.md" in oc_text
+
+        # Antigravity native subagent adapter
+        agy_agent = Path(".agents/agents/feynman-reviewer.md")
+        assert agy_agent.exists(), "missing Antigravity feynman-reviewer.md"
+        agy_text = agy_agent.read_text(encoding="utf-8")
+        agy_front = re.match(r"^---\n(.*?)\n---\n", agy_text, re.DOTALL)
+        assert agy_front, "missing Antigravity agent frontmatter"
+        assert re.search(r"^name:\s*feynman-reviewer\s*$", agy_front.group(1), re.MULTILINE)
+        assert re.search(r"^subagent:\s*true\s*$", agy_front.group(1), re.MULTILINE)
+        assert ".agents/skills/explainer-video/references/feynman-reviewer.md" in agy_text
+
+        # Codex native subagent adapter
+        codex_agent = Path(".codex/agents/feynman-reviewer.toml")
+        assert codex_agent.exists(), "missing Codex feynman-reviewer.toml"
+        codex_data = tomllib.loads(codex_agent.read_text(encoding="utf-8"))
+        assert codex_data.get("name") == "feynman-reviewer"
+        assert codex_data.get("sandbox_mode") == "read-only"
+        assert ".agents/skills/explainer-video/references/feynman-reviewer.md" in codex_data.get(
+            "developer_instructions", ""
+        )
         PY
         touch "$out"
       '';
