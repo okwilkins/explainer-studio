@@ -106,11 +106,8 @@ def test_audit_samples_each_still_before_stage_changes(
     assert any(duration < t < 2 * duration for t in report.sample_times)
 
 
-def test_audit_flags_empty_stage_narration_and_box_slides(
-    tmp_path: Path,
-) -> None:
-    scene_py = tmp_path / "bad_scene.py"
-    scene_py.write_text(
+def _timed_voice_source(duration: int) -> str:
+    return (
         "import io\n"
         "\n"
         "import numpy as np\n"
@@ -120,18 +117,26 @@ def test_audit_flags_empty_stage_narration_and_box_slides(
         "\n\n"
         "def fake_voice(text: str) -> Speech:\n"
         "    buf = io.BytesIO()\n"
-        "    pcm = np.zeros(24000 * 5, dtype=np.int16)\n"
+        f"    pcm = np.zeros(24000 * {duration}, dtype=np.int16)\n"
         "    sf.write(buf, pcm, 24000, format='WAV')\n"
         "\n"
         "    toks = text.split()\n"
-        "    step = 5.0 / len(toks)\n"
+        f"    step = {duration} / len(toks)\n"
         "    words = [\n"
         "        Word(t, i * step, (i + 1) * step)\n"
         "        for i, t in enumerate(toks)\n"
         "    ]\n"
         "    return Speech(buf.getvalue(), text=text, words=words)\n"
         "\n\n"
-        "class BadScene(m.Scene):\n"
+    )
+
+
+def test_audit_flags_empty_stage_narration_and_box_slides(
+    tmp_path: Path,
+) -> None:
+    scene_py = tmp_path / "bad_scene.py"
+    scene_py.write_text(
+        _timed_voice_source(duration=5) + "class BadScene(m.Scene):\n"
         "    voice = staticmethod(fake_voice)\n"
         "\n"
         "    def construct(self) -> None:\n"
@@ -165,27 +170,7 @@ def test_audit_passes_clean_visual_scene_with_immediate_anchor(
 ) -> None:
     scene_py = tmp_path / "good_scene.py"
     scene_py.write_text(
-        "import io\n"
-        "\n"
-        "import numpy as np\n"
-        "import soundfile as sf\n"
-        "import manimgx as m\n"
-        "from manimgx.audio import Speech, Word\n"
-        "\n\n"
-        "def fake_voice(text: str) -> Speech:\n"
-        "    buf = io.BytesIO()\n"
-        "    pcm = np.zeros(24000 * 3, dtype=np.int16)\n"
-        "    sf.write(buf, pcm, 24000, format='WAV')\n"
-        "\n"
-        "    toks = text.split()\n"
-        "    step = 3.0 / len(toks)\n"
-        "    words = [\n"
-        "        Word(t, i * step, (i + 1) * step)\n"
-        "        for i, t in enumerate(toks)\n"
-        "    ]\n"
-        "    return Speech(buf.getvalue(), text=text, words=words)\n"
-        "\n\n"
-        "class GoodScene(m.Scene):\n"
+        _timed_voice_source(duration=3) + "class GoodScene(m.Scene):\n"
         "    voice = staticmethod(fake_voice)\n"
         "\n"
         "    def construct(self) -> None:\n"
