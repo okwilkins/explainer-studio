@@ -76,6 +76,16 @@
         for ref in re.findall(r"\.agents/skills/explainer-video/references/[a-zA-Z0-9._-]+", canon_text):
             assert Path(ref).exists(), f"missing reviewer reference: {ref}"
 
+        # OpenCode slash command
+        explainer_cmd = Path(".opencode/commands/explainer.md")
+        assert explainer_cmd.exists(), "missing OpenCode /explainer command"
+        cmd_text = explainer_cmd.read_text(encoding="utf-8")
+        cmd_front = re.match(r"^---\n(.*?)\n---\n", cmd_text, re.DOTALL)
+        assert cmd_front, "missing OpenCode /explainer frontmatter"
+        assert re.search(r"^description:\s*\S+", cmd_front.group(1), re.MULTILINE)
+        assert ".agents/skills/explainer-video/SKILL.md" in cmd_text
+        assert "$ARGUMENTS" in cmd_text
+
         # OpenCode native subagent adapter
         opencode_agent = Path(".opencode/agents/feynman-reviewer.md")
         assert opencode_agent.exists(), "missing OpenCode feynman-reviewer.md"
