@@ -166,9 +166,7 @@ def _probe_media(mp4_path: Path) -> MediaProbe:
             "-v",
             "error",
             "-show_entries",
-            "stream=codec_type,codec_name,width,height,sample_rate",
-            "-show_entries",
-            "format=duration",
+            "stream=codec_type,codec_name:format=duration",
             "-of",
             "json",
             str(mp4_path),
@@ -241,11 +239,7 @@ def doctor(
         else _missing_model_message(model),
     )
 
-    saved_voices = (
-        sorted(p.stem for p in voices_dir.glob("*.breeze"))
-        if voices_dir.exists()
-        else []
-    )
+    saved_voices = sorted(p.stem for p in voices_dir.glob("*.breeze"))
     report(
         bool(saved_voices),
         "saved-voices",
@@ -289,7 +283,6 @@ def new(
     """Create a new video workspace under videos/<slug>/."""
     clean_slug = _slugify(slug)
     workspace = _project_root() / "videos" / clean_slug
-    workspace.mkdir(parents=True, exist_ok=True)
     (workspace / "candidates").mkdir(parents=True, exist_ok=True)
 
     heading = title or clean_slug.replace("-", " ").title()
@@ -525,6 +518,11 @@ def create_voice(
     typer.echo(f"Saved voice: {voices_dir / (clean_name + '.breeze')}")
 
 
+def _report_presence(path: Path) -> None:
+    status = "present" if path.exists() else "missing"
+    typer.echo(f"{path.name}: {status} ({path})")
+
+
 @app.command()
 def candidates(
     slug: Annotated[str, typer.Argument(help="Workspace slug under videos/")],
@@ -536,13 +534,8 @@ def candidates(
 
     files = sorted(cand_dir.glob("*.md"))
 
-    research_path = workspace / "research.md"
-    research_state = "present" if research_path.exists() else "missing"
-    typer.echo(f"research.md: {research_state} ({research_path})")
-
-    plan_path = workspace / "storyboard-plan.md"
-    plan_state = "present" if plan_path.exists() else "missing"
-    typer.echo(f"storyboard-plan.md: {plan_state} ({plan_path})")
+    _report_presence(workspace / "research.md")
+    _report_presence(workspace / "storyboard-plan.md")
 
     if not files:
         typer.echo(
@@ -560,9 +553,7 @@ def candidates(
                 f"  {path.name:<28} {words:4d} words {say_lines:2d} say() lines"
             )
 
-    review_path = workspace / "feynman-review.md"
-    status = "present" if review_path.exists() else "missing"
-    typer.echo(f"feynman-review.md: {status} ({review_path})")
+    _report_presence(workspace / "feynman-review.md")
 
 
 @app.command()
@@ -673,9 +664,7 @@ def visual_candidates(
     arms_root = workspace / "visual_candidates"
     arms_root.mkdir(parents=True, exist_ok=True)
 
-    plan_md = workspace / "visual-plan.md"
-    plan_state = "present" if plan_md.exists() else "missing"
-    typer.echo(f"visual-plan.md: {plan_state} ({plan_md})")
+    _report_presence(workspace / "visual-plan.md")
 
     if arms:
         target_arms = [_arm_slug(name) for name in arms]
@@ -710,9 +699,7 @@ def visual_candidates(
                 f"({arm_dir})"
             )
 
-    review_md = workspace / "visual-review.md"
-    review_state = "present" if review_md.exists() else "missing"
-    typer.echo(f"visual-review.md: {review_state} ({review_md})")
+    _report_presence(workspace / "visual-review.md")
 
 
 @app.command("visual-audit")
