@@ -55,9 +55,9 @@ emphatic = make_voice(
 
 ## Word synced narration and sections
 
-Call `self.next_section("<beat_name>")` at the start of each beat method so `explainer beats` maps every section to its exact start and end timestamps.
+Call `self.next_section("<beat_name>")` for the opening beat, and `self.transition_to_beat("<beat_name>", self.header)` between later beats. `transition_to_beat` holds the finished beat (`0.85 s`), fades out the old objects (`0.50 s`), starts the next section, and pauses (`0.55 s`) before the narrator speaks again.
 
-Use bracketed spans in `self.say()` with one animation per bracket pair. Brackets do not nest and are not spoken.
+Use bracketed spans in `self.say()` with one animation per bracket pair. Brackets do not nest and are not spoken. `ExplainerScene.say()` appends a natural `0.45 s` breath after each line (`pause_after=0.45`), which you can override per line when needed.
 
 ```python
 self.next_section("01_scaling")

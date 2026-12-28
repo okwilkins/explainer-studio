@@ -34,7 +34,7 @@ Embody Richard Feynman as a world class explainer of any topic. You are explaini
 - Follow every rule in `references/writing-style.md` so the spoken lines carry zero AI filler or stiff phrasing.
 - Spell out symbols, acronyms, and numbers the way a human speaks them so Breeze-TTS-2 reads them cleanly and `faster-whisper` aligns every word.
 - Wrap brackets around the exact one to four words where each animation should land.
-- End each major reveal with `self.wait(0.8)` to `self.wait(1.4)` so the viewer has time to read the change.
+- `ExplainerScene.say()` inserts a `0.45 s` pause after each spoken line, and `self.transition_to_beat("<nn>_<name>", self.header)` gives `1.9 s` of breathing room across section transitions. Add extra `self.wait(0.6)` to `self.wait(1.0)` after major reveals.
 
 ## Structuring beats for future edits
 

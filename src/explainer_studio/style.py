@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import manimgx as m
+from manimgx.animation.timeline import Animation
+from manimgx.audio import Speech, Voice
 
 from explainer_studio.voice import DEFAULT_VOICE
 
@@ -70,6 +72,12 @@ def make_axes(
     )
 
 
+DEFAULT_LINE_PAUSE = 0.45
+DEFAULT_BEAT_HOLD = 0.85
+DEFAULT_BEAT_FADE = 0.5
+DEFAULT_BEAT_BREATH = 0.55
+
+
 class ExplainerScene(m.Scene):
     """Base ManimGX scene preconfigured with the 3B1B palette and local BreezeVoice."""
 
@@ -79,8 +87,35 @@ class ExplainerScene(m.Scene):
         self.camera.background_color = BG
         super().setup()
 
-    def clear_stage(self, *keep: m.Mobject, run_time: float = 0.6) -> None:
+    def say(
+        self,
+        script: str,
+        *animations: Animation,
+        voice: Voice | None = None,
+        pause_after: float = DEFAULT_LINE_PAUSE,
+    ) -> Speech:
+        speech = super().say(script, *animations, voice=voice)
+        if pause_after > 0:
+            self.wait(pause_after)
+        return speech
+
+    def clear_stage(self, *keep: m.Mobject, run_time: float = DEFAULT_BEAT_FADE) -> None:
         keep_ids = {id(obj) for obj in keep}
         to_fade = [obj for obj in self.mobjects if id(obj) not in keep_ids]
         if to_fade:
             self.play(*[m.FadeOut(obj) for obj in to_fade], run_time=run_time)
+
+    def transition_to_beat(
+        self,
+        name: str,
+        *keep: m.Mobject,
+        hold: float = DEFAULT_BEAT_HOLD,
+        fade_time: float = DEFAULT_BEAT_FADE,
+        breath: float = DEFAULT_BEAT_BREATH,
+    ) -> None:
+        if hold > 0:
+            self.wait(hold)
+        self.clear_stage(*keep, run_time=fade_time)
+        self.next_section(name)
+        if breath > 0:
+            self.wait(breath)

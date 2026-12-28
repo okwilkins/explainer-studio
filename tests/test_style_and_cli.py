@@ -64,3 +64,20 @@ def test_collect_beats_reads_named_sections(tmp_path: Path) -> None:
     assert windows[0].end_s == 1.0
     assert windows[1].start_s == 1.0
     assert windows[1].end_s == 2.5
+
+
+def test_explainer_scene_transition_to_beat_adds_pacing_and_sections() -> None:
+    class PacedDemo(ExplainerScene):
+        def construct(self) -> None:
+            header = make_header("Demo")
+            self.play(m.FadeIn(header), run_time=0.5)
+            self.next_section("01_first")
+            dot = m.Dot()
+            self.play(m.FadeIn(dot), run_time=0.5)
+            self.transition_to_beat("02_second", header)
+            self.wait(0.5)
+
+    scene = PacedDemo()
+    film = scene.render(None)
+    assert [s.name for s in film.sections] == ["unnamed", "01_first", "02_second"]
+    assert abs(float(scene.clock) - 3.4) < 0.05
