@@ -36,7 +36,7 @@ def make_header(
     """Creates a bold section header anchored near the top edge."""
     return m.Text(
         title, font_size=font_size, color=color, weight=m.BOLD
-    ).to_edge(m.UP, buff=0.45)
+    ).move_to(SAFE_Y * m.UP, aligned_edge=m.UP)
 
 
 def make_label(
@@ -126,9 +126,23 @@ class ExplainerScene(m.Scene):
     def clear_stage(
         self, *keep: m.Mobject, run_time: float = DEFAULT_BEAT_FADE
     ) -> None:
-        """Fades out every mobject on stage except those passed in ``keep``."""
-        keep_ids = {id(obj) for obj in keep}
-        to_fade = [obj for obj in self.mobjects if id(obj) not in keep_ids]
+        """Fades out everything except kept objects and their descendants."""
+        kept = {member for obj in keep for member in obj.get_family()}
+        to_fade: list[m.Mobject] = []
+
+        def collect(obj: m.Mobject) -> None:
+            if obj in kept:
+                return
+            if not kept or kept.isdisjoint(obj.get_family()):
+                to_fade.append(obj)
+                return
+
+            for child in obj.submobjects:
+                collect(child)
+
+        for obj in self.mobjects:
+            collect(obj)
+
         if to_fade:
             self.play(*[m.FadeOut(obj) for obj in to_fade], run_time=run_time)
 
