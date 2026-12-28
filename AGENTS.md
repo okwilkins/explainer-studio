@@ -10,8 +10,8 @@ Run all commands inside `nix develop` from the repository root. Never create a `
   - Runs `nix-fmt`, `python-lint` (`ruff check`, `ruff format --check`, `ty check`), `python-tests`, `skill-valid`, and `manimgx-inspect-smoke`.
   - Flake checks read git-tracked files only: `git add` new files before running `nix flake check`.
 - Focused loops inside `nix develop`:
-  - Format: `nixfmt flake.nix nix/*.nix && ruff format src tests`
-  - Lint and typecheck: `ruff check src tests && ty check src tests`
+  - Format: `nixfmt flake.nix nix/*.nix && ruff format src scripts tests`
+  - Lint and typecheck: `ruff check src scripts tests && ty check src scripts tests`
   - All tests: `pytest -q`
   - Single test: `pytest -q tests/test_audit.py -k test_audit_flags_text_and_stage_clutter`
   - Pre-render visual gate: `explainer visual-audit videos/<slug>/scene.py --strict`
@@ -20,18 +20,23 @@ Run all commands inside `nix develop` from the repository root. Never create a `
 ## Git and Python style conventions
 
 - **Atomic Conventional Commits.** Every commit must represent one logical change; never bundle unrelated refactors, feature work, or docs in one commit. Format every commit message as `<type>(<optional scope>): <short imperative summary>` using standard types (`feat`, `fix`, `docs`, `refactor`, `style`, `test`, `chore`, `build`, `ci`).
-- **Google Python Style Guide.** All Python code in `src/`, `tests/`, and generated `videos/<slug>/scene.py` must follow the Google Python Style Guide, enforced in `pyproject.toml`:
+- **Google Python Style Guide.** All Python code in `src/`, `scripts/`, `tests/`, and generated `videos/<slug>/scene.py` must follow the Google Python Style Guide, enforced in `pyproject.toml`:
   - 80-character line length (`ruff format`, `E501`).
   - Google-style docstrings (`Args:`, `Returns:`, `Raises:`) on public modules, classes, methods, and functions (`D` with `pydocstyle.convention = "google"`; `D` ignored in `tests/*.py`).
   - Google naming (`snake_case` modules, functions, variables; `CapWords` classes; `UPPER_SNAKE_CASE` constants; leading `_` for internals), enforced by Ruff `N`.
   - Explicit type annotations checked by `ty`, no wildcard imports, and no mutable default arguments (`B006`).
+- **Python over shell scripts.** Limit bash or POSIX shell to a few plain commands with no branching, loops, functions, or argument parsing, or to shell hooks such as `mkShell.shellHook` that must export environment variables into the parent shell. Write any script that needs conditionals, loops, retries, checksums, or multi-step logic in Python under `scripts/` (packaged with `pkgs.writers.writePython3Bin`) with environment-variable overrides for defaults so `ruff`, `ty`, and `pytest` check it without mixing operational scripts into `src/explainer_studio/`.
 
 ## Repository structure and packaging constraints
 
 - `flake.nix`, `nix/manimgx.nix`, `nix/packages.nix`, `nix/dev-shell.nix`, `nix/checks.nix`: pure Nix packaging.
   - `manimgx`, `manimgx-fonts`, `manimgx-fonts-cjk`, and `explainer-studio` set `dontWrapPythonPrograms = true` and share one `python314.buildEnv` closure so `manimgx` and `explainer` execute inside the same Python environment with Vulkan GPU libraries.
+  - Standalone operational scripts in `scripts/` are packaged with `pkgs.writers.writePython3Bin`.
   - PDF ingestion uses `poppler-utils` (`pdftotext`), not `pymupdf` (which fails to compile under Clang 23 in nixpkgs-unstable).
   - `nix/checks.nix` lists `.nix` files explicitly in `nix-fmt`; update that line if you add a new `.nix` file.
+- `scripts/`:
+  - `download_breeze_model.py`: Breeze-TTS-2 checkpoint download and SHA-256 verification (`download-breeze-model`), configurable via `BREEZE_*` environment variables.
+  - `breeze_voice_server.py`: local voice server launcher (`breeze-voice-server`), configurable via `EXPLAINER_ROOT`, `BREEZE_*`, and `VK_ICD_FILENAMES`.
 - `src/explainer_studio/`:
   - `cli.py`: Typer entrypoint (`explainer`).
   - `style.py`: `ExplainerScene` base class, 3B1B palette, safe-zone constants (`SAFE_X = 6.3`, `SAFE_Y = 3.4`, `CAPTION_FLOOR_Y = -2.95`), `say()` (`0.45 s` default pause), and `transition_to_beat()`.
