@@ -1,0 +1,60 @@
+# AGENTS.md
+
+Pure Nix repository (`explainer-studio`) for generating 3Blue1Brown style narrated explainer videos with ManimGX, local `f16` Breeze-TTS-2 voiceovers, and CPU `faster-whisper` word alignment.
+
+## Environment and commands
+
+Run all commands inside `nix develop` from the repository root. Never create a `.venv`, run `pip` or `uv`, or assume `nix-ld`. `nix develop` exports `EXPLAINER_ROOT`, `PYTHONPATH="$EXPLAINER_ROOT/src"`, GPU `LD_LIBRARY_PATH`, and `VK_ICD_FILENAMES` for NVIDIA Vulkan.
+
+- Full verification (CI equivalent): `nix flake check`
+  - Runs `nix-fmt`, `python-lint` (`ruff check`, `ruff format --check`, `ty check`), `python-tests`, `skill-valid`, and `manimgx-inspect-smoke`.
+  - Flake checks read git-tracked files only: `git add` new files before running `nix flake check`.
+- Focused loops inside `nix develop`:
+  - Format: `nixfmt flake.nix nix/*.nix && ruff format src tests`
+  - Lint and typecheck: `ruff check src tests && ty check src tests`
+  - All tests: `pytest -q`
+  - Single test: `pytest -q tests/test_audit.py -k test_audit_flags_text_and_stage_clutter`
+  - Pre-render visual gate: `explainer visual-audit videos/<slug>/scene.py --strict`
+  - Draft or final render: `explainer render videos/<slug>/scene.py --draft` or `explainer render videos/<slug>/scene.py`
+
+## Git and Python style conventions
+
+- **Atomic Conventional Commits.** Every commit must represent one logical change; never bundle unrelated refactors, feature work, or docs in one commit. Format every commit message as `<type>(<optional scope>): <short imperative summary>` using standard types (`feat`, `fix`, `docs`, `refactor`, `style`, `test`, `chore`, `build`, `ci`).
+- **Google Python Style Guide.** All Python code in `src/`, `tests/`, and generated `videos/<slug>/scene.py` must follow the Google Python Style Guide, enforced in `pyproject.toml`:
+  - 80-character line length (`ruff format`, `E501`).
+  - Google-style docstrings (`Args:`, `Returns:`, `Raises:`) on public modules, classes, methods, and functions (`D` with `pydocstyle.convention = "google"`; `D` ignored in `tests/*.py`).
+  - Google naming (`snake_case` modules, functions, variables; `CapWords` classes; `UPPER_SNAKE_CASE` constants; leading `_` for internals), enforced by Ruff `N`.
+  - Explicit type annotations checked by `ty`, no wildcard imports, and no mutable default arguments (`B006`).
+
+## Repository structure and packaging constraints
+
+- `flake.nix`, `nix/manimgx.nix`, `nix/packages.nix`, `nix/dev-shell.nix`, `nix/checks.nix`: pure Nix packaging.
+  - `manimgx`, `manimgx-fonts`, `manimgx-fonts-cjk`, and `explainer-studio` set `dontWrapPythonPrograms = true` and share one `python314.buildEnv` closure so `manimgx` and `explainer` execute inside the same Python environment with Vulkan GPU libraries.
+  - PDF ingestion uses `poppler-utils` (`pdftotext`), not `pymupdf` (which fails to compile under Clang 23 in nixpkgs-unstable).
+  - `nix/checks.nix` lists `.nix` files explicitly in `nix-fmt`; update that line if you add a new `.nix` file.
+- `src/explainer_studio/`:
+  - `cli.py`: Typer entrypoint (`explainer`).
+  - `style.py`: `ExplainerScene` base class, 3B1B palette, safe-zone constants (`SAFE_X = 6.3`, `SAFE_Y = 3.4`, `CAPTION_FLOOR_Y = -2.95`), `say()` (`0.45 s` default pause), and `transition_to_beat()`.
+  - `voice.py`: `BreezeVoice` HTTP adapter, streaming WAV header repair, RMS loudness leveling, and CPU `faster-whisper` word alignment.
+  - `audit.py`: pre-render structural and clutter auditor (`explainer visual-audit`).
+  - `ingest.py`: arXiv, alphaXiv, local PDF, and codebase extractor writing `videos/<slug>/source.md`.
+- `models/` and `videos/` are gitignored runtime trees. Never write video outputs into an ingested source repository.
+
+## Voice server and rendering gotchas
+
+- `breeze-voice-server` serves `models/breeze-tts-2-f16.gguf` lazily on `127.0.0.1:1923` (`--idle-unload 300`). Check `http://127.0.0.1:1923/health` before starting it; a second instance fails with Vulkan out-of-memory on a 16 GB GPU.
+- `breeze-server` has one generation slot and returns HTTP `409 Conflict` while busy. When pre-warming many clips in a loop, poll `GET /health` until `"busy": false` before sending the next line.
+- `BreezeVoice` omits `"instructions"` by default (`DEFAULT_INSTRUCTION = ""`, `DEFAULT_CFG_SCALE = 1.0`) so `breeze-server` runs pure `gen clone` against `models/voices/narrator.breeze` without exaggerated delivery or reverb. Do not re-add a default delivery prompt.
+- ManimGX caches WAVs and word timings under `videos/<slug>/voice/` keyed by exact spoken text. Keep untouched `self.say()` lines byte-identical during edits. `explainer visual-candidates <slug> <arm_1> <arm_2> ...` symlinks each arm's `voice/` to `../../voice` so parallel visual builds audit and inspect offline.
+- `explainer visual-audit --strict` fails on `EMPTY_STAGE_SPEAKING` (> 1.0 s with `<= 1` mobject), `LATE_VISUAL_START` (> 2.5 s), `STATIC_SPEECH_GAP` (> 5.0 s), `TEXT_CLUTTER` (> 9 concurrent `m.Text`), `STAGE_CLUTTER` (> 85 concurrent primitives), `LOW_VISUAL_SYMBOL_DENSITY`, and ManimGX 2D layout lint errors. Keep all mobjects inside `x in [-6.3, 6.3]`, `y in [-2.95, 3.4]`, and set `stroke_width=0` on filled background strips placed behind text so layout lint does not flag stroke crossings.
+
+## Cross-harness skills and reviewer adapters
+
+- Canonical Agent Skill bundle (discovered natively by OpenCode, Codex, and Antigravity): `.agents/skills/explainer-video/SKILL.md` with reference playbooks under `.agents/skills/explainer-video/references/` (`pedagogy.md`, `writing-style.md`, `feynman-reviewer.md`, `storyboard-swarm.md`, `visual-swarm.md`, `manimgx-api.md`).
+- Native read-only `feynman-reviewer` subagent adapters (all pointing to `.agents/skills/explainer-video/references/feynman-reviewer.md` as the single prompt source):
+  - OpenCode: `.opencode/agents/feynman-reviewer.md`
+  - Codex: `.codex/agents/feynman-reviewer.toml`
+  - Antigravity: `.agents/agents/feynman-reviewer.md`
+- `nix/checks.nix` (`skill-valid`) validates the canonical skill frontmatter, all referenced files, and all three native agent definitions.
+- Never hardcode swarm agent counts or archetypes; `feynman-reviewer` dynamically plans and judges both swarms across four modes (`PLAN_STORYBOARD_SWARM`, `REVIEW_STORYBOARDS`, `PLAN_VISUAL_SWARM`, `REVIEW_VISUALS`).
+- Apply `.agents/skills/explainer-video/references/writing-style.md` to all briefs, spoken narration, on-screen labels, and repository documentation.
