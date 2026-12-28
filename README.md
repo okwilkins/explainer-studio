@@ -42,13 +42,16 @@ Build 3Blue1Brown style narrated explainer videos for any subject with ManimGX, 
 
 ## Create or edit a video
 
-Open OpenCode in this directory and ask for an explanation of any topic, codebase, PDF, or arXiv paper. OpenCode loads the project skill at `.opencode/skills/explainer-video/SKILL.md`.
+Open OpenCode in this directory and ask for an explanation of any topic, codebase, PDF, or arXiv paper. OpenCode loads the project skill at `.opencode/skills/explainer-video/SKILL.md` and the central reviewer agent at `.opencode/agents/feynman-reviewer.md`.
+
+For new videos, the skill fans out four parallel candidate storyboards and scripts under `videos/<slug>/candidates/` (first principles, counterexample, concrete toy, and inverted reveal), sends all candidates to `feynman-reviewer` for rubric grading, and grafts the best ideas onto one winning base in `videos/<slug>/brief.md` before writing `scene.py`.
 
 To run each stage directly inside `nix develop`, use the `explainer` CLI:
 
 ```sh
 explainer new my-topic --title "My Topic"
 explainer ingest https://arxiv.org/abs/1706.03762 --slug my-topic
+explainer candidates my-topic
 explainer inspect videos/my-topic/scene.py
 explainer beats videos/my-topic/scene.py
 explainer frames videos/my-topic/Explainer.mp4 0:15,0:42

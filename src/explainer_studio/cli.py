@@ -218,6 +218,7 @@ def new(
     clean_slug = _slugify(slug)
     workspace = _project_root() / "videos" / clean_slug
     workspace.mkdir(parents=True, exist_ok=True)
+    (workspace / "candidates").mkdir(parents=True, exist_ok=True)
 
     brief_path = workspace / "brief.md"
     if not brief_path.exists():
@@ -403,6 +404,38 @@ def create_voice(
         check=True,
     )
     typer.echo(f"Saved voice: {voices_dir / (clean_name + '.breeze')}")
+
+
+@app.command()
+def candidates(
+    slug: Annotated[str, typer.Argument(help="Workspace slug under videos/")],
+) -> None:
+    """List candidate storyboards and review status for a video workspace."""
+    workspace = _project_root() / "videos" / _slugify(slug)
+    cand_dir = workspace / "candidates"
+    cand_dir.mkdir(parents=True, exist_ok=True)
+
+    files = sorted(cand_dir.glob("*.md"))
+    if not files:
+        typer.echo(f"No candidates yet in {cand_dir}")
+        for lens in (
+            "01_first_principles",
+            "02_counterexample",
+            "03_concrete_toy",
+            "04_inverted_reveal",
+        ):
+            typer.echo(f"  expected: {cand_dir / (lens + '.md')}")
+    else:
+        typer.echo(f"{len(files)} candidate(s) in {cand_dir}:")
+        for path in files:
+            text = path.read_text(encoding="utf-8")
+            words = len(text.split())
+            say_lines = len(re.findall(r"self\.say\(", text))
+            typer.echo(f"  {path.name:<28} {words:4d} words  {say_lines:2d} say() lines")
+
+    review_path = workspace / "feynman-review.md"
+    status = "present" if review_path.exists() else "missing"
+    typer.echo(f"feynman-review.md: {status} ({review_path})")
 
 
 @app.command()

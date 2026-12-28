@@ -31,9 +31,19 @@ def test_cli_new_creates_workspace_files(tmp_path: Path, monkeypatch) -> None:
     workspace = tmp_path / "videos" / "fourier-series"
     assert (workspace / "brief.md").exists()
     assert (workspace / "scene.py").exists()
+    assert (workspace / "candidates").is_dir()
     scene_text = (workspace / "scene.py").read_text()
     assert "ExplainerScene" in scene_text
     assert 'self.next_section("01_hook")' in scene_text
+
+    (workspace / "candidates" / "01_first_principles.md").write_text(
+        '# Candidate\nself.say("Watch [this] move.", m.Create(x))\n',
+        encoding="utf-8",
+    )
+    cand_res = runner.invoke(app, ["candidates", "fourier-series"])
+    assert cand_res.exit_code == 0, cand_res.output
+    assert "01_first_principles.md" in cand_res.output
+    assert "1 say() lines" in cand_res.output
 
 
 def test_parse_and_format_timestamp() -> None:
