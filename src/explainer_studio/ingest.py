@@ -9,6 +9,7 @@ import re
 import subprocess
 import tarfile
 import tempfile
+import zlib
 from collections.abc import Iterator, Sequence
 from dataclasses import asdict, dataclass
 from itertools import islice
@@ -275,14 +276,14 @@ def extract_latex_archive(
                 tex_files[str(path)] = extracted.read().decode(
                     "utf-8", errors="replace"
                 )
-    except EOFError:
+    except (EOFError, zlib.error):
         return None
     except tarfile.TarError:
         raw = payload
         if payload[:2] == b"\x1f\x8b":
             try:
                 raw = gzip.decompress(payload)
-            except (OSError, EOFError):
+            except (OSError, EOFError, zlib.error):
                 return None
 
         decoded = raw.decode("utf-8", errors="replace")
@@ -443,14 +444,14 @@ def ingest_code(paths: Sequence[Path], max_files: int = 40) -> SourcePacket:
 
 def ingest_target(target: str) -> SourcePacket:
     """Routes an arXiv ID/URL, PDF path, code path, or prompt string."""
-    if parse_arxiv_id(target) is not None:
-        return ingest_arxiv(target)
-
     path = Path(target).expanduser()
     if path.exists():
         if path.is_file() and path.suffix.lower() == ".pdf":
             return ingest_pdf(path)
         return ingest_code([path])
+
+    if parse_arxiv_id(target) is not None:
+        return ingest_arxiv(target)
 
     return SourcePacket(
         kind="topic",
