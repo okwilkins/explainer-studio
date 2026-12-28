@@ -77,17 +77,25 @@ def fix_streaming_wav_header(wav_bytes: bytes) -> bytes:
     ):
         return wav_bytes
 
-    data_offset = wav_bytes.find(b"data", 12)
-    if data_offset == -1 or data_offset + 8 > len(wav_bytes):
-        return wav_bytes
+    (riff_size,) = struct.unpack_from("<I", wav_bytes, 4)
+    riff_end = min(len(wav_bytes), riff_size + 8)
+    offset = 12
+    while offset + 8 <= riff_end:
+        chunk, size = struct.unpack_from("<4sI", wav_bytes, offset)
+        if chunk == b"data":
+            if riff_size != 0xFFFFFFFF and size != 0xFFFFFFFF:
+                return wav_bytes
 
-    buf = bytearray(wav_bytes)
-    riff_size = len(buf) - 8
-    data_size = len(buf) - (data_offset + 8)
+            buf = bytearray(wav_bytes)
+            if riff_size == 0xFFFFFFFF:
+                struct.pack_into("<I", buf, 4, len(buf) - 8)
+            if size == 0xFFFFFFFF:
+                struct.pack_into("<I", buf, offset + 4, riff_end - offset - 8)
+            return bytes(buf)
 
-    struct.pack_into("<I", buf, 4, riff_size)
-    struct.pack_into("<I", buf, data_offset + 4, data_size)
-    return bytes(buf)
+        offset += 8 + size + size % 2
+
+    return wav_bytes
 
 
 def wav_duration_seconds(wav_bytes: bytes) -> float:
@@ -353,7 +361,9 @@ def synthesize_wav(
                 "Start it with `breeze-voice-server` inside `nix develop`."
             ) from exc
 
-        if response.status_code == 409 and attempt + 1 < max_busy_retries:
+        if response.status_code == 409:
+            if attempt + 1 == max_busy_retries:
+                break
             time.sleep(0.5 * (attempt + 1))
             continue
 
@@ -388,9 +398,9 @@ class BreezeVoice:
     seed: int = 42
 
     server_url: str = field(default_factory=default_server_url, repr=False)
-    align_words: bool = field(default=True, repr=False)
-    normalize_loudness: bool = field(default=True, repr=False)
-    whisper_model: str = field(default="base.en", repr=False)
+    align_words: bool = True
+    normalize_loudness: bool = True
+    whisper_model: str = "base.en"
     timeout_s: float = field(default=120.0, repr=False)
     warn_below_match: float = field(default=0.80, repr=False)
 
