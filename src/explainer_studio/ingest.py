@@ -270,8 +270,7 @@ def extract_latex_archive(
                     continue
 
                 extracted = archive.extractfile(member)
-                if extracted is None:
-                    continue
+                assert extracted is not None
 
                 tex_files[str(path)] = extracted.read().decode(
                     "utf-8", errors="replace"
@@ -321,6 +320,11 @@ def extract_pdf_text(pdf_path: Path) -> str:
     return _truncate_keeping_ends(text)
 
 
+def _pdf_title(text: str, fallback: str) -> str:
+    lines = (line.strip() for line in text.splitlines())
+    return next((line for line in lines if line), fallback)[:160]
+
+
 def ingest_arxiv(raw_id_or_url: str, timeout_s: float = 45.0) -> SourcePacket:
     """Downloads and parses an arXiv paper from LaTeX source or PDF."""
     arxiv_id = parse_arxiv_id(raw_id_or_url)
@@ -357,14 +361,9 @@ def ingest_arxiv(raw_id_or_url: str, timeout_s: float = 45.0) -> SourcePacket:
             tmp.flush()
             text = extract_pdf_text(Path(tmp.name))
 
-    first_line = next(
-        (line.strip() for line in text.splitlines() if line.strip()),
-        f"arXiv:{arxiv_id}",
-    )
-
     return SourcePacket(
         kind="arxiv",
-        title=first_line[:160],
+        title=_pdf_title(text, f"arXiv:{arxiv_id}"),
         origin=f"https://arxiv.org/abs/{arxiv_id}",
         body_markdown=text,
     )
@@ -375,14 +374,9 @@ def ingest_pdf(path: Path) -> SourcePacket:
     resolved = path.expanduser().resolve()
     text = extract_pdf_text(resolved)
 
-    first_line = next(
-        (line.strip() for line in text.splitlines() if line.strip()),
-        resolved.stem,
-    )
-
     return SourcePacket(
         kind="pdf",
-        title=first_line[:160],
+        title=_pdf_title(text, resolved.stem),
         origin=str(resolved),
         body_markdown=text,
     )

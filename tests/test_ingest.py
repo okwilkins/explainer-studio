@@ -197,7 +197,6 @@ def test_ingest_code_and_write_packet(tmp_path: Path) -> None:
     out_dir = tmp_path / "out"
     md_path, json_path = write_source_packet(packet, out_dir)
 
-    assert md_path.exists()
     assert json_path.exists()
     assert "def square" in md_path.read_text()
 
