@@ -41,6 +41,7 @@ def test_cli_new_creates_workspace_files(tmp_path: Path, monkeypatch) -> None:
     )
     assert result.exit_code == 0, result.output
     workspace = tmp_path / "videos" / "fourier-series"
+    assert (workspace / "research.md").exists()
     assert (workspace / "brief.md").exists()
     assert (workspace / "scene.py").exists()
     assert (workspace / "candidates").is_dir()
@@ -54,6 +55,7 @@ def test_cli_new_creates_workspace_files(tmp_path: Path, monkeypatch) -> None:
     )
     cand_res = runner.invoke(app, ["candidates", "fourier-series"])
     assert cand_res.exit_code == 0, cand_res.output
+    assert "research.md: present" in cand_res.output
     assert "storyboard-plan.md: missing" in cand_res.output
     assert "01_first_principles.md" in cand_res.output
     assert "1 say() lines" in cand_res.output
@@ -73,6 +75,7 @@ def test_cli_new_creates_workspace_files(tmp_path: Path, monkeypatch) -> None:
     )
     assert vis_custom.exit_code == 0, vis_custom.output
     assert "01_winding_curve" in vis_custom.output
+    assert "styleframes=empty" in vis_custom.output
     assert "02_pure_phasors" in vis_custom.output
     assert (
         workspace / "visual_candidates" / "01_winding_curve" / "voice"
@@ -81,8 +84,12 @@ def test_cli_new_creates_workspace_files(tmp_path: Path, monkeypatch) -> None:
         workspace / "visual_candidates" / "02_pure_phasors" / "voice"
     ).is_symlink()
 
+    (
+        workspace / "visual_candidates" / "01_winding_curve" / "styleframes.py"
+    ).write_text("# preview\n", encoding="utf-8")
     vis_list = runner.invoke(app, ["visual-candidates", "fourier-series"])
     assert vis_list.exit_code == 0, vis_list.output
+    assert "styleframes=ready" in vis_list.output
     assert "01_winding_curve" in vis_list.output
     assert "02_pure_phasors" in vis_list.output
 

@@ -257,9 +257,22 @@ def new(
     workspace.mkdir(parents=True, exist_ok=True)
     (workspace / "candidates").mkdir(parents=True, exist_ok=True)
 
+    heading = title or clean_slug.replace("-", " ").title()
+
+    research_path = workspace / "research.md"
+    if not research_path.exists():
+        research_path.write_text(
+            f"# Research packet for {heading}\n\n"
+            "## Core verified facts and numbers\n\n"
+            "## Primary sources\n\n"
+            "## Common misconceptions\n\n"
+            "## Optional side topics\n\n"
+            "## User scope decisions\n",
+            encoding="utf-8",
+        )
+
     brief_path = workspace / "brief.md"
     if not brief_path.exists():
-        heading = title or clean_slug.replace("-", " ").title()
         brief_path.write_text(
             f"# {heading}\n\n"
             "## Central idea in one sentence\n\n"
@@ -481,6 +494,10 @@ def candidates(
     cand_dir.mkdir(parents=True, exist_ok=True)
 
     files = sorted(cand_dir.glob("*.md"))
+    research_path = workspace / "research.md"
+    research_state = "present" if research_path.exists() else "missing"
+    typer.echo(f"research.md: {research_state} ({research_path})")
+
     plan_path = workspace / "storyboard-plan.md"
     plan_state = "present" if plan_path.exists() else "missing"
     typer.echo(f"storyboard-plan.md: {plan_state} ({plan_path})")
@@ -615,12 +632,15 @@ def visual_candidates(
     else:
         for arm in target_arms:
             arm_dir = arms_root / arm
+            styleframes_py = arm_dir / "styleframes.py"
             scene_py = arm_dir / "scene.py"
             reviews = sorted(arm_dir.glob("*.visual_review*.png"))
-            status = "ready" if scene_py.exists() else "empty"
+            sf_state = "ready" if styleframes_py.exists() else "empty"
+            scene_state = "ready" if scene_py.exists() else "empty"
             typer.echo(
-                f"  {arm:<28} scene={status:<6} "
-                f"review_sheets={len(reviews)} ({arm_dir})"
+                f"  {arm:<28} styleframes={sf_state:<6} "
+                f"scene={scene_state:<6} review_sheets={len(reviews)} "
+                f"({arm_dir})"
             )
 
     review_md = workspace / "visual-review.md"
