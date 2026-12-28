@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import io
 import struct
+from unittest.mock import patch
 
+import httpx
 import numpy as np
+import pytest
 import soundfile as sf
 from manimgx.audio import Speech, Word
 from manimgx.audio.sound import _identity
@@ -16,6 +19,7 @@ from explainer_studio.voice import (
     build_speech_payload,
     fix_streaming_wav_header,
     normalize_wav_loudness,
+    synthesize_wav,
     wav_duration_seconds,
 )
 
@@ -38,6 +42,32 @@ def test_fix_streaming_wav_header_repairs_sentinel_sizes() -> None:
 
     assert repaired == valid
     assert abs(wav_duration_seconds(repaired) - 0.5) < 1e-3
+
+
+@pytest.mark.parametrize("streaming_riff", [False, True])
+def test_preserve_trailing_wav_metadata(streaming_riff: bool) -> None:
+    wav = bytearray(_make_wav_bytes(0.1) + b"JUNK\x04\0\0\0test")
+    struct.pack_into("<I", wav, 4, len(wav) - 8)
+    valid = bytes(wav)
+    if streaming_riff:
+        struct.pack_into("<I", wav, 4, 0xFFFFFFFF)
+
+    repaired = fix_streaming_wav_header(bytes(wav))
+
+    assert repaired == valid
+    assert wav_duration_seconds(repaired) == 0.1
+
+
+def test_repair_skips_padded_metadata_containing_data_marker() -> None:
+    wav = _make_wav_bytes(0.1)
+    metadata = b"JUNK\x09\0\0\0datawords\0"
+    wav = wav[:36] + metadata + wav[36:]
+    valid = bytearray(wav)
+    struct.pack_into("<I", valid, 4, len(valid) - 8)
+    broken = bytearray(valid)
+    struct.pack_into("<I", broken, 40 + len(metadata), 0xFFFFFFFF)
+
+    assert fix_streaming_wav_header(bytes(broken)) == valid
 
 
 def test_align_words_exact_match_preserves_timestamps() -> None:
@@ -113,6 +143,39 @@ def test_breeze_voice_cache_identity_changes_on_profile_not_server_url() -> (
     assert _identity(v1) != _identity(v4)
 
 
+def test_cache_distinguishes_processing_profiles() -> None:
+    profiles = [
+        BreezeVoice(),
+        BreezeVoice(align_words=False),
+        BreezeVoice(normalize_loudness=False),
+        BreezeVoice(whisper_model="small.en"),
+    ]
+
+    assert len({_identity(profile) for profile in profiles}) == len(profiles)
+
+
+def test_busy_server_reports_exhausted_attempts() -> None:
+    url = "http://localhost:1923"
+    busy = httpx.Response(409, request=httpx.Request("POST", url))
+    with (
+        patch("httpx.post", return_value=busy) as post,
+        patch("time.sleep") as sleep,
+        pytest.raises(RuntimeError, match="stayed busy after 2 tries"),
+    ):
+        synthesize_wav(
+            "Hello.",
+            voice="narrator",
+            instruction="",
+            cfg_scale=1.0,
+            seed=42,
+            server_url=url,
+            max_busy_retries=2,
+        )
+
+    assert post.call_count == 2
+    sleep.assert_called_once_with(0.5)
+
+
 def test_align_words_handles_fused_number_variable_tokens() -> None:
     text = "The derivative of x squared is two x."
     pieces = [
@@ -166,3 +229,15 @@ def test_normalize_wav_loudness_levels_rms_without_clipping() -> None:
     rms = float(np.sqrt(np.mean(np.square(samples))))
     assert abs(rms - 0.085) < 0.005
     assert float(np.max(np.abs(samples))) <= 0.89 + 1e-3
+
+
+def test_normalize_wav_limits_gain_for_a_brief_peak() -> None:
+    signal = np.zeros(2400)
+    signal[1200] = -0.5
+    buf = io.BytesIO()
+    sf.write(buf, signal, 24000, format="WAV", subtype="PCM_16")
+
+    leveled = normalize_wav_loudness(buf.getvalue(), max_peak=0.75)
+
+    samples, _ = sf.read(io.BytesIO(leveled))
+    assert samples[1200] == pytest.approx(-0.75, abs=1 / 32768)
