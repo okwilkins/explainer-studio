@@ -43,6 +43,7 @@ def _local_http_server(
         daemon=True,
     )
     thread.start()
+
     try:
         host, port = server.server_address[:2]
         yield f"http://{host}:{port}"
@@ -60,6 +61,7 @@ def _run_script(
     base_env = {"PATH": os.environ.get("PATH", "")}
     if env:
         base_env.update(env)
+
     return subprocess.run(
         [sys.executable, str(script), *(args or [])],
         capture_output=True,
@@ -77,6 +79,7 @@ def _make_stub_exe(path: Path, body: str) -> Path:
 def test_scripts_only_import_stdlib() -> None:
     script_files = sorted(SCRIPTS_DIR.rglob("*.py"))
     assert script_files, "expected Python scripts under scripts/"
+
     violations: list[str] = []
     for path in script_files:
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
@@ -87,9 +90,11 @@ def test_scripts_only_import_stdlib() -> None:
                 names = [node.module.split(".")[0]]
             else:
                 continue
+
             for name in names:
                 if name not in sys.stdlib_module_names:
                     violations.append(f"{path.name}: {name}")
+
     assert violations == []
 
 
@@ -107,6 +112,7 @@ def test_download_skips_when_existing_model_matches_sha256(
     def respond(req: BaseHTTPRequestHandler) -> None:
         nonlocal hits
         hits += 1
+
         req.send_response(200)
         req.end_headers()
         req.wfile.write(payload)
@@ -142,6 +148,7 @@ def test_download_replaces_corrupt_target_and_respects_env_overrides(
 
     def respond(req: BaseHTTPRequestHandler) -> None:
         seen_ua.append(req.headers.get("User-Agent"))
+
         req.send_response(200)
         req.send_header("Content-Length", str(len(payload)))
         req.end_headers()
@@ -187,8 +194,10 @@ def test_download_resumes_partial_file_across_redirect(
             req.send_header("Location", "/cdn")
             req.end_headers()
             return
+
         seen_ranges.append(req.headers.get("Range"))
         rest = payload[6:]
+
         req.send_response(206)
         req.send_header("Content-Length", str(len(rest)))
         req.end_headers()
@@ -249,10 +258,12 @@ def test_download_retries_503_and_truncated_stream(tmp_path: Path) -> None:
     def respond(req: BaseHTTPRequestHandler) -> None:
         nonlocal calls
         calls += 1
+
         if calls == 1:
             req.send_response(503)
             req.end_headers()
             return
+
         if calls == 2:
             req.send_response(200)
             req.send_header("Content-Length", str(len(payload)))
@@ -260,6 +271,7 @@ def test_download_retries_503_and_truncated_stream(tmp_path: Path) -> None:
             req.wfile.write(payload[:8])
             req.wfile.flush()
             return
+
         assert req.headers.get("Range") == "bytes=8-"
         rest = payload[8:]
         req.send_response(206)
@@ -307,12 +319,14 @@ def test_download_handles_416_complete_and_stale_part(tmp_path: Path) -> None:
                 "BREEZE_DOWNLOAD_RETRY_DELAY": "0",
             },
         )
+
     assert ok_proc.returncode == 0, ok_proc.stderr
     assert (ok_dir / "test.gguf").read_bytes() == payload
 
     stale_dir = tmp_path / "stale"
     stale_dir.mkdir()
     (stale_dir / "test.gguf.part").write_bytes(b"x" * 100)
+
     ranges: list[str | None] = []
 
     def stale_respond(req: BaseHTTPRequestHandler) -> None:
@@ -321,6 +335,7 @@ def test_download_handles_416_complete_and_stale_part(tmp_path: Path) -> None:
             req.send_response(416)
             req.end_headers()
             return
+
         req.send_response(200)
         req.send_header("Content-Length", str(len(payload)))
         req.end_headers()
@@ -337,6 +352,7 @@ def test_download_handles_416_complete_and_stale_part(tmp_path: Path) -> None:
                 "BREEZE_DOWNLOAD_RETRY_DELAY": "0",
             },
         )
+
     assert stale_proc.returncode == 0, stale_proc.stderr
     assert ranges == ["bytes=100-", None]
     assert (stale_dir / "test.gguf").read_bytes() == payload
@@ -351,10 +367,12 @@ def test_download_rejects_corrupt_payload_404_and_bad_config(
     def respond(req: BaseHTTPRequestHandler) -> None:
         nonlocal hits
         hits += 1
+
         if req.path == "/missing":
             req.send_response(404)
             req.end_headers()
             return
+
         req.send_response(200)
         req.send_header("Content-Length", "11")
         req.end_headers()
@@ -371,11 +389,13 @@ def test_download_rejects_corrupt_payload_404_and_bad_config(
                 "BREEZE_DOWNLOAD_RETRY_DELAY": "0",
             },
         )
+
         assert bad_hash.returncode != 0
         assert not (model_dir / "test.gguf").exists()
         assert not (model_dir / "test.gguf.part").exists()
 
         hits = 0
+
         not_found = _run_script(
             DOWNLOAD_SCRIPT,
             [str(model_dir)],
@@ -387,6 +407,7 @@ def test_download_rejects_corrupt_payload_404_and_bad_config(
                 "BREEZE_DOWNLOAD_RETRY_DELAY": "0",
             },
         )
+
         assert not_found.returncode != 0
         assert hits == 1
 
@@ -395,6 +416,7 @@ def test_download_rejects_corrupt_payload_404_and_bad_config(
         [str(model_dir)],
         env={"BREEZE_MODEL_FILE": "other.gguf"},
     )
+
     assert missing_sha.returncode != 0
 
     bad_retries = _run_script(
@@ -402,6 +424,7 @@ def test_download_rejects_corrupt_payload_404_and_bad_config(
         [str(model_dir)],
         env={"BREEZE_DOWNLOAD_RETRIES": "zero"},
     )
+
     assert bad_retries.returncode != 0
 
     for name in (
@@ -411,6 +434,7 @@ def test_download_rejects_corrupt_payload_404_and_bad_config(
         bad_timeout = _run_script(
             DOWNLOAD_SCRIPT, [str(model_dir)], env={name: "0"}
         )
+
         assert bad_timeout.returncode != 0
         assert name in bad_timeout.stderr
 
@@ -426,16 +450,20 @@ def test_voice_server_downloads_missing_model_and_execs_server(
         tmp_path / "fake-download",
         f"""
 import pathlib, sys
+
 model_dir = pathlib.Path(sys.argv[1])
 model_dir.mkdir(parents=True, exist_ok=True)
 (model_dir / "breeze-tts-2-f16.gguf").write_bytes(b"ok")
+
 pathlib.Path({str(download_log)!r}).write_text(str(model_dir), encoding="utf-8")
 """,
     )
+
     fake_server = _make_stub_exe(
         tmp_path / "fake-server",
         """
 import json, os, sys
+
 print(json.dumps({
     "argv": sys.argv,
     "vk": os.environ.get("VK_ICD_FILENAMES"),
@@ -457,6 +485,7 @@ print(json.dumps({
     assert proc.returncode == 0, proc.stderr
     assert download_log.read_text(encoding="utf-8") == str(tmp_path / "models")
     assert (tmp_path / "models" / "voices").is_dir()
+
     result = json.loads(proc.stdout)
     assert result["vk"] == str(icd)
     assert result["argv"] == [
@@ -485,10 +514,12 @@ def test_voice_server_respects_env_overrides_and_help(tmp_path: Path) -> None:
     fail_download = _make_stub_exe(
         tmp_path / "fail-download", "raise SystemExit(9)"
     )
+
     fake_server = _make_stub_exe(
         tmp_path / "fake-server",
         """
 import json, os, sys
+
 print(json.dumps({
     "argv": sys.argv,
     "vk": os.environ.get("VK_ICD_FILENAMES"),
@@ -510,8 +541,10 @@ print(json.dumps({
             "VK_ICD_FILENAMES": "/custom/icd.json",
         },
     )
+
     assert proc.returncode == 0, proc.stderr
     assert custom_voices.is_dir()
+
     result = json.loads(proc.stdout)
     assert result["vk"] == "/custom/icd.json"
     assert result["argv"] == [
@@ -538,6 +571,7 @@ print(json.dumps({
             "BREEZE_DEFAULT_VULKAN_ICD": str(tmp_path / "missing.json"),
         },
     )
+
     assert help_proc.returncode == 0, help_proc.stderr
     assert json.loads(help_proc.stdout)["argv"] == [str(fake_server), "--help"]
 
@@ -563,5 +597,6 @@ def test_voice_server_fails_on_missing_custom_model_or_binary(
         )
 
     proc = _run_script(SERVER_SCRIPT, env=env)
+
     assert proc.returncode != 0
     assert expected_error in proc.stderr

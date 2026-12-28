@@ -32,11 +32,13 @@ app = typer.Typer(
 )
 
 DEFAULT_MODEL_FILE = "breeze-tts-2-f16.gguf"
+
 DEFAULT_REF_TEXT = (
     "Whenever an idea looks complicated at first glance, one simple mechanism "
     "usually does the real work underneath. Strip away the jargon, watch what "
     "moves, and the whole thing clicks."
 )
+
 _SLUG_RE = re.compile(r"[^a-z0-9]+")
 
 
@@ -88,6 +90,7 @@ def parse_timestamp(raw: str) -> float:
     text = raw.strip()
     if not text:
         raise ValueError("Empty timestamp.")
+
     parts = text.split(":")
     if len(parts) == 1:
         seconds = float(parts[0])
@@ -97,6 +100,7 @@ def parse_timestamp(raw: str) -> float:
         seconds = int(parts[0]) * 3600 + int(parts[1]) * 60 + float(parts[2])
     else:
         raise ValueError(f"Unsupported timestamp format: {raw!r}")
+
     if seconds < 0:
         raise ValueError(f"Timestamp must be non-negative: {raw!r}")
     return seconds
@@ -116,8 +120,10 @@ def collect_beats(
     """Dry-runs a ManimGX scene to collect every named section window."""
     module = load_scene_module(scene_file)
     scene_cls = pick_scene_class(scene_file, module, scene_name)
+
     scene = scene_cls()
     film = scene.render(None)
+
     total = float(scene.clock)
     sections = film.sections
     if not sections:
@@ -130,6 +136,7 @@ def collect_beats(
             float(sections[idx + 1].start) if idx + 1 < len(sections) else total
         )
         windows.append(BeatWindow(section.name, start_s, end_s))
+
     return scene_cls.__name__, windows
 
 
@@ -151,17 +158,20 @@ def _probe_media(mp4_path: Path) -> MediaProbe:
         text=True,
         check=True,
     )
+
     raw = json.loads(result.stdout)
     fmt = raw.get("format", {})
     duration_s = (
         float(fmt.get("duration", 0.0)) if isinstance(fmt, dict) else 0.0
     )
+
     streams = raw.get("streams", [])
     codecs = tuple(
         f"{s.get('codec_type', '?')}:{s.get('codec_name', '?')}"
         for s in streams
         if isinstance(s, dict)
     )
+
     return MediaProbe(duration_s=duration_s, stream_codecs=codecs)
 
 
@@ -223,11 +233,13 @@ def doctor(
 
     try:
         health = check_server_health(resolved_server_url)
+
         voices_resp = httpx.get(
             f"{resolved_server_url.rstrip('/')}/v1/voices", timeout=3.0
         )
         voices_resp.raise_for_status()
         voice_ids = [v["id"] for v in voices_resp.json()]
+
         report(
             True,
             "breeze-server",
@@ -286,27 +298,34 @@ def new(
     scene_path = workspace / "scene.py"
     if not scene_path.exists():
         scene_path.write_text(
-            "import manimgx as m\n\n"
+            "import manimgx as m\n"
+            "\n"
             "from explainer_studio.style import (\n"
             "    ACCENT,\n"
             "    PRIMARY,\n"
             "    ExplainerScene,\n"
             "    make_header,\n"
-            ")\n\n\n"
+            ")\n"
+            "\n\n"
             "class Explainer(ExplainerScene):\n"
             "    def construct(self) -> None:\n"
             f'        self.header = make_header("{title or clean_slug}")\n'
             "        self.play(m.FadeIn(self.header), run_time=0.5)\n"
-            "        self.beat_01_hook()\n\n"
+            "\n"
+            "        self.beat_01_hook()\n"
+            "\n"
             "    def beat_01_hook(self) -> None:\n"
             '        self.next_section("01_hook")\n'
+            "\n"
             "        circle = m.Circle(\n"
             "            radius=1.6, color=PRIMARY, fill_opacity=0.25\n"
             "        )\n"
+            "\n"
             "        self.say(\n"
             '            "Watch this [circle] appear on screen.",\n'
             "            m.Create(circle),\n"
             "        )\n"
+            "\n"
             "        self.play(\n"
             "            circle.animate.set_color(ACCENT), run_time=0.8\n"
             "        )\n"
@@ -336,6 +355,7 @@ def ingest(
     workspace = _project_root() / "videos" / _slugify(slug)
     packet = ingest_target(target)
     md_path, json_path = write_source_packet(packet, workspace)
+
     typer.echo(f"Ingested {packet.kind}: {packet.title}")
     typer.echo(f"  markdown:  {md_path}")
     typer.echo(f"  json:      {json_path}")
@@ -370,6 +390,7 @@ def audition_voice(
 
     out_dir = root / "models" / "voices" / "auditions"
     out_dir.mkdir(parents=True, exist_ok=True)
+
     seed_list = [int(item.strip()) for item in seeds.split(",") if item.strip()]
     for seed in seed_list:
         wav_path = out_dir / f"candidate_seed_{seed}.wav"
@@ -390,8 +411,10 @@ def audition_voice(
             ],
             check=True,
         )
+
         pieces = transcribe_words(wav_path.read_bytes())
         heard = " ".join(word for word, _, _ in pieces)
+
         typer.echo(f"seed {seed}: file://{wav_path}")
         typer.echo(f"  heard: {heard}")
 
@@ -444,6 +467,7 @@ def create_voice(
         wav_path = voices_dir / f"{clean_name}_ref.wav"
         txt_path = voices_dir / f"{clean_name}_ref.txt"
         txt_path.write_text(ref_text + "\n", encoding="utf-8")
+
         subprocess.run(
             [
                 "breeze-cli",
@@ -481,6 +505,7 @@ def create_voice(
         ],
         check=True,
     )
+
     typer.echo(f"Saved voice: {voices_dir / (clean_name + '.breeze')}")
 
 
@@ -494,6 +519,7 @@ def candidates(
     cand_dir.mkdir(parents=True, exist_ok=True)
 
     files = sorted(cand_dir.glob("*.md"))
+
     research_path = workspace / "research.md"
     research_state = "present" if research_path.exists() else "missing"
     typer.echo(f"research.md: {research_state} ({research_path})")
@@ -513,6 +539,7 @@ def candidates(
             text = path.read_text(encoding="utf-8")
             words = len(text.split())
             say_lines = len(re.findall(r"self\.say\(", text))
+
             typer.echo(
                 f"  {path.name:<28} {words:4d} words {say_lines:2d} say() lines"
             )
@@ -529,6 +556,7 @@ def beats(
 ) -> None:
     """List every named section beat and its exact start and end timestamps."""
     resolved_name, windows = collect_beats(scene_file, scene_name)
+
     typer.echo(f"{scene_file}: {resolved_name} ({len(windows)} beats)")
     for window in windows:
         typer.echo(
@@ -560,9 +588,11 @@ def frames(
     for raw in timestamps.split(","):
         if not raw.strip():
             continue
+
         sec = parse_timestamp(raw)
         label = f"{sec:07.2f}".replace(".", "_")
         out_png = target_dir / f"{resolved.stem}_{label}s.png"
+
         subprocess.run(
             [
                 "ffmpeg",
@@ -579,6 +609,7 @@ def frames(
             ],
             check=True,
         )
+
         typer.echo(f"{format_timestamp(sec)} -> {out_png}")
 
 
@@ -603,6 +634,7 @@ def visual_candidates(
 ) -> None:
     """Scaffold or list reviewer-chosen visual arms sharing voice/."""
     workspace = _project_root() / "videos" / _slugify(slug)
+
     shared_voice = workspace / "voice"
     shared_voice.mkdir(parents=True, exist_ok=True)
     arms_root = workspace / "visual_candidates"
@@ -617,6 +649,7 @@ def visual_candidates(
         for arm in target_arms:
             arm_dir = arms_root / arm
             arm_dir.mkdir(parents=True, exist_ok=True)
+
             voice_link = arm_dir / "voice"
             if not voice_link.exists() and not voice_link.is_symlink():
                 voice_link.symlink_to("../../voice")
@@ -635,6 +668,7 @@ def visual_candidates(
             styleframes_py = arm_dir / "styleframes.py"
             scene_py = arm_dir / "scene.py"
             reviews = sorted(arm_dir.glob("*.visual_review*.png"))
+
             sf_state = "ready" if styleframes_py.exists() else "empty"
             scene_state = "ready" if scene_py.exists() else "empty"
             typer.echo(
@@ -661,11 +695,13 @@ def visual_audit(
 ) -> None:
     """Audit narration pacing, clutter, and render dense visual sheets."""
     report = audit_scene(scene_file, scene_name)
+
     typer.echo(
         f"{scene_file}: {report.scene_name} ({report.duration_s:.1f}s) "
         f"symbols={report.symbol_count} text={report.text_count} "
         f"boxes={report.box_count}"
     )
+
     if not report.issues:
         typer.echo("audit: no structural visual problems")
     else:
@@ -684,13 +720,16 @@ def visual_audit(
         if report.sample_times
         else "end"
     )
+
     cmd = ["manimgx", "inspect", str(scene_file)]
     if scene_name:
         cmd.append(scene_name)
     cmd.extend(["-t", times_arg, "-o", str(out_png)])
+
     result = subprocess.run(cmd)
     if result.returncode != 0:
         raise typer.Exit(code=result.returncode)
+
     if strict and report.issues:
         raise typer.Exit(code=1)
 
@@ -710,6 +749,7 @@ def inspect(
         cmd.append(scene_name)
     if times:
         cmd.extend(["-t", times])
+
     result = subprocess.run(cmd)
     raise typer.Exit(code=result.returncode)
 
@@ -731,6 +771,7 @@ def render(
         cmd.append(scene_name)
     if draft:
         cmd.extend(["-r", "1280x720", "--fps", "30"])
+
     subprocess.run(cmd, check=True)
 
     search_dir = scene_file.resolve().parent
@@ -743,6 +784,7 @@ def render(
             reverse=True,
         )
     )
+
     if candidates and candidates[0].exists():
         probe = _probe_media(candidates[0])
         codecs = ", ".join(probe.stream_codecs)

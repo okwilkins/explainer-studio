@@ -18,6 +18,7 @@ from explainer_studio.ingest import (
 def test_parse_arxiv_id_handles_urls_and_bare_ids() -> None:
     assert parse_arxiv_id("1706.03762") == "1706.03762"
     assert parse_arxiv_id("2506.09985v2") == "2506.09985v2"
+
     assert parse_arxiv_id("https://arxiv.org/abs/1706.03762") == "1706.03762"
     assert (
         parse_arxiv_id("https://arxiv.org/pdf/1706.03762.pdf") == "1706.03762"
@@ -26,6 +27,7 @@ def test_parse_arxiv_id_handles_urls_and_bare_ids() -> None:
         parse_arxiv_id("https://www.alphaxiv.org/abs/2611.40472")
         == "2611.40472"
     )
+
     assert parse_arxiv_id("explain fourier transforms") is None
 
 
@@ -53,6 +55,7 @@ def test_extract_latex_archive_flattens_inputs_and_drops_bibliography() -> None:
         "\\caption{Multi-head attention diagram.}\n"
         "\\end{figure}\n"
     )
+
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz") as tar:
         for name, text in (
@@ -65,7 +68,9 @@ def test_extract_latex_archive_flattens_inputs_and_drops_bibliography() -> None:
             tar.addfile(info, io.BytesIO(raw))
 
     parsed = extract_latex_archive(buf.getvalue())
+
     assert parsed is not None
+
     title, body, equations = parsed
     assert title == "Attention Is All You Need"
     assert "comment to strip" not in body
@@ -83,7 +88,9 @@ Main body text.
 Appendix details to omit.
 \end{document}
 """
+
     title, body, _ = clean_latex_source(tex)
+
     assert title == "Demo"
     assert "Main body text." in body
     assert "Appendix details" not in body
@@ -95,17 +102,20 @@ def test_ingest_code_and_write_packet(tmp_path: Path) -> None:
     (src_dir / "algo.py").write_text(
         "def square(x: int) -> int:\n    return x * x\n"
     )
+
     ignored = src_dir / ".git"
     ignored.mkdir()
     (ignored / "config").write_text("secret")
 
     packet = ingest_code([src_dir])
+
     assert packet.kind == "code"
     assert "def square" in packet.body_markdown
     assert "secret" not in packet.body_markdown
 
     out_dir = tmp_path / "out"
     md_path, json_path = write_source_packet(packet, out_dir)
+
     assert md_path.exists()
     assert json_path.exists()
     assert "def square" in md_path.read_text()

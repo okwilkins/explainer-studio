@@ -23,6 +23,7 @@ DEFAULT_MODEL_SHA256 = (
 DEFAULT_MODEL_URL_BASE = (
     "https://huggingface.co/HoppouAI/Breeze-TTS-2.cpp/resolve/main"
 )
+
 DEFAULT_USER_AGENT = "explainer-studio/0.1"
 DEFAULT_CHUNK_BYTES = 1024 * 1024
 DEFAULT_MAX_RETRIES = 5
@@ -42,11 +43,13 @@ def _parse_number(
     raw = env.get(name, "").strip()
     if not raw:
         return default
+
     try:
         value = float(int(raw)) if as_int else float(raw)
     except ValueError as exc:
         kind = "an integer" if as_int else "a number"
         raise ValueError(f"{name} must be {kind}, got {raw!r}.") from exc
+
     if value < minimum:
         raise ValueError(f"{name} must be >= {minimum:g}, got {raw!r}.")
     return value
@@ -60,9 +63,11 @@ class DownloadConfig:
     voices_dir: Path
     model_file: str
     expected_sha256: str
+
     url: str
     user_agent: str
     chunk_bytes: int
+
     max_retries: int
     retry_delay_s: float
     connect_timeout_s: float
@@ -107,6 +112,7 @@ class DownloadConfig:
         model_file = (
             env.get("BREEZE_MODEL_FILE", "").strip() or DEFAULT_MODEL_FILE
         )
+
         raw_sha256 = env.get("BREEZE_MODEL_SHA256", "").strip()
         if raw_sha256:
             expected_sha256 = raw_sha256.lower()
@@ -122,6 +128,7 @@ class DownloadConfig:
             env.get("BREEZE_MODEL_URL", "").strip()
             or f"{DEFAULT_MODEL_URL_BASE}/{model_file}"
         )
+
         return cls(
             model_dir=resolved_dir,
             voices_dir=voices_dir,
@@ -196,6 +203,7 @@ def _download_part(config: DownloadConfig, part: Path) -> None:
                 request, timeout=config.connect_timeout_s
             ) as response:
                 response.fp.raw._sock.settimeout(config.read_timeout_s)
+
                 mode = (
                     "ab"
                     if response.status == 206 and existing_size > 0
@@ -207,6 +215,7 @@ def _download_part(config: DownloadConfig, part: Path) -> None:
                     if content_length and content_length.isdigit()
                     else None
                 )
+
                 received = 0
                 with part.open(mode) as out_file:
                     while True:
@@ -215,6 +224,7 @@ def _download_part(config: DownloadConfig, part: Path) -> None:
                             break
                         out_file.write(chunk)
                         received += len(chunk)
+
                 if expected_bytes is not None and received < expected_bytes:
                     raise http.client.IncompleteRead(
                         b"", expected_bytes - received
@@ -223,16 +233,19 @@ def _download_part(config: DownloadConfig, part: Path) -> None:
         except urllib.error.HTTPError as exc:
             status = exc.code
             exc.close()
+
             if status == 416 and existing_size > 0:
                 if hmac.compare_digest(
                     sha256_file(part), config.expected_sha256
                 ):
                     return
+
                 if not reset_after_416:
                     reset_after_416 = True
                     part.unlink(missing_ok=True)
                     continue
                 raise
+
             if status != 429 and status < 500:
                 raise
             reason = f"download failed (HTTP {status})"
@@ -242,6 +255,7 @@ def _download_part(config: DownloadConfig, part: Path) -> None:
         attempt += 1
         if attempt >= config.max_retries:
             raise RuntimeError(f"{reason} after {attempt} attempts.")
+
         print(
             f"{reason}, retrying in {config.retry_delay_s:g}s "
             f"({attempt}/{config.max_retries})",
@@ -266,12 +280,13 @@ def download_breeze_model(config: DownloadConfig) -> Path:
     """
     config.model_dir.mkdir(parents=True, exist_ok=True)
     config.voices_dir.mkdir(parents=True, exist_ok=True)
-    target = config.model_dir / config.model_file
 
+    target = config.model_dir / config.model_file
     if target.is_file():
         if hmac.compare_digest(sha256_file(target), config.expected_sha256):
             print(f"verified {target}")
             return target
+
         print(
             f"checksum mismatch for {target}, re-downloading",
             file=sys.stderr,
@@ -312,6 +327,7 @@ def main(argv: Sequence[str] | None = None) -> None:
             "BREEZE_DOWNLOAD_CONNECT_TIMEOUT, and BREEZE_DOWNLOAD_READ_TIMEOUT."
         ),
     )
+
     parser.add_argument(
         "model_dir",
         nargs="?",
@@ -322,6 +338,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         ),
     )
     args = parser.parse_args(list(argv) if argv is not None else None)
+
     try:
         model_dir = Path(args.model_dir) if args.model_dir is not None else None
         download_breeze_model(DownloadConfig.from_env(model_dir=model_dir))

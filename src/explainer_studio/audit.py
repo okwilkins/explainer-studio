@@ -20,6 +20,7 @@ from manimgx.rendering.film import Play
 EMPTY_STAGE_DELAY_LIMIT_S = 1.0
 LATE_VISUAL_DELAY_LIMIT_S = 2.5
 STATIC_SPEECH_GAP_LIMIT_S = 5.0
+
 MAX_CONCURRENT_TEXTS = 9
 MAX_CONCURRENT_PRIMITIVES = 85
 
@@ -42,6 +43,7 @@ class VisualAuditReport:
     duration_s: float
     issues: tuple[VisualIssue, ...]
     sample_times: tuple[float, ...]
+
     symbol_count: int
     text_count: int
     box_count: int
@@ -52,6 +54,7 @@ def _animation_start_and_end(anim: Animation) -> tuple[float, float]:
         cursor = 0.0
         first_visual: float | None = None
         last_visual = 0.0
+
         for child in anim.animations:
             dur = float(child.run_time)
             if not isinstance(child, Wait | Speech):
@@ -59,9 +62,11 @@ def _animation_start_and_end(anim: Animation) -> tuple[float, float]:
                     first_visual = cursor
                 last_visual = cursor + dur
             cursor += dur
+
         if first_visual is None:
             return cursor, cursor
         return first_visual, last_visual
+
     return 0.0, float(anim.run_time)
 
 
@@ -73,15 +78,18 @@ def _count_scene_kinds(mobjects: list[m.Mobject]) -> tuple[int, int, int]:
 
     def walk(mob: m.Mobject) -> None:
         nonlocal symbols, texts, boxes
+
         if id(mob) in seen:
             return
         seen.add(id(mob))
+
         if isinstance(mob, m.MathTex | m.Tex):
             symbols += 1
             return
         if isinstance(mob, m.Text):
             texts += 1
             return
+
         if isinstance(mob, m.RoundedRectangle | m.SurroundingRectangle):
             boxes += 1
         elif isinstance(mob, m.Group | m.VGroup) and mob.submobjects:
@@ -93,6 +101,7 @@ def _count_scene_kinds(mobjects: list[m.Mobject]) -> tuple[int, int, int]:
 
     for root in mobjects:
         walk(root)
+
     return symbols, texts, boxes
 
 
@@ -115,6 +124,7 @@ def audit_scene(
     issues: list[VisualIssue] = []
     sample_times: list[float] = []
     clutter_flagged: set[tuple[str, str]] = set()
+
     prev_mobject_count = 0
     peak_symbols = 0
     peak_texts = 0
@@ -126,6 +136,7 @@ def audit_scene(
 
     def hook(play: Play, animations: tuple[Animation, ...]) -> None:
         nonlocal prev_mobject_count, peak_symbols, peak_texts, peak_boxes
+
         start_s = float(play.start)
         end_s = float(play.end)
         dur_s = end_s - start_s
@@ -191,6 +202,7 @@ def audit_scene(
                 for child in group.animations
                 if not isinstance(child, Speech | Wait)
             ]
+
             # Sample right after speech begins to catch empty openings.
             sample_times.append(round(min(end_s, start_s + 0.6), 2))
             if dur_s > 6.0:
@@ -227,6 +239,7 @@ def audit_scene(
                 windows = sorted(
                     _animation_start_and_end(child) for child in visual_children
                 )
+
                 first_start = windows[0][0]
                 if (
                     prev_mobject_count <= 1
@@ -274,6 +287,7 @@ def audit_scene(
                                 ),
                             )
                         )
+
                     covered_until = max(covered_until, w_end)
 
                 tail_gap = dur_s - covered_until

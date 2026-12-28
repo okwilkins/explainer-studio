@@ -11,9 +11,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 DEFAULT_MODEL_FILE = "breeze-tts-2-f16.gguf"
+
 DEFAULT_SERVER_HOST = "127.0.0.1"
 DEFAULT_SERVER_PORT = "1923"
 DEFAULT_IDLE_UNLOAD_S = "300"
+
 DEFAULT_VULKAN_ICD = "/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json"
 
 
@@ -24,9 +26,11 @@ class ServerConfig:
     model_dir: Path
     model_path: Path
     voices_dir: Path
+
     host: str
     port: str
     idle_unload_s: str
+
     vulkan_icd: Path
     server_bin: str | None
     download_bin: str | None
@@ -52,10 +56,10 @@ class ServerConfig:
             if raw_model_dir
             else root / "models"
         )
-
         model_file = (
             env.get("BREEZE_MODEL_FILE", "").strip() or DEFAULT_MODEL_FILE
         )
+
         raw_voices_dir = env.get("BREEZE_VOICES_DIR", "").strip()
         voices_dir = (
             Path(raw_voices_dir).expanduser()
@@ -67,6 +71,7 @@ class ServerConfig:
             env.get("BREEZE_DEFAULT_VULKAN_ICD", "").strip()
             or DEFAULT_VULKAN_ICD
         ).expanduser()
+
         path_env = env.get("PATH")
         server_bin = shutil.which(
             env.get("BREEZE_SERVER_BIN", "").strip() or "breeze-server",
@@ -137,11 +142,13 @@ def prepare_launch(
                 f"Configured model missing at {config.model_path}. Set "
                 "BREEZE_MODEL_URL and BREEZE_MODEL_SHA256 to download it."
             )
+
         if not config.download_bin:
             raise FileNotFoundError(
                 "download-breeze-model not found on PATH. Run inside "
                 "`nix develop` or set BREEZE_DOWNLOAD_BIN."
             )
+
         subprocess.run(
             [config.download_bin, str(config.model_dir)],
             env=env_out,
@@ -149,6 +156,7 @@ def prepare_launch(
         )
 
     config.voices_dir.mkdir(parents=True, exist_ok=True)
+
     argv = [
         config.server_bin,
         str(config.model_path),
@@ -174,6 +182,7 @@ def main(argv: Sequence[str] | None = None) -> None:
             to ``sys.argv[1:]``.
     """
     extra_args = list(sys.argv[1:] if argv is None else argv)
+
     try:
         executable, cmd, env = prepare_launch(extra_args)
     except (
@@ -183,6 +192,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     ) as exc:
         print(f"error: {exc}", file=sys.stderr)
         raise SystemExit(1) from exc
+
     os.execvpe(executable, cmd, env)
 
 

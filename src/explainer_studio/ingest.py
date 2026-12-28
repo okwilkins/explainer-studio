@@ -24,6 +24,7 @@ _ARXIV_PATTERNS = (
     ),
     re.compile(r"^([0-9]{4}\.[0-9]{4,5}(?:v\d+)?)$"),
 )
+
 _IGNORED_DIRS = {
     ".git",
     ".hg",
@@ -38,6 +39,7 @@ _IGNORED_DIRS = {
     "build",
     "result",
 }
+
 _TEXT_EXTS = {
     ".py",
     ".rs",
@@ -62,6 +64,7 @@ _TEXT_EXTS = {
     ".sql",
     ".tex",
 }
+
 _MAX_BODY_CHARS = 120_000
 
 
@@ -83,10 +86,12 @@ class SourcePacket:
             f"- Kind: {self.kind}",
             f"- Origin: {self.origin}",
         ]
+
         if self.key_equations:
             lines.extend(["", "## Extracted equations", ""])
             for eq in self.key_equations[:20]:
                 lines.append(f"```tex\n{eq}\n```")
+
         lines.extend(["", "## Source body", "", self.body_markdown, ""])
         return "\n".join(lines)
 
@@ -104,6 +109,7 @@ def parse_arxiv_id(raw: str) -> str | None:
 def _truncate_keeping_ends(text: str, limit: int = _MAX_BODY_CHARS) -> str:
     if len(text) <= limit:
         return text
+
     head = int(limit * 0.7)
     tail = limit - head
     return (
@@ -118,12 +124,15 @@ def _strip_tex_comments(tex: str) -> str:
     for line in tex.splitlines():
         out: list[str] = []
         escaped = False
+
         for ch in line:
             if ch == "%" and not escaped:
                 break
             out.append(ch)
             escaped = ch == "\\" and not escaped
+
         cleaned_lines.append("".join(out))
+
     return "\n".join(cleaned_lines)
 
 
@@ -132,6 +141,7 @@ def _flatten_tex_files(
 ) -> str:
     visited = set() if seen is None else set(seen)
     visited.add(root_name)
+
     text = _strip_tex_comments(files[root_name])
     root_dir = str(Path(root_name).parent)
 
@@ -142,6 +152,7 @@ def _flatten_tex_files(
             candidates.extend(
                 [f"{root_dir}/{target}", f"{root_dir}/{target}.tex"]
             )
+
         for cand in candidates:
             norm = str(Path(cand))
             if norm in files and norm not in visited:
@@ -160,8 +171,10 @@ def _extract_equations(tex: str) -> tuple[str, ...]:
         re.compile(r"\\\[(.*?)\\\]", re.DOTALL),
         re.compile(r"\$\$(.*?)\$\$", re.DOTALL),
     )
+
     found: list[str] = []
     seen: set[str] = set()
+
     for pat in patterns:
         for match in pat.finditer(tex):
             eq = re.sub(r"\s+", " ", match.group(1)).strip()
@@ -170,6 +183,7 @@ def _extract_equations(tex: str) -> tuple[str, ...]:
                 found.append(eq)
             if len(found) >= 24:
                 return tuple(found)
+
     return tuple(found)
 
 
@@ -213,6 +227,7 @@ def clean_latex_source(tex: str) -> tuple[str, str, tuple[str, ...]]:
         )
         if not cap:
             return ""
+
         caption_text = re.sub(r"\s+", " ", cap.group(1)).strip()
         return f"\n[Figure caption: {caption_text}]\n"
 
@@ -222,8 +237,10 @@ def clean_latex_source(tex: str) -> tuple[str, str, tuple[str, ...]]:
         body,
         flags=re.DOTALL,
     )
+
     body = re.sub(r"\\section\*?\{([^}]+)\}", r"\n## \1\n", body)
     body = re.sub(r"\\subsection\*?\{([^}]+)\}", r"\n### \1\n", body)
+
     body = re.sub(r"\\(?:label|ref|eqref|cite|citep|citet)\{[^}]*\}", "", body)
     body = re.sub(r"\n{3,}", "\n\n", body).strip()
     return title, _truncate_keeping_ends(body), equations
@@ -240,12 +257,15 @@ def extract_latex_archive(
             for member in archive.getmembers():
                 if not member.isfile() or not member.name.endswith(".tex"):
                     continue
+
                 extracted = archive.extractfile(member)
                 if extracted is None:
                     continue
+
                 norm_name = str(Path(member.name.lstrip("./")))
                 if norm_name.startswith(".."):
                     continue
+
                 tex_files[norm_name] = extracted.read().decode(
                     "utf-8", errors="replace"
                 )
@@ -256,6 +276,7 @@ def extract_latex_archive(
                 raw = gzip.decompress(payload)
             except OSError:
                 return None
+
         decoded = raw.decode("utf-8", errors="replace")
         if "\\documentclass" in decoded or "\\begin{document}" in decoded:
             tex_files["main.tex"] = decoded
@@ -273,6 +294,7 @@ def extract_latex_archive(
         if roots
         else max(tex_files, key=lambda name: len(tex_files[name]))
     )
+
     flattened = _flatten_tex_files(tex_files, root)
     return clean_latex_source(flattened)
 
@@ -285,6 +307,7 @@ def extract_pdf_text(pdf_path: Path) -> str:
         text=True,
         check=True,
     )
+
     text = re.sub(r"\n{3,}", "\n\n", result.stdout).strip()
     return _truncate_keeping_ends(text)
 
@@ -299,6 +322,7 @@ def ingest_arxiv(raw_id_or_url: str, timeout_s: float = 45.0) -> SourcePacket:
 
     headers = {"User-Agent": "explainer-studio/0.1"}
     eprint_url = f"https://arxiv.org/e-print/{arxiv_id}"
+
     with httpx.Client(
         follow_redirects=True, timeout=timeout_s, headers=headers
     ) as client:
@@ -318,6 +342,7 @@ def ingest_arxiv(raw_id_or_url: str, timeout_s: float = 45.0) -> SourcePacket:
         pdf_url = f"https://arxiv.org/pdf/{arxiv_id}.pdf"
         pdf_resp = client.get(pdf_url)
         pdf_resp.raise_for_status()
+
         with tempfile.NamedTemporaryFile(suffix=".pdf") as tmp:
             tmp.write(pdf_resp.content)
             tmp.flush()
@@ -327,6 +352,7 @@ def ingest_arxiv(raw_id_or_url: str, timeout_s: float = 45.0) -> SourcePacket:
         (line.strip() for line in text.splitlines() if line.strip()),
         f"arXiv:{arxiv_id}",
     )
+
     return SourcePacket(
         kind="arxiv",
         title=first_line[:160],
@@ -339,10 +365,12 @@ def ingest_pdf(path: Path) -> SourcePacket:
     """Extracts a local PDF file into a ``SourcePacket``."""
     resolved = path.expanduser().resolve()
     text = extract_pdf_text(resolved)
+
     first_line = next(
         (line.strip() for line in text.splitlines() if line.strip()),
         resolved.stem,
     )
+
     return SourcePacket(
         kind="pdf",
         title=first_line[:160],
@@ -362,11 +390,13 @@ def ingest_code(paths: Sequence[Path], max_files: int = 40) -> SourcePacket:
             for child in sorted(resolved.rglob("*")):
                 if len(collected) >= max_files:
                     break
+
                 if any(
                     part in _IGNORED_DIRS
                     for part in child.relative_to(resolved).parts
                 ):
                     continue
+
                 if child.is_file() and child.suffix.lower() in _TEXT_EXTS:
                     collected.append(child)
 
@@ -386,6 +416,7 @@ def ingest_code(paths: Sequence[Path], max_files: int = 40) -> SourcePacket:
         if len(collected) == 1
         else f"Codebase: {paths[0].name}"
     )
+
     return SourcePacket(
         kind="code",
         title=title,
@@ -420,6 +451,7 @@ def write_source_packet(
     output_dir.mkdir(parents=True, exist_ok=True)
     md_path = output_dir / "source.md"
     json_path = output_dir / "source.json"
+
     md_path.write_text(packet.to_markdown(), encoding="utf-8")
     json_path.write_text(
         json.dumps(asdict(packet), indent=2) + "\n", encoding="utf-8"

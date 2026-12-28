@@ -10,11 +10,13 @@ from explainer_studio.voice import DEFAULT_VOICE
 
 BG = "#14181F"
 SURFACE = "#1D2430"
+
 PRIMARY = "#58C4DD"
 SECONDARY = "#83C167"
 ACCENT = "#F4D35E"
 HIGHLIGHT = "#FC6255"
 PURPLE = "#B189C6"
+
 TEXT = "#ECEFF4"
 MUTED = "#8B95A5"
 GRID = "#2A3444"
@@ -150,6 +152,7 @@ class ExplainerScene(m.Scene):
         if hold > 0:
             self.wait(hold)
         self.clear_stage(*keep, run_time=fade_time)
+
         self.next_section(name)
         if breath > 0:
             self.wait(breath)

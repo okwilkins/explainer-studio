@@ -28,6 +28,7 @@ def test_style_helpers_construct_manimgx_mobjects() -> None:
     header = make_header("Gradient Descent")
     card = make_equation_card(r"\theta_{t+1} = \theta_t - \eta \nabla L")
     axes = make_axes((-3, 3, 1), (-1, 5, 1))
+
     assert header is not None
     assert len(card) == 2
     assert axes is not None
@@ -36,15 +37,19 @@ def test_style_helpers_construct_manimgx_mobjects() -> None:
 
 def test_cli_new_creates_workspace_files(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("EXPLAINER_ROOT", str(tmp_path))
+
     result = runner.invoke(
         app, ["new", "Fourier Series!", "--title", "Fourier Series"]
     )
+
     assert result.exit_code == 0, result.output
+
     workspace = tmp_path / "videos" / "fourier-series"
     assert (workspace / "research.md").exists()
     assert (workspace / "brief.md").exists()
     assert (workspace / "scene.py").exists()
     assert (workspace / "candidates").is_dir()
+
     scene_text = (workspace / "scene.py").read_text()
     assert "ExplainerScene" in scene_text
     assert 'self.next_section("01_hook")' in scene_text
@@ -53,7 +58,9 @@ def test_cli_new_creates_workspace_files(tmp_path: Path, monkeypatch) -> None:
         '# Candidate\nself.say("Watch [this] move.", m.Create(x))\n',
         encoding="utf-8",
     )
+
     cand_res = runner.invoke(app, ["candidates", "fourier-series"])
+
     assert cand_res.exit_code == 0, cand_res.output
     assert "research.md: present" in cand_res.output
     assert "storyboard-plan.md: missing" in cand_res.output
@@ -61,6 +68,7 @@ def test_cli_new_creates_workspace_files(tmp_path: Path, monkeypatch) -> None:
     assert "1 say() lines" in cand_res.output
 
     vis_empty = runner.invoke(app, ["visual-candidates", "fourier-series"])
+
     assert vis_empty.exit_code == 0, vis_empty.output
     assert "No visual arms yet" in vis_empty.output
 
@@ -73,10 +81,12 @@ def test_cli_new_creates_workspace_files(tmp_path: Path, monkeypatch) -> None:
             "02_pure_phasors",
         ],
     )
+
     assert vis_custom.exit_code == 0, vis_custom.output
     assert "01_winding_curve" in vis_custom.output
     assert "styleframes=empty" in vis_custom.output
     assert "02_pure_phasors" in vis_custom.output
+
     assert (
         workspace / "visual_candidates" / "01_winding_curve" / "voice"
     ).is_symlink()
@@ -87,7 +97,9 @@ def test_cli_new_creates_workspace_files(tmp_path: Path, monkeypatch) -> None:
     (
         workspace / "visual_candidates" / "01_winding_curve" / "styleframes.py"
     ).write_text("# preview\n", encoding="utf-8")
+
     vis_list = runner.invoke(app, ["visual-candidates", "fourier-series"])
+
     assert vis_list.exit_code == 0, vis_list.output
     assert "styleframes=ready" in vis_list.output
     assert "01_winding_curve" in vis_list.output
@@ -99,6 +111,7 @@ def test_parse_and_format_timestamp() -> None:
     assert parse_timestamp("1:05.5") == 65.5
     assert parse_timestamp("0:02:10") == 130.0
     assert format_timestamp(65.5) == "01:05.5"
+
     with pytest.raises(ValueError):
         parse_timestamp("-3")
 
@@ -106,16 +119,20 @@ def test_parse_and_format_timestamp() -> None:
 def test_collect_beats_reads_named_sections(tmp_path: Path) -> None:
     scene_py = tmp_path / "beats_demo.py"
     scene_py.write_text(
-        "import manimgx as m\n\n"
+        "import manimgx as m\n"
+        "\n\n"
         "class TwoBeats(m.Scene):\n"
         "    def construct(self) -> None:\n"
         '        self.next_section("01_hook")\n'
         "        self.play(m.Create(m.Circle()), run_time=1.0)\n"
+        "\n"
         '        self.next_section("02_payoff")\n'
         "        self.wait(1.5)\n",
         encoding="utf-8",
     )
+
     name, windows = collect_beats(scene_py)
+
     assert name == "TwoBeats"
     assert [w.name for w in windows] == ["01_hook", "02_payoff"]
     assert windows[0].start_s == 0.0
@@ -129,14 +146,18 @@ def test_explainer_scene_transition_to_beat_adds_pacing_and_sections() -> None:
         def construct(self) -> None:
             header = make_header("Demo")
             self.play(m.FadeIn(header), run_time=0.5)
+
             self.next_section("01_first")
             dot = m.Dot()
             self.play(m.FadeIn(dot), run_time=0.5)
+
             self.transition_to_beat("02_second", header)
             self.wait(0.5)
 
     scene = PacedDemo()
+
     film = scene.render(None)
+
     assert [s.name for s in film.sections] == [
         "unnamed",
         "01_first",

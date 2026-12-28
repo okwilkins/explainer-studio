@@ -49,6 +49,7 @@ let
       pythonPackages.soundfile
       pythonPackages.typer
     ];
+
     makeWrapperArgs = [
       "--prefix"
       "PATH"
@@ -73,6 +74,7 @@ let
 
   breeze-voice-server = pkgs.writers.writePython3Bin "breeze-voice-server" {
     doCheck = false;
+
     makeWrapperArgs = [
       "--prefix"
       "PATH"
@@ -96,8 +98,10 @@ in
     download-breeze-model
     breeze-voice-server
     ;
+
   inherit (manimgxPkgs) manimgx manimgx-fonts manimgx-fonts-cjk;
   breeze-tts = breezeTts;
   explainer-studio = explainer-studio-pkg;
+
   default = python;
 }

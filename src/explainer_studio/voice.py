@@ -18,6 +18,7 @@ import soundfile as sf
 from manimgx.audio import Speech, Word, timed
 
 DEFAULT_SERVER_URL = "http://127.0.0.1:1923"
+
 DEFAULT_VOICE_DESIGN_INSTRUCTION = (
     "A warm, plainspoken British man in his early thirties from London "
     "talking quietly into a close podcast microphone. Level, matter-of-fact, "
@@ -26,8 +27,10 @@ DEFAULT_VOICE_DESIGN_INSTRUCTION = (
 )
 DEFAULT_INSTRUCTION = ""
 DEFAULT_CFG_SCALE = 1.0
+
 TARGET_RMS = 0.085
 MAX_PEAK = 0.89
+
 _TOKEN_RE = re.compile(r"\S+")
 _ALNUM_RE = re.compile(r"[^a-z0-9]+")
 _DIGIT_SPLIT_RE = re.compile(r"(\d+|[a-z]+)")
@@ -46,6 +49,7 @@ _NUMBER_WORDS = {
     "eleven": "11",
     "twelve": "12",
 }
+
 _WHISPER_MODELS: dict[str, object] = {}
 
 
@@ -80,6 +84,7 @@ def fix_streaming_wav_header(wav_bytes: bytes) -> bytes:
     buf = bytearray(wav_bytes)
     riff_size = len(buf) - 8
     data_size = len(buf) - (data_offset + 8)
+
     struct.pack_into("<I", buf, 4, riff_size)
     struct.pack_into("<I", buf, data_offset + 4, data_size)
     return bytes(buf)
@@ -102,11 +107,13 @@ def normalize_wav_loudness(
     rms = float(np.sqrt(np.mean(np.square(samples))))
     if rms < 1e-5:
         return wav_bytes
+
     gain = target_rms / rms
     peak = float(np.max(np.abs(samples)))
     if peak * gain > max_peak:
         gain = max_peak / peak
     leveled = np.clip(samples * gain, -1.0, 1.0)
+
     buf = io.BytesIO()
     sf.write(buf, leveled, sample_rate, format="WAV", subtype="PCM_16")
     return buf.getvalue()
@@ -126,6 +133,7 @@ def _expand_whisper_pieces(
     for piece, start, end in timed_pieces:
         s = max(0.0, float(start))
         e = max(s, min(total_duration, float(end)))
+
         cleaned = _ALNUM_RE.sub("", piece.lower())
         parts = _DIGIT_SPLIT_RE.findall(cleaned)
         if not parts:
@@ -133,6 +141,7 @@ def _expand_whisper_pieces(
         if len(parts) == 1:
             expanded.append((_NUMBER_WORDS.get(parts[0], parts[0]), s, e))
             continue
+
         total_len = float(sum(len(p) for p in parts))
         cursor = s
         for part in parts:
@@ -141,6 +150,7 @@ def _expand_whisper_pieces(
                 (_NUMBER_WORDS.get(part, part), cursor, cursor + span)
             )
             cursor += span
+
     return expanded
 
 
@@ -168,6 +178,7 @@ def align_words_to_script(
     matcher = difflib.SequenceMatcher(
         a=script_norm, b=whisper_norm, autojunk=False
     )
+
     anchors: dict[int, tuple[float, float]] = {}
     for block in matcher.get_matching_blocks():
         for offset in range(block.size):
@@ -185,6 +196,7 @@ def align_words_to_script(
     if not anchor_indices:
         weights = [max(1, len(tok)) for tok in script_tokens]
         total_w = float(sum(weights))
+
         cursor = 0.0
         for i, w in enumerate(weights):
             span = total_duration * (w / total_w)
@@ -200,11 +212,13 @@ def align_words_to_script(
         first_idx = anchor_indices[0]
         if first_idx > 0:
             segments.append((0, first_idx, 0.0, starts[first_idx]))
+
         for left, right in zip(
             anchor_indices, anchor_indices[1:], strict=False
         ):
             if right > left + 1:
                 segments.append((left + 1, right, ends[left], starts[right]))
+
         last_idx = anchor_indices[-1]
         if last_idx < n - 1:
             segments.append((last_idx + 1, n, ends[last_idx], total_duration))
@@ -215,6 +229,7 @@ def align_words_to_script(
                 max(1, len(script_tokens[i])) for i in range(seg_start, seg_end)
             ]
             total_w = float(sum(weights))
+
             cursor = t0
             for offset, w in enumerate(weights):
                 idx = seg_start + offset
@@ -258,6 +273,7 @@ def transcribe_words(
         word_timestamps=True,
         vad_filter=False,
     )
+
     pieces: list[tuple[str, float, float]] = []
     for segment in segments:
         for word in segment.words or ():
@@ -265,6 +281,7 @@ def transcribe_words(
                 pieces.append(
                     (word.word.strip(), float(word.start), float(word.end))
                 )
+
     return pieces
 
 
@@ -275,6 +292,7 @@ def check_server_health(
     url = (server_url or default_server_url()).rstrip("/")
     response = httpx.get(f"{url}/health", timeout=timeout_s)
     response.raise_for_status()
+
     data = response.json()
     if not isinstance(data, dict):
         raise RuntimeError(f"Unexpected health response from {url}/health")
@@ -297,6 +315,7 @@ def build_speech_payload(
         "cfg_scale": cfg_scale,
         "seed": seed,
     }
+
     if voice:
         payload["voice"] = voice
     if instruction:
@@ -345,6 +364,7 @@ def synthesize_wav(
             )
 
         response.raise_for_status()
+
         wav_bytes = fix_streaming_wav_header(response.content)
         if len(wav_bytes) <= 44:
             raise RuntimeError(
@@ -366,6 +386,7 @@ class BreezeVoice:
     instruction: str = DEFAULT_INSTRUCTION
     cfg_scale: float = DEFAULT_CFG_SCALE
     seed: int = 42
+
     server_url: str = field(default_factory=default_server_url, repr=False)
     align_words: bool = field(default=True, repr=False)
     normalize_loudness: bool = field(default=True, repr=False)
@@ -384,8 +405,10 @@ class BreezeVoice:
             server_url=self.server_url,
             timeout_s=self.timeout_s,
         )
+
         if self.normalize_loudness:
             wav_bytes = normalize_wav_loudness(wav_bytes)
+
         if not self.align_words:
             return Speech(wav_bytes, text=text)
 
@@ -399,6 +422,7 @@ class BreezeVoice:
                 RuntimeWarning,
                 stacklevel=2,
             )
+
         return Speech(wav_bytes, text=text, words=report.words)
 
 

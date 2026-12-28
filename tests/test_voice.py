@@ -35,6 +35,7 @@ def test_fix_streaming_wav_header_repairs_sentinel_sizes() -> None:
     struct.pack_into("<I", broken, data_offset + 4, 0xFFFFFFFF)
 
     repaired = fix_streaming_wav_header(bytes(broken))
+
     assert repaired == valid
     assert abs(wav_duration_seconds(repaired) - 0.5) < 1e-3
 
@@ -51,7 +52,9 @@ def test_align_words_exact_match_preserves_timestamps() -> None:
         ("two", 1.7, 2.0),
         ("x.", 2.0, 2.3),
     ]
+
     report = align_words_to_script(text, pieces, total_duration=2.4)
+
     assert report.matched_ratio == 1.0
     assert len(report.words) == 8
     assert report.words[3] == Word("x", 0.9, 1.1)
@@ -74,14 +77,19 @@ def test_align_words_interpolates_mismatched_tokens_and_constructs_speech() -> (
         ("right", 2.0, 2.3),
         ("here.", 2.3, 2.6),
     ]
+
     report = align_words_to_script(text, pieces, total_duration=2.8)
+
     assert len(report.words) == 7
     assert [w.text for w in report.words] == text.split()
+
     for prev, curr in zip(report.words, report.words[1:], strict=False):
         assert prev.start <= prev.end <= curr.start <= curr.end
 
     wav = _make_wav_bytes(seconds=2.8)
+
     speech = Speech(wav, text=text, words=report.words)
+
     assert len(speech.words) == 7
     assert speech.words[5] == Word("right", 2.0, 2.3)
 
@@ -116,7 +124,9 @@ def test_align_words_handles_fused_number_variable_tokens() -> None:
         ("is", 1.1, 1.3),
         ("2x.", 1.3, 2.1),
     ]
+
     report = align_words_to_script(text, pieces, total_duration=2.2)
+
     assert report.matched_ratio == 1.0
     assert report.words[6] == Word("two", 1.3, 1.7)
     assert report.words[7] == Word("x.", 1.7, 2.1)
@@ -126,6 +136,7 @@ def test_build_speech_payload_uses_pure_clone_when_instruction_empty() -> None:
     pure_clone = build_speech_payload(
         "Hello.", voice="narrator", instruction="", cfg_scale=1.0, seed=42
     )
+
     assert pure_clone["voice"] == "narrator"
     assert "instructions" not in pure_clone
 
@@ -136,17 +147,21 @@ def test_build_speech_payload_uses_pure_clone_when_instruction_empty() -> None:
         cfg_scale=1.5,
         seed=42,
     )
+
     assert directed["instructions"] == "Quiet tone."
 
 
 def test_normalize_wav_loudness_levels_rms_without_clipping() -> None:
     t = np.linspace(0, 0.5, 12000, endpoint=False)
     quiet = (0.04 * np.sin(2 * np.pi * 220 * t)).astype(np.float32)
+
     buf = io.BytesIO()
     sf.write(buf, quiet, 24000, format="WAV", subtype="PCM_16")
+
     leveled = normalize_wav_loudness(
         buf.getvalue(), target_rms=0.085, max_peak=0.89
     )
+
     samples, _ = sf.read(io.BytesIO(leveled), dtype="float32")
     rms = float(np.sqrt(np.mean(np.square(samples))))
     assert abs(rms - 0.085) < 0.005
