@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Unpack
@@ -104,6 +105,7 @@ def audit_scene(
 
     issues: list[VisualIssue] = []
     sample_times: list[float] = []
+    still_times: set[float] = set()
     clutter_flagged: set[tuple[str, str]] = set()
 
     opening_count = 0
@@ -127,13 +129,28 @@ def audit_scene(
 
     scene.play = record_opening
 
+    # ExplainerScene.say calls wait internally for the pause after each line.
+    in_say = False
+
+    def track_speech[**P](say: Callable[P, Speech]) -> Callable[P, Speech]:
+        def record_say(*args: P.args, **kwargs: P.kwargs) -> Speech:
+            nonlocal in_say
+            in_say = True
+            try:
+                return say(*args, **kwargs)
+            finally:
+                in_say = False
+
+        return record_say
+
+    scene.say = track_speech(scene.say)
+
     def hook(play: Play, animations: tuple[Animation, ...]) -> None:
         nonlocal peak_symbols, peak_texts, peak_boxes
 
         start_s = float(play.start)
         end_s = float(play.end)
-        duration = play.end - play.start
-        dur_s = float(duration)
+        play_duration = play.end - play.start
         beat = current_beat()
 
         symbols, texts, boxes = _count_scene_kinds(scene.mobjects)
@@ -191,13 +208,24 @@ def audit_scene(
         if is_say:
             group = animations[0]
             assert isinstance(group, AnimationGroup)
+            parts = windows(group)
+            speech = next(w for w in parts if isinstance(w.part, Speech))
+            # say starts speech immediately but waits for longer visuals.
+            duration = (
+                1 if speech.closes is None else speech.closes
+            ) * play_duration
+            dur_s = float(duration)
+            end_s = start_s + dur_s
             motion = sorted(
                 (
-                    window.opens * duration,
-                    (1 if window.closes is None else window.closes) * duration,
+                    window.opens * play_duration,
+                    duration
+                    if window.closes is None
+                    else min(duration, window.closes * play_duration),
                 )
-                for window in windows(group)
+                for window in parts
                 if not isinstance(window.part, Speech | Wait)
+                and window.opens * play_duration < duration
             )
 
             # Sample right after speech begins to catch empty openings.
@@ -297,7 +325,8 @@ def audit_scene(
                         )
                     )
         elif all(isinstance(anim, Wait) for anim in animations):
-            sample_times.append(round(start_s + dur_s * 0.5, 2))
+            if not in_say:
+                still_times.add(round((start_s + end_s) / 2, 2))
         else:
             sample_times.append(round(end_s, 2))
 
@@ -326,7 +355,7 @@ def audit_scene(
         scene_name=scene_cls.__name__,
         duration_s=round(float(scene.clock), 2),
         issues=tuple(issues),
-        sample_times=tuple(dedup_times),
+        sample_times=tuple(sorted(still_times.union(dedup_times))),
         symbol_count=peak_symbols,
         text_count=peak_texts,
         box_count=peak_boxes,
