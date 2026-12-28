@@ -17,6 +17,8 @@ Build 3Blue1Brown style narrated explainer videos for any subject with ManimGX, 
 	nix develop
 	```
 
+	Nix builds ManimGX from source. The first build can take several minutes.
+
 2. Download and checksum verify the full precision `f16` Breeze-TTS-2 checkpoint:
 
 	```sh
@@ -79,21 +81,18 @@ Outputs land in `videos/<slug>/` as `<Scene>.mp4`, `<Scene>.srt`, `<Scene>.story
 
 ## Update Nix dependencies
 
-From the repository root, update `nixpkgs`, `flake-utils`, and Breeze-TTS in `flake.lock`. Then update the ManimGX wheels in `npins/sources.json`.
+The development shell includes `npins`. Run both commands from the repository root:
 
 ```sh
 nix flake update
-nix develop -c update-pins
+npins update
 ```
 
-`npins update` tracks PyPI source releases but cannot select wheels. `update-pins` runs it, then uses `npins` to pin both Linux wheels and the exact font versions that ManimGX requires.
+`nix flake update` updates `nixpkgs`, `flake-utils`, and Breeze-TTS in `flake.lock`.
 
-Review both lock files before you run the checks:
+`npins update` writes the URL, revision, and hash of the latest stable ManimGX release to `npins/sources.json`. Nix builds the engine and both font packages from that release.
 
-```sh
-git diff -- flake.lock npins/sources.json
-nix flake check
-```
+Review the changes with `git diff -- flake.lock npins/sources.json` and run the checks below.
 
 ## Verify the repository
 

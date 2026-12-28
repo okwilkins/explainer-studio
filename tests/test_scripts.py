@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import ast
 import hashlib
-import io
 import json
 import os
 import stat
@@ -15,8 +14,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
-
-import update_pins
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = REPO_ROOT / "scripts"
@@ -99,104 +96,6 @@ def test_scripts_only_import_stdlib() -> None:
                     violations.append(f"{path.name}: {name}")
 
     assert violations == []
-
-
-@pytest.mark.parametrize(
-    "failure", [None, "missing wheel", "duplicate wheel", "bad hash"]
-)
-def test_update_pins_replaces_all_wheels_together(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failure: str | None
-) -> None:
-    monkeypatch.chdir(tmp_path)
-    lock = tmp_path / "npins/sources.json"
-    lock.parent.mkdir()
-    original = b'{"pins": {"manimgx": {"version": "1.0"}}}'
-    lock.write_bytes(original)
-
-    tools = tmp_path / "bin"
-    tools.mkdir()
-    monkeypatch.setenv("PATH", str(tools))
-    _make_stub_exe(
-        tools / "npins",
-        """
-import base64, hashlib, json, sys
-from pathlib import Path
-
-_, _, path, command, *args = sys.argv
-lock = Path(path)
-data = json.loads(lock.read_bytes())
-if command == "update":
-    data["pins"]["manimgx"]["version"] = "2.0"
-else:
-    _, name, _, url = args
-    digest = hashlib.sha256(url.encode()).digest()
-    data["pins"][name] = {
-        "url": url, "hash": "sha256-" + base64.b64encode(digest).decode()
-    }
-lock.write_text(json.dumps(data))
-""",
-    )
-
-    engine = "manimgx-2.0-cp313-abi3-manylinux_2_28"
-    releases = {
-        "manimgx/2.0": [f"{engine}_x86_64.whl", f"{engine}_aarch64.whl"],
-        "manimgx-fonts/3.0": ["manimgx_fonts-3.0-py3-none-any.whl"],
-        "manimgx-fonts-cjk/4.0": ["manimgx_fonts_cjk-4.0-py3-none-any.whl"],
-    }
-    if failure == "missing wheel":
-        releases["manimgx/2.0"].pop()
-    elif failure == "duplicate wheel":
-        releases["manimgx/2.0"].append(f"{engine}_aarch64.whl")
-
-    def pypi(url: str, *, timeout: int) -> io.BytesIO:
-        key = url.removeprefix("https://pypi.org/pypi/").removesuffix("/json")
-
-        files = []
-        for filename in releases[key]:
-            link = f"https://files.pythonhosted.org/{filename}"
-            digest = _sha256(link.encode())
-            if failure == "bad hash" and "cjk" in filename:
-                digest = "00" * 32
-            files.append(
-                {
-                    "filename": filename,
-                    "url": link,
-                    "yanked": False,
-                    "digests": {"sha256": digest},
-                }
-            )
-
-        requires = [
-            "manimgx-fonts==3.0",
-            'manimgx-fonts-cjk==4.0; sys_platform != "emscripten"',
-        ]
-        payload = {"info": {"requires_dist": requires}, "urls": files}
-        return io.BytesIO(json.dumps(payload).encode())
-
-    monkeypatch.setattr("urllib.request.urlopen", pypi)
-
-    if failure:
-        error = "checksum mismatch" if failure == "bad hash" else "aarch64"
-        with pytest.raises(SystemExit, match=error):
-            update_pins.main()
-
-        assert lock.read_bytes() == original
-        return
-
-    update_pins.main()
-
-    pins = json.loads(lock.read_bytes())["pins"]
-    assert pins["manimgx"]["version"] == "2.0"
-    assert pins["manimgx-x86_64-linux"]["url"].endswith(f"{engine}_x86_64.whl")
-    assert pins["manimgx-aarch64-linux"]["url"].endswith(
-        f"{engine}_aarch64.whl"
-    )
-    assert pins["manimgx-fonts"]["url"].endswith(
-        "manimgx_fonts-3.0-py3-none-any.whl"
-    )
-    assert pins["manimgx-fonts-cjk"]["url"].endswith(
-        "manimgx_fonts_cjk-4.0-py3-none-any.whl"
-    )
 
 
 def test_download_skips_when_existing_model_matches_sha256(
