@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import shutil
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Annotated
 
 import httpx
@@ -108,6 +110,9 @@ def parse_timestamp(raw: str) -> float:
         raise ValueError("Empty timestamp.")
 
     parts = text.split(":")
+    if any(part.strip().startswith("-") for part in parts):
+        raise ValueError(f"Timestamp must be non-negative: {raw!r}")
+
     if len(parts) == 1:
         seconds = float(parts[0])
     elif len(parts) == 2:
@@ -117,17 +122,15 @@ def parse_timestamp(raw: str) -> float:
     else:
         raise ValueError(f"Unsupported timestamp format: {raw!r}")
 
-    if seconds < 0:
-        raise ValueError(f"Timestamp must be non-negative: {raw!r}")
+    if not math.isfinite(seconds):
+        raise ValueError(f"Timestamp must be finite: {raw!r}")
     return seconds
 
 
 def format_timestamp(seconds: float) -> str:
     """Formats seconds into a zero-padded MM:SS.s display string."""
-    whole = int(seconds)
-    mins, secs = divmod(whole, 60)
-    frac = seconds - whole
-    return f"{mins:02d}:{secs + frac:04.1f}"
+    mins, tenths = divmod(round(seconds * 10), 600)
+    return f"{mins:02d}:{tenths / 10:04.1f}"
 
 
 def collect_beats(
@@ -216,12 +219,18 @@ def doctor(
         found = shutil.which(binary)
         report(found is not None, binary, found or "not found on PATH")
 
-    icd = Path("/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json")
-    report(
-        icd.exists(),
-        "nvidia-vulkan-icd",
-        str(icd) if icd.exists() else "missing",
-    )
+    configured = os.environ.get("VK_ICD_FILENAMES", "")
+    if configured:
+        icds = configured.split(os.pathsep)
+    else:
+        fallback = os.environ.get("BREEZE_DEFAULT_VULKAN_ICD", "").strip()
+        icds = [
+            os.path.expanduser(fallback)
+            or "/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json"
+        ]
+
+    for icd in icds:
+        report(Path(icd).is_file(), "vulkan-icd", icd)
 
     model, voices_dir = _breeze_paths()
     report(
@@ -323,7 +332,7 @@ def new(
             "\n\n"
             "class Explainer(ExplainerScene):\n"
             "    def construct(self) -> None:\n"
-            f'        self.header = make_header("{title or clean_slug}")\n'
+            f"        self.header = make_header({title or clean_slug!r})\n"
             "        self.play(m.FadeIn(self.header), run_time=0.5)\n"
             "\n"
             "        self.beat_01_hook()\n"
@@ -596,26 +605,35 @@ def frames(
         if not raw.strip():
             continue
 
-        sec = parse_timestamp(raw)
+        try:
+            sec = parse_timestamp(raw)
+        except ValueError as exc:
+            raise typer.BadParameter(str(exc)) from exc
         label = f"{sec:07.2f}".replace(".", "_")
         out_png = target_dir / f"{resolved.stem}_{label}s.png"
 
-        subprocess.run(
-            [
-                "ffmpeg",
-                "-y",
-                "-v",
-                "error",
-                "-ss",
-                f"{sec:.3f}",
-                "-i",
-                str(resolved),
-                "-frames:v",
-                "1",
-                str(out_png),
-            ],
-            check=True,
-        )
+        with TemporaryDirectory(dir=target_dir) as temp:
+            frame = Path(temp) / "frame.png"
+            subprocess.run(
+                [
+                    "ffmpeg",
+                    "-y",
+                    "-v",
+                    "error",
+                    "-ss",
+                    f"{sec:.3f}",
+                    "-i",
+                    str(resolved),
+                    "-frames:v",
+                    "1",
+                    str(frame),
+                ],
+                check=True,
+            )
+            if not frame.is_file() or not frame.stat().st_size:
+                typer.echo(f"No frame at {raw} in {resolved}", err=True)
+                raise typer.Exit(code=1)
+            frame.replace(out_png)
 
         typer.echo(f"{format_timestamp(sec)} -> {out_png}")
 
@@ -779,23 +797,28 @@ def render(
     if draft:
         cmd.extend(["-r", "1280x720", "--fps", "30"])
 
-    subprocess.run(cmd, check=True)
+    result = subprocess.run(cmd, stdout=subprocess.PIPE, text=True)
+    typer.echo(result.stdout, nl=False)
+    if result.returncode:
+        raise typer.Exit(code=result.returncode)
 
-    search_dir = scene_file.resolve().parent
-    candidates = (
-        [search_dir / f"{scene_name}.mp4"]
-        if scene_name
-        else sorted(
-            search_dir.glob("*.mp4"),
-            key=lambda p: p.stat().st_mtime,
-            reverse=True,
-        )
+    # ManimGX reports <class>.mp4 beside the supplied path, even for links.
+    reported = re.findall(
+        r"^(.+\.mp4)  \d+\.\d+ s, .* \(rendered in .* s\)$",
+        result.stdout,
+        re.MULTILINE,
     )
+    outputs = [
+        path
+        for path in map(Path, reported)
+        if path.parent == scene_file.parent
+        and (not scene_name or path.stem == scene_name)
+    ]
+    if len(outputs) != 1 or not outputs[0].is_file():
+        typer.echo("Cannot identify the rendered MP4.", err=True)
+        raise typer.Exit(code=1)
 
-    if candidates and candidates[0].exists():
-        probe = _probe_media(candidates[0])
-        codecs = ", ".join(probe.stream_codecs)
-        typer.echo(
-            f"Verified {candidates[0]} "
-            f"({probe.duration_s:.2f}s, streams: {codecs})"
-        )
+    video = outputs[0]
+    probe = _probe_media(video)
+    codecs = ", ".join(probe.stream_codecs)
+    typer.echo(f"Verified {video} ({probe.duration_s:.2f}s, streams: {codecs})")
