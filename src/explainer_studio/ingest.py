@@ -9,8 +9,9 @@ import re
 import subprocess
 import tarfile
 import tempfile
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import asdict, dataclass
+from itertools import islice
 from pathlib import Path
 from typing import Literal
 
@@ -18,11 +19,16 @@ import httpx
 
 SourceKind = Literal["topic", "arxiv", "pdf", "code"]
 
+_ARXIV_ID = (
+    r"((?:[0-9]{4}\.[0-9]{4,5}|[a-z]+(?:-[a-z]+)*(?:\.[A-Z]{2})?/"
+    r"[0-9]{7})(?:v\d+)?)"
+)
 _ARXIV_PATTERNS = (
     re.compile(
-        r"^(?:https?://)?(?:www\.)?(?:arxiv|alphaxiv)\.org/(?:abs|pdf|e-print)/([0-9]{4}\.[0-9]{4,5}(?:v\d+)?)(?:\.pdf)?(?:[?#].*)?$"
+        r"^(?:https?://)?(?:www\.)?(?:arxiv|alphaxiv)\.org/"
+        rf"(?:abs|pdf|e-print)/{_ARXIV_ID}(?:\.pdf)?(?:[?#].*)?$"
     ),
-    re.compile(r"^([0-9]{4}\.[0-9]{4,5}(?:v\d+)?)$"),
+    re.compile(rf"^{_ARXIV_ID}$"),
 )
 
 _IGNORED_DIRS = {
@@ -258,23 +264,25 @@ def extract_latex_archive(
                 if not member.isfile() or not member.name.endswith(".tex"):
                     continue
 
+                path = Path(member.name)
+                if path.is_absolute() or ".." in path.parts:
+                    continue
+
                 extracted = archive.extractfile(member)
                 if extracted is None:
                     continue
 
-                norm_name = str(Path(member.name.lstrip("./")))
-                if norm_name.startswith(".."):
-                    continue
-
-                tex_files[norm_name] = extracted.read().decode(
+                tex_files[str(path)] = extracted.read().decode(
                     "utf-8", errors="replace"
                 )
+    except EOFError:
+        return None
     except tarfile.TarError:
         raw = payload
         if payload[:2] == b"\x1f\x8b":
             try:
                 raw = gzip.decompress(payload)
-            except OSError:
+            except (OSError, EOFError):
                 return None
 
         decoded = raw.decode("utf-8", errors="replace")
@@ -379,26 +387,34 @@ def ingest_pdf(path: Path) -> SourcePacket:
     )
 
 
+def _code_files(directory: Path) -> Iterator[Path]:
+    try:
+        children = sorted(directory.iterdir())
+    except OSError:
+        return
+
+    for child in children:
+        if child.name in _IGNORED_DIRS:
+            continue
+        if child.is_dir(follow_symlinks=False):
+            yield from _code_files(child)
+        elif child.suffix.lower() in _TEXT_EXTS and child.is_file():
+            yield child
+
+
 def ingest_code(paths: Sequence[Path], max_files: int = 40) -> SourcePacket:
     """Collects text and code files from local paths into a ``SourcePacket``."""
     collected: list[Path] = []
     for raw_path in paths:
+        if len(collected) >= max_files:
+            break
+
         resolved = raw_path.expanduser().resolve()
         if resolved.is_file():
             collected.append(resolved)
         elif resolved.is_dir():
-            for child in sorted(resolved.rglob("*")):
-                if len(collected) >= max_files:
-                    break
-
-                if any(
-                    part in _IGNORED_DIRS
-                    for part in child.relative_to(resolved).parts
-                ):
-                    continue
-
-                if child.is_file() and child.suffix.lower() in _TEXT_EXTS:
-                    collected.append(child)
+            remaining = max_files - len(collected)
+            collected.extend(islice(_code_files(resolved), remaining))
 
     if not collected:
         raise ValueError(
@@ -406,7 +422,7 @@ def ingest_code(paths: Sequence[Path], max_files: int = 40) -> SourcePacket:
         )
 
     chunks: list[str] = []
-    for file_path in collected[:max_files]:
+    for file_path in collected:
         content = file_path.read_text(encoding="utf-8", errors="replace")
         lang = file_path.suffix.lstrip(".")
         chunks.append(f"### {file_path}\n\n```{lang}\n{content}\n```")
