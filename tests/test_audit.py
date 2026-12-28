@@ -3,8 +3,78 @@
 from __future__ import annotations
 
 from pathlib import Path
+from textwrap import indent
 
-from explainer_studio.audit import audit_scene
+import pytest
+
+from explainer_studio.audit import VisualAuditReport, audit_scene
+
+
+def _audit_steps(tmp_path: Path, steps: str) -> VisualAuditReport:
+    scene_py = tmp_path / "steps.py"
+    scene_py.write_text(
+        "import manimgx as m\n"
+        "import numpy as np\n"
+        "from manimgx.audio import Speech\n"
+        "\n"
+        "class Steps(m.Scene):\n"
+        "    def speech(self, text, voice=None):\n"
+        "        pcm = np.zeros(int(float(text) * 8000))\n"
+        "        return Speech(pcm, text=text, rate=8000)\n"
+        "\n"
+        "    def construct(self):\n" + indent(steps, "        "),
+        encoding="utf-8",
+    )
+
+    return audit_scene(scene_py)
+
+
+def test_audit_counts_stage_at_speech_start(tmp_path: Path) -> None:
+    report = _audit_steps(
+        tmp_path,
+        "self.add(m.Dot(), m.Circle())\n"
+        "self.say('2')\n"
+        "self.clear()\n"
+        "self.say('2.1')\n",
+    )
+
+    assert [(i.kind, i.time_s) for i in report.issues] == [
+        ("EMPTY_STAGE_SPEAKING", 2.0)
+    ]
+
+
+@pytest.mark.parametrize("duration", [0.8, 1.0])
+def test_audit_allows_brief_empty_speech(
+    tmp_path: Path, duration: float
+) -> None:
+    report = _audit_steps(tmp_path, f"self.say('{duration}')")
+
+    assert report.issues == ()
+
+
+@pytest.mark.parametrize("duration", [8, 16])
+def test_audit_times_nested_static_gap(tmp_path: Path, duration: int) -> None:
+    report = _audit_steps(
+        tmp_path,
+        f"self.say('{duration}', m.AnimationGroup(m.Succession(\n"
+        "    m.FadeIn(m.Dot(), run_time=1), m.Wait(6),\n"
+        "    m.FadeIn(m.Circle(), run_time=1))))\n",
+    )
+
+    assert [(i.kind, i.time_s) for i in report.issues] == [
+        ("STATIC_SPEECH_GAP", duration / 8)
+    ]
+
+
+def test_audit_samples_each_still_before_stage_changes(tmp_path: Path) -> None:
+    report = _audit_steps(
+        tmp_path,
+        "self.add(m.Dot())\nself.wait(2)\nself.clear()\n"
+        "self.add(m.Circle())\nself.wait(2)\n",
+    )
+
+    assert any(0 < t < 2 for t in report.sample_times)
+    assert any(2 < t < 4 for t in report.sample_times)
 
 
 def test_audit_flags_empty_stage_narration_and_box_slides(
