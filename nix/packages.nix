@@ -68,7 +68,6 @@ let
   };
 
   download-breeze-model = pkgs.writers.writePython3Bin "download-breeze-model" {
-    libraries = [ pkgs.python3Packages.httpx ];
     doCheck = false;
   } ../scripts/download_breeze_model.py;
 

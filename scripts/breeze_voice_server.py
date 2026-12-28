@@ -6,7 +6,7 @@ import os
 import shutil
 import subprocess
 import sys
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -17,33 +17,11 @@ DEFAULT_IDLE_UNLOAD_S = "300"
 DEFAULT_VULKAN_ICD = "/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json"
 
 
-def _env_str(env: Mapping[str, str], name: str, default: str) -> str:
-    value = env.get(name, "").strip()
-    return value or default
-
-
-def resolve_project_root(environ: Mapping[str, str] | None = None) -> Path:
-    """Returns ``EXPLAINER_ROOT`` when set, otherwise the working directory.
-
-    Args:
-        environ: Environment mapping to inspect; defaults to ``os.environ``.
-
-    Returns:
-        Resolved root directory path.
-    """
-    env = os.environ if environ is None else environ
-    env_root = env.get("EXPLAINER_ROOT", "").strip()
-    if env_root:
-        return Path(env_root).expanduser().resolve()
-    return Path.cwd()
-
-
 @dataclass(frozen=True)
 class ServerConfig:
     """Resolved settings for launching ``breeze-server``."""
 
     model_dir: Path
-    model_file: str
     model_path: Path
     voices_dir: Path
     host: str
@@ -65,7 +43,8 @@ class ServerConfig:
             Populated ``ServerConfig``.
         """
         env = os.environ if environ is None else environ
-        root = resolve_project_root(env)
+        raw_root = env.get("EXPLAINER_ROOT", "").strip()
+        root = Path(raw_root).expanduser().resolve() if raw_root else Path.cwd()
 
         raw_model_dir = env.get("BREEZE_MODEL_DIR", "").strip()
         model_dir = (
@@ -74,7 +53,9 @@ class ServerConfig:
             else root / "models"
         )
 
-        model_file = _env_str(env, "BREEZE_MODEL_FILE", DEFAULT_MODEL_FILE)
+        model_file = (
+            env.get("BREEZE_MODEL_FILE", "").strip() or DEFAULT_MODEL_FILE
+        )
         raw_voices_dir = env.get("BREEZE_VOICES_DIR", "").strip()
         voices_dir = (
             Path(raw_voices_dir).expanduser()
@@ -83,88 +64,50 @@ class ServerConfig:
         )
 
         vulkan_icd = Path(
-            _env_str(env, "BREEZE_DEFAULT_VULKAN_ICD", DEFAULT_VULKAN_ICD)
+            env.get("BREEZE_DEFAULT_VULKAN_ICD", "").strip()
+            or DEFAULT_VULKAN_ICD
         ).expanduser()
-
-        raw_server_bin = env.get("BREEZE_SERVER_BIN", "").strip()
-        raw_download_bin = env.get("BREEZE_DOWNLOAD_BIN", "").strip()
-        allow_download = model_file == DEFAULT_MODEL_FILE or bool(
-            env.get("BREEZE_MODEL_URL", "").strip()
+        path_env = env.get("PATH")
+        server_bin = shutil.which(
+            env.get("BREEZE_SERVER_BIN", "").strip() or "breeze-server",
+            path=path_env,
+        )
+        download_bin = shutil.which(
+            env.get("BREEZE_DOWNLOAD_BIN", "").strip()
+            or "download-breeze-model",
+            path=path_env,
         )
 
         return cls(
             model_dir=model_dir,
-            model_file=model_file,
             model_path=model_dir / model_file,
             voices_dir=voices_dir,
-            host=_env_str(env, "BREEZE_HOST", DEFAULT_SERVER_HOST),
-            port=_env_str(env, "BREEZE_PORT", DEFAULT_SERVER_PORT),
-            idle_unload_s=_env_str(
-                env, "BREEZE_IDLE_UNLOAD", DEFAULT_IDLE_UNLOAD_S
+            host=env.get("BREEZE_HOST", "").strip() or DEFAULT_SERVER_HOST,
+            port=env.get("BREEZE_PORT", "").strip() or DEFAULT_SERVER_PORT,
+            idle_unload_s=(
+                env.get("BREEZE_IDLE_UNLOAD", "").strip()
+                or DEFAULT_IDLE_UNLOAD_S
             ),
             vulkan_icd=vulkan_icd,
-            server_bin=raw_server_bin or shutil.which("breeze-server"),
-            download_bin=(
-                raw_download_bin or shutil.which("download-breeze-model")
+            server_bin=server_bin,
+            download_bin=download_bin,
+            allow_download=(
+                model_file == DEFAULT_MODEL_FILE
+                or bool(env.get("BREEZE_MODEL_URL", "").strip())
             ),
-            allow_download=allow_download,
         )
 
 
-def build_voice_server_env(
-    environ: Mapping[str, str] | None = None,
-    *,
-    vulkan_icd: Path | None = None,
-) -> dict[str, str]:
-    """Builds the process environment for ``breeze-server``.
-
-    Args:
-        environ: Base environment mapping; defaults to ``os.environ``.
-        vulkan_icd: Default Vulkan ICD JSON path used when ``VK_ICD_FILENAMES``
-            is unset; defaults to ``BREEZE_DEFAULT_VULKAN_ICD`` or the NixOS
-            NVIDIA ICD path.
-
-    Returns:
-        Mutable environment dictionary with ``VK_ICD_FILENAMES`` populated when
-        unset and ``vulkan_icd`` exists on disk.
-    """
-    env = dict(os.environ if environ is None else environ)
-    resolved_icd = (
-        vulkan_icd
-        if vulkan_icd is not None
-        else Path(
-            _env_str(env, "BREEZE_DEFAULT_VULKAN_ICD", DEFAULT_VULKAN_ICD)
-        ).expanduser()
-    )
-    if not env.get("VK_ICD_FILENAMES") and resolved_icd.is_file():
-        env["VK_ICD_FILENAMES"] = str(resolved_icd)
-    return env
-
-
-def _run_download(
-    download_bin: str, model_dir: Path, env: Mapping[str, str]
-) -> None:
-    subprocess.run(
-        [download_bin, str(model_dir)],
-        env=dict(env),
-        check=True,
-    )
-
-
-def prepare_voice_server_launch(
+def prepare_launch(
     extra_args: Sequence[str] = (),
     *,
     environ: Mapping[str, str] | None = None,
-    run_download: Callable[[str, Path, Mapping[str, str]], None] = (
-        _run_download
-    ),
 ) -> tuple[str, list[str], dict[str, str]]:
     """Ensures model assets exist and builds ``os.execvpe`` arguments.
 
     Args:
         extra_args: Extra CLI arguments forwarded verbatim to ``breeze-server``.
         environ: Environment mapping; defaults to ``os.environ``.
-        run_download: Callable invoked when the model must be downloaded first.
 
     Returns:
         Tuple of ``(executable, argv, env)`` ready for ``os.execvpe``.
@@ -177,11 +120,14 @@ def prepare_voice_server_launch(
     config = ServerConfig.from_env(env_in)
     if not config.server_bin:
         raise FileNotFoundError(
-            "breeze-server not found on PATH. Run inside `nix develop` or set "
+            "breeze-server not found. Run inside `nix develop` or set "
             "BREEZE_SERVER_BIN."
         )
 
-    env_out = build_voice_server_env(env_in, vulkan_icd=config.vulkan_icd)
+    env_out = dict(env_in)
+    if not env_out.get("VK_ICD_FILENAMES") and config.vulkan_icd.is_file():
+        env_out["VK_ICD_FILENAMES"] = str(config.vulkan_icd)
+
     if any(arg in ("-h", "--help") for arg in extra_args):
         return config.server_bin, [config.server_bin, *extra_args], env_out
 
@@ -196,7 +142,11 @@ def prepare_voice_server_launch(
                 "download-breeze-model not found on PATH. Run inside "
                 "`nix develop` or set BREEZE_DOWNLOAD_BIN."
             )
-        run_download(config.download_bin, config.model_dir, env_out)
+        subprocess.run(
+            [config.download_bin, str(config.model_dir)],
+            env=env_out,
+            check=True,
+        )
 
     config.voices_dir.mkdir(parents=True, exist_ok=True)
     argv = [
@@ -225,7 +175,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     """
     extra_args = list(sys.argv[1:] if argv is None else argv)
     try:
-        executable, cmd, env = prepare_voice_server_launch(extra_args)
+        executable, cmd, env = prepare_launch(extra_args)
     except (
         FileNotFoundError,
         OSError,

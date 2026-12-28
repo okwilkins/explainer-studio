@@ -1,92 +1,99 @@
-"""Unit tests for Breeze download and voice server scripts."""
-
 from __future__ import annotations
 
+import ast
 import hashlib
-from collections.abc import Mapping
+import json
+import os
+import stat
+import subprocess
+import sys
+import threading
+from collections.abc import Callable, Generator
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import httpx
 import pytest
 
-import breeze_voice_server as server_script
-import download_breeze_model as download_script
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SCRIPTS_DIR = REPO_ROOT / "scripts"
+DOWNLOAD_SCRIPT = SCRIPTS_DIR / "download_breeze_model.py"
+SERVER_SCRIPT = SCRIPTS_DIR / "breeze_voice_server.py"
 
 
-def _sha256_bytes(data: bytes) -> str:
+def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def _test_download_config(
-    model_dir: Path,
-    *,
-    payload: bytes,
-    model_file: str = "test.gguf",
-    max_retries: int = 3,
-    extra_env: Mapping[str, str] | None = None,
-) -> download_script.DownloadConfig:
-    env = {
-        "BREEZE_MODEL_DIR": str(model_dir),
-        "BREEZE_MODEL_FILE": model_file,
-        "BREEZE_MODEL_SHA256": _sha256_bytes(payload),
-        "BREEZE_MODEL_URL": f"https://example.test/{model_file}",
-        "BREEZE_DOWNLOAD_RETRIES": str(max_retries),
-        "BREEZE_DOWNLOAD_RETRY_DELAY": "0",
-        **(dict(extra_env) if extra_env else {}),
-    }
-    return download_script.DownloadConfig.from_env(env)
+@contextmanager
+def _local_http_server(
+    responder: Callable[[BaseHTTPRequestHandler], None],
+) -> Generator[str]:
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:  # noqa: N802
+            responder(self)
+
+        def log_message(self, format: str, *args: object) -> None:
+            del format, args
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(
+        target=server.serve_forever,
+        kwargs={"poll_interval": 0.02},
+        daemon=True,
+    )
+    thread.start()
+    try:
+        host, port = server.server_address[:2]
+        yield f"http://{host}:{port}"
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2.0)
 
 
-def test_download_config_reads_all_env_overrides(tmp_path: Path) -> None:
-    env = {
-        "BREEZE_MODEL_DIR": str(tmp_path / "env_models"),
-        "BREEZE_VOICES_DIR": str(tmp_path / "custom_voices"),
-        "BREEZE_MODEL_FILE": "custom.gguf",
-        "BREEZE_MODEL_SHA256": "a" * 64,
-        "BREEZE_MODEL_URL": "https://mirror.test/custom.gguf",
-        "BREEZE_USER_AGENT": "custom-agent/2.0",
-        "BREEZE_DOWNLOAD_CHUNK_BYTES": "4096",
-        "BREEZE_DOWNLOAD_RETRIES": "7",
-        "BREEZE_DOWNLOAD_RETRY_DELAY": "1.5",
-        "BREEZE_DOWNLOAD_CONNECT_TIMEOUT": "5.0",
-        "BREEZE_DOWNLOAD_READ_TIMEOUT": "12.5",
-    }
-    cfg = download_script.DownloadConfig.from_env(env)
-    assert cfg.model_dir == tmp_path / "env_models"
-    assert cfg.voices_dir == tmp_path / "custom_voices"
-    assert cfg.model_file == "custom.gguf"
-    assert cfg.expected_sha256 == "a" * 64
-    assert cfg.url == "https://mirror.test/custom.gguf"
-    assert cfg.user_agent == "custom-agent/2.0"
-    assert cfg.chunk_bytes == 4096
-    assert cfg.max_retries == 7
-    assert cfg.retry_delay_s == 1.5
-    assert cfg.connect_timeout_s == 5.0
-    assert cfg.read_timeout_s == 12.5
-
-    cli_dir = tmp_path / "cli_models"
-    cfg_cli = download_script.DownloadConfig.from_env(env, model_dir=cli_dir)
-    assert cfg_cli.model_dir == cli_dir
+def _run_script(
+    script: Path,
+    args: list[str] | None = None,
+    env: dict[str, str] | None = None,
+) -> subprocess.CompletedProcess[str]:
+    base_env = {"PATH": os.environ.get("PATH", "")}
+    if env:
+        base_env.update(env)
+    return subprocess.run(
+        [sys.executable, str(script), *(args or [])],
+        capture_output=True,
+        text=True,
+        env=base_env,
+    )
 
 
-def test_download_config_validates_non_default_model_and_numbers() -> None:
-    with pytest.raises(ValueError, match="BREEZE_MODEL_SHA256"):
-        download_script.DownloadConfig.from_env(
-            {"BREEZE_MODEL_FILE": "other.gguf"}
-        )
-
-    with pytest.raises(ValueError, match="BREEZE_DOWNLOAD_RETRIES"):
-        download_script.DownloadConfig.from_env(
-            {"BREEZE_DOWNLOAD_RETRIES": "zero"}
-        )
-
-    with pytest.raises(ValueError, match="BREEZE_DOWNLOAD_CONNECT_TIMEOUT"):
-        download_script.DownloadConfig.from_env(
-            {"BREEZE_DOWNLOAD_CONNECT_TIMEOUT": "0"}
-        )
+def _make_stub_exe(path: Path, body: str) -> Path:
+    path.write_text(f"#!{sys.executable}\n{body}\n", encoding="utf-8")
+    path.chmod(path.stat().st_mode | stat.S_IXUSR)
+    return path
 
 
-def test_download_breeze_model_skips_when_already_verified(
+def test_scripts_only_import_stdlib() -> None:
+    script_files = sorted(SCRIPTS_DIR.rglob("*.py"))
+    assert script_files, "expected Python scripts under scripts/"
+    violations: list[str] = []
+    for path in script_files:
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                names = [alias.name.split(".")[0] for alias in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                names = [node.module.split(".")[0]]
+            else:
+                continue
+            for name in names:
+                if name not in sys.stdlib_module_names:
+                    violations.append(f"{path.name}: {name}")
+    assert violations == []
+
+
+def test_download_skips_when_existing_model_matches_sha256(
     tmp_path: Path,
 ) -> None:
     payload = b"verified-gguf-bytes"
@@ -94,46 +101,76 @@ def test_download_breeze_model_skips_when_already_verified(
     model_dir.mkdir()
     target = model_dir / "test.gguf"
     target.write_bytes(payload)
-    cfg = _test_download_config(model_dir, payload=payload)
 
-    called = False
+    hits = 0
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        nonlocal called
-        called = True
-        return httpx.Response(200, content=payload)
+    def respond(req: BaseHTTPRequestHandler) -> None:
+        nonlocal hits
+        hits += 1
+        req.send_response(200)
+        req.end_headers()
+        req.wfile.write(payload)
 
-    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
-        result = download_script.download_breeze_model(cfg, client=client)
+    with _local_http_server(respond) as base_url:
+        proc = _run_script(
+            DOWNLOAD_SCRIPT,
+            [str(model_dir)],
+            env={
+                "BREEZE_MODEL_FILE": "test.gguf",
+                "BREEZE_MODEL_SHA256": _sha256(payload),
+                "BREEZE_MODEL_URL": f"{base_url}/test.gguf",
+            },
+        )
 
-    assert result == target
-    assert not called
+    assert proc.returncode == 0, proc.stderr
+    assert hits == 0
     assert (model_dir / "voices").is_dir()
-    assert download_script.verify_sha256(target, cfg.expected_sha256)
+    assert target.read_bytes() == payload
 
 
-def test_download_breeze_model_redownloads_corrupt_target(
+def test_download_replaces_corrupt_target_and_respects_env_overrides(
     tmp_path: Path,
 ) -> None:
     payload = b"clean-gguf-payload"
-    model_dir = tmp_path / "models"
+    model_dir = tmp_path / "env_models"
+    voices_dir = tmp_path / "custom_voices"
     model_dir.mkdir()
-    target = model_dir / "test.gguf"
+    target = model_dir / "custom.gguf"
     target.write_bytes(b"corrupt")
-    cfg = _test_download_config(model_dir, payload=payload)
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, content=payload)
+    seen_ua: list[str | None] = []
 
-    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
-        result = download_script.download_breeze_model(cfg, client=client)
+    def respond(req: BaseHTTPRequestHandler) -> None:
+        seen_ua.append(req.headers.get("User-Agent"))
+        req.send_response(200)
+        req.send_header("Content-Length", str(len(payload)))
+        req.end_headers()
+        req.wfile.write(payload)
 
-    assert result == target
+    with _local_http_server(respond) as base_url:
+        proc = _run_script(
+            DOWNLOAD_SCRIPT,
+            env={
+                "BREEZE_MODEL_DIR": str(model_dir),
+                "BREEZE_VOICES_DIR": str(voices_dir),
+                "BREEZE_MODEL_FILE": "custom.gguf",
+                "BREEZE_MODEL_SHA256": _sha256(payload),
+                "BREEZE_MODEL_URL": f"{base_url}/custom.gguf",
+                "BREEZE_USER_AGENT": "custom-agent/2.0",
+                "BREEZE_DOWNLOAD_CHUNK_BYTES": "4",
+                "BREEZE_DOWNLOAD_RETRIES": "3",
+                "BREEZE_DOWNLOAD_RETRY_DELAY": "0",
+            },
+        )
+
+    assert proc.returncode == 0, proc.stderr
+    assert seen_ua == ["custom-agent/2.0"]
+    assert voices_dir.is_dir()
     assert target.read_bytes() == payload
-    assert not target.with_name("test.gguf.part").exists()
+    assert not (model_dir / "custom.gguf.part").exists()
 
 
-def test_download_breeze_model_resumes_partial_file_with_range(
+def test_download_resumes_partial_file_across_redirect(
     tmp_path: Path,
 ) -> None:
     payload = b"0123456789abcdef"
@@ -141,177 +178,290 @@ def test_download_breeze_model_resumes_partial_file_with_range(
     model_dir.mkdir()
     part = model_dir / "test.gguf.part"
     part.write_bytes(payload[:6])
-    cfg = _test_download_config(model_dir, payload=payload)
 
     seen_ranges: list[str | None] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        seen_ranges.append(request.headers.get("Range"))
-        assert request.headers.get("Range") == "bytes=6-"
-        return httpx.Response(206, content=payload[6:])
+    def respond(req: BaseHTTPRequestHandler) -> None:
+        if req.path == "/start":
+            req.send_response(302)
+            req.send_header("Location", "/cdn")
+            req.end_headers()
+            return
+        seen_ranges.append(req.headers.get("Range"))
+        rest = payload[6:]
+        req.send_response(206)
+        req.send_header("Content-Length", str(len(rest)))
+        req.end_headers()
+        req.wfile.write(rest)
 
-    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
-        result = download_script.download_breeze_model(cfg, client=client)
+    with _local_http_server(respond) as base_url:
+        proc = _run_script(
+            DOWNLOAD_SCRIPT,
+            [str(model_dir)],
+            env={
+                "BREEZE_MODEL_FILE": "test.gguf",
+                "BREEZE_MODEL_SHA256": _sha256(payload),
+                "BREEZE_MODEL_URL": f"{base_url}/start",
+                "BREEZE_DOWNLOAD_RETRY_DELAY": "0",
+            },
+        )
 
+    assert proc.returncode == 0, proc.stderr
     assert seen_ranges == ["bytes=6-"]
-    assert result.read_bytes() == payload
+    assert (model_dir / "test.gguf").read_bytes() == payload
     assert not part.exists()
 
 
-def test_download_breeze_model_overwrites_part_when_server_ignores_range(
+def test_download_overwrites_part_when_server_ignores_range(
     tmp_path: Path,
 ) -> None:
     payload = b"full-replacement-payload"
     model_dir = tmp_path / "models"
     model_dir.mkdir()
-    part = model_dir / "test.gguf.part"
-    part.write_bytes(b"stale-prefix")
-    cfg = _test_download_config(model_dir, payload=payload)
+    (model_dir / "test.gguf.part").write_bytes(b"stale-prefix")
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, content=payload)
+    def respond(req: BaseHTTPRequestHandler) -> None:
+        req.send_response(200)
+        req.send_header("Content-Length", str(len(payload)))
+        req.end_headers()
+        req.wfile.write(payload)
 
-    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
-        result = download_script.download_breeze_model(cfg, client=client)
+    with _local_http_server(respond) as base_url:
+        proc = _run_script(
+            DOWNLOAD_SCRIPT,
+            [str(model_dir)],
+            env={
+                "BREEZE_MODEL_FILE": "test.gguf",
+                "BREEZE_MODEL_SHA256": _sha256(payload),
+                "BREEZE_MODEL_URL": f"{base_url}/test.gguf",
+                "BREEZE_DOWNLOAD_RETRY_DELAY": "0",
+            },
+        )
 
-    assert result.read_bytes() == payload
+    assert proc.returncode == 0, proc.stderr
+    assert (model_dir / "test.gguf").read_bytes() == payload
 
 
-def test_download_breeze_model_retries_transient_errors(
-    tmp_path: Path,
-) -> None:
-    payload = b"eventual-success"
-    cfg = _test_download_config(
-        tmp_path / "models", payload=payload, max_retries=4
-    )
+def test_download_retries_503_and_truncated_stream(tmp_path: Path) -> None:
+    payload = b"eventual-success-payload"
     calls = 0
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def respond(req: BaseHTTPRequestHandler) -> None:
         nonlocal calls
         calls += 1
         if calls == 1:
-            raise httpx.ReadError("connection reset", request=request)
+            req.send_response(503)
+            req.end_headers()
+            return
         if calls == 2:
-            return httpx.Response(503)
-        return httpx.Response(200, content=payload)
+            req.send_response(200)
+            req.send_header("Content-Length", str(len(payload)))
+            req.end_headers()
+            req.wfile.write(payload[:8])
+            req.wfile.flush()
+            return
+        assert req.headers.get("Range") == "bytes=8-"
+        rest = payload[8:]
+        req.send_response(206)
+        req.send_header("Content-Length", str(len(rest)))
+        req.end_headers()
+        req.wfile.write(rest)
 
-    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
-        result = download_script.download_breeze_model(cfg, client=client)
+    with _local_http_server(respond) as base_url:
+        proc = _run_script(
+            DOWNLOAD_SCRIPT,
+            [str(tmp_path / "models")],
+            env={
+                "BREEZE_MODEL_FILE": "test.gguf",
+                "BREEZE_MODEL_SHA256": _sha256(payload),
+                "BREEZE_MODEL_URL": f"{base_url}/test.gguf",
+                "BREEZE_DOWNLOAD_RETRIES": "4",
+                "BREEZE_DOWNLOAD_RETRY_DELAY": "0",
+            },
+        )
 
+    assert proc.returncode == 0, proc.stderr
     assert calls == 3
-    assert result.read_bytes() == payload
+    assert (tmp_path / "models" / "test.gguf").read_bytes() == payload
 
 
-def test_download_breeze_model_handles_416_complete_and_stale_part(
-    tmp_path: Path,
-) -> None:
+def test_download_handles_416_complete_and_stale_part(tmp_path: Path) -> None:
     payload = b"complete-partial-payload"
 
     ok_dir = tmp_path / "complete"
     ok_dir.mkdir()
     (ok_dir / "test.gguf.part").write_bytes(payload)
-    cfg_ok = _test_download_config(ok_dir, payload=payload)
 
-    def complete_handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(416)
+    def complete_respond(req: BaseHTTPRequestHandler) -> None:
+        req.send_response(416)
+        req.end_headers()
 
-    with httpx.Client(
-        transport=httpx.MockTransport(complete_handler)
-    ) as client:
-        res_ok = download_script.download_breeze_model(cfg_ok, client=client)
-    assert res_ok.read_bytes() == payload
+    with _local_http_server(complete_respond) as base_url:
+        ok_proc = _run_script(
+            DOWNLOAD_SCRIPT,
+            [str(ok_dir)],
+            env={
+                "BREEZE_MODEL_FILE": "test.gguf",
+                "BREEZE_MODEL_SHA256": _sha256(payload),
+                "BREEZE_MODEL_URL": f"{base_url}/test.gguf",
+                "BREEZE_DOWNLOAD_RETRY_DELAY": "0",
+            },
+        )
+    assert ok_proc.returncode == 0, ok_proc.stderr
+    assert (ok_dir / "test.gguf").read_bytes() == payload
 
     stale_dir = tmp_path / "stale"
     stale_dir.mkdir()
     (stale_dir / "test.gguf.part").write_bytes(b"x" * 100)
-    cfg_stale = _test_download_config(stale_dir, payload=payload)
     ranges: list[str | None] = []
 
-    def stale_handler(request: httpx.Request) -> httpx.Response:
-        ranges.append(request.headers.get("Range"))
-        if request.headers.get("Range"):
-            return httpx.Response(416)
-        return httpx.Response(200, content=payload)
+    def stale_respond(req: BaseHTTPRequestHandler) -> None:
+        ranges.append(req.headers.get("Range"))
+        if req.headers.get("Range"):
+            req.send_response(416)
+            req.end_headers()
+            return
+        req.send_response(200)
+        req.send_header("Content-Length", str(len(payload)))
+        req.end_headers()
+        req.wfile.write(payload)
 
-    with httpx.Client(transport=httpx.MockTransport(stale_handler)) as client:
-        res_stale = download_script.download_breeze_model(
-            cfg_stale, client=client
+    with _local_http_server(stale_respond) as base_url:
+        stale_proc = _run_script(
+            DOWNLOAD_SCRIPT,
+            [str(stale_dir)],
+            env={
+                "BREEZE_MODEL_FILE": "test.gguf",
+                "BREEZE_MODEL_SHA256": _sha256(payload),
+                "BREEZE_MODEL_URL": f"{base_url}/test.gguf",
+                "BREEZE_DOWNLOAD_RETRY_DELAY": "0",
+            },
         )
+    assert stale_proc.returncode == 0, stale_proc.stderr
     assert ranges == ["bytes=100-", None]
-    assert res_stale.read_bytes() == payload
+    assert (stale_dir / "test.gguf").read_bytes() == payload
 
 
-def test_download_breeze_model_cleans_up_on_checksum_mismatch(
+def test_download_rejects_corrupt_payload_404_and_bad_config(
     tmp_path: Path,
 ) -> None:
     model_dir = tmp_path / "models"
-    cfg = _test_download_config(model_dir, payload=b"expected-bytes")
+    hits = 0
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, content=b"wrong-bytes")
+    def respond(req: BaseHTTPRequestHandler) -> None:
+        nonlocal hits
+        hits += 1
+        if req.path == "/missing":
+            req.send_response(404)
+            req.end_headers()
+            return
+        req.send_response(200)
+        req.send_header("Content-Length", "11")
+        req.end_headers()
+        req.wfile.write(b"wrong-bytes")
 
-    with (
-        httpx.Client(transport=httpx.MockTransport(handler)) as client,
-        pytest.raises(RuntimeError, match="Checksum mismatch"),
-    ):
-        download_script.download_breeze_model(cfg, client=client)
+    with _local_http_server(respond) as base_url:
+        bad_hash = _run_script(
+            DOWNLOAD_SCRIPT,
+            [str(model_dir)],
+            env={
+                "BREEZE_MODEL_FILE": "test.gguf",
+                "BREEZE_MODEL_SHA256": _sha256(b"expected"),
+                "BREEZE_MODEL_URL": f"{base_url}/bad",
+                "BREEZE_DOWNLOAD_RETRY_DELAY": "0",
+            },
+        )
+        assert bad_hash.returncode != 0
+        assert not (model_dir / "test.gguf").exists()
+        assert not (model_dir / "test.gguf.part").exists()
 
-    assert not (model_dir / "test.gguf").exists()
-    assert not (model_dir / "test.gguf.part").exists()
+        hits = 0
+        not_found = _run_script(
+            DOWNLOAD_SCRIPT,
+            [str(model_dir)],
+            env={
+                "BREEZE_MODEL_FILE": "test.gguf",
+                "BREEZE_MODEL_SHA256": _sha256(b"expected"),
+                "BREEZE_MODEL_URL": f"{base_url}/missing",
+                "BREEZE_DOWNLOAD_RETRIES": "5",
+                "BREEZE_DOWNLOAD_RETRY_DELAY": "0",
+            },
+        )
+        assert not_found.returncode != 0
+        assert hits == 1
 
-
-def test_download_breeze_model_does_not_retry_404(tmp_path: Path) -> None:
-    cfg = _test_download_config(
-        tmp_path / "models", payload=b"anything", max_retries=5
+    missing_sha = _run_script(
+        DOWNLOAD_SCRIPT,
+        [str(model_dir)],
+        env={"BREEZE_MODEL_FILE": "other.gguf"},
     )
-    calls = 0
+    assert missing_sha.returncode != 0
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        nonlocal calls
-        calls += 1
-        return httpx.Response(404)
+    bad_retries = _run_script(
+        DOWNLOAD_SCRIPT,
+        [str(model_dir)],
+        env={"BREEZE_DOWNLOAD_RETRIES": "zero"},
+    )
+    assert bad_retries.returncode != 0
 
-    with (
-        httpx.Client(transport=httpx.MockTransport(handler)) as client,
-        pytest.raises(httpx.HTTPStatusError),
+    for name in (
+        "BREEZE_DOWNLOAD_CONNECT_TIMEOUT",
+        "BREEZE_DOWNLOAD_READ_TIMEOUT",
     ):
-        download_script.download_breeze_model(cfg, client=client)
+        bad_timeout = _run_script(
+            DOWNLOAD_SCRIPT, [str(model_dir)], env={name: "0"}
+        )
+        assert bad_timeout.returncode != 0
+        assert name in bad_timeout.stderr
 
-    assert calls == 1
 
-
-def test_prepare_voice_server_launch_downloads_default_model(
+def test_voice_server_downloads_missing_model_and_execs_server(
     tmp_path: Path,
 ) -> None:
     icd = tmp_path / "nvidia_icd.json"
     icd.write_text("{}", encoding="utf-8")
-    downloaded: list[tuple[str, Path]] = []
+    download_log = tmp_path / "downloaded.txt"
 
-    def fake_download(
-        download_bin: str, model_dir: Path, env: Mapping[str, str]
-    ) -> None:
-        downloaded.append((download_bin, model_dir))
-        model_dir.mkdir(parents=True, exist_ok=True)
-        (model_dir / server_script.DEFAULT_MODEL_FILE).write_bytes(b"fake")
-
-    exe, argv, env = server_script.prepare_voice_server_launch(
-        ["--verbose"],
-        environ={
-            "EXPLAINER_ROOT": str(tmp_path),
-            "BREEZE_SERVER_BIN": "/bin/breeze-server",
-            "BREEZE_DOWNLOAD_BIN": "/bin/download-breeze-model",
-            "BREEZE_DEFAULT_VULKAN_ICD": str(icd),
-        },
-        run_download=fake_download,
+    fake_download = _make_stub_exe(
+        tmp_path / "fake-download",
+        f"""
+import pathlib, sys
+model_dir = pathlib.Path(sys.argv[1])
+model_dir.mkdir(parents=True, exist_ok=True)
+(model_dir / "breeze-tts-2-f16.gguf").write_bytes(b"ok")
+pathlib.Path({str(download_log)!r}).write_text(str(model_dir), encoding="utf-8")
+""",
+    )
+    fake_server = _make_stub_exe(
+        tmp_path / "fake-server",
+        """
+import json, os, sys
+print(json.dumps({
+    "argv": sys.argv,
+    "vk": os.environ.get("VK_ICD_FILENAMES"),
+}))
+""",
     )
 
-    assert exe == "/bin/breeze-server"
-    assert downloaded == [("/bin/download-breeze-model", tmp_path / "models")]
+    proc = _run_script(
+        SERVER_SCRIPT,
+        ["--verbose"],
+        env={
+            "EXPLAINER_ROOT": str(tmp_path),
+            "BREEZE_SERVER_BIN": str(fake_server),
+            "BREEZE_DOWNLOAD_BIN": str(fake_download),
+            "BREEZE_DEFAULT_VULKAN_ICD": str(icd),
+        },
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    assert download_log.read_text(encoding="utf-8") == str(tmp_path / "models")
     assert (tmp_path / "models" / "voices").is_dir()
-    assert env["VK_ICD_FILENAMES"] == str(icd)
-    assert argv == [
-        "/bin/breeze-server",
-        str(tmp_path / "models" / server_script.DEFAULT_MODEL_FILE),
+    result = json.loads(proc.stdout)
+    assert result["vk"] == str(icd)
+    assert result["argv"] == [
+        str(fake_server),
+        str(tmp_path / "models" / "breeze-tts-2-f16.gguf"),
         "--host",
         "127.0.0.1",
         "--port",
@@ -325,43 +475,47 @@ def test_prepare_voice_server_launch_downloads_default_model(
     ]
 
 
-def test_prepare_voice_server_launch_respects_all_env_overrides(
-    tmp_path: Path,
-) -> None:
+def test_voice_server_respects_env_overrides_and_help(tmp_path: Path) -> None:
     custom_models = tmp_path / "alt_models"
     custom_voices = tmp_path / "alt_voices"
     custom_models.mkdir()
     model_path = custom_models / "custom.gguf"
     model_path.write_bytes(b"existing")
-    downloaded = False
 
-    def fake_download(
-        download_bin: str, model_dir: Path, env: Mapping[str, str]
-    ) -> None:
-        nonlocal downloaded
-        downloaded = True
+    fail_download = _make_stub_exe(
+        tmp_path / "fail-download", "raise SystemExit(9)"
+    )
+    fake_server = _make_stub_exe(
+        tmp_path / "fake-server",
+        """
+import json, os, sys
+print(json.dumps({
+    "argv": sys.argv,
+    "vk": os.environ.get("VK_ICD_FILENAMES"),
+}))
+""",
+    )
 
-    exe, argv, env = server_script.prepare_voice_server_launch(
-        (),
-        environ={
+    proc = _run_script(
+        SERVER_SCRIPT,
+        env={
             "BREEZE_MODEL_DIR": str(custom_models),
             "BREEZE_MODEL_FILE": "custom.gguf",
             "BREEZE_VOICES_DIR": str(custom_voices),
             "BREEZE_HOST": "0.0.0.0",
             "BREEZE_PORT": "2048",
             "BREEZE_IDLE_UNLOAD": "90",
-            "BREEZE_SERVER_BIN": "/opt/breeze-server",
+            "BREEZE_SERVER_BIN": str(fake_server),
+            "BREEZE_DOWNLOAD_BIN": str(fail_download),
             "VK_ICD_FILENAMES": "/custom/icd.json",
         },
-        run_download=fake_download,
     )
-
-    assert exe == "/opt/breeze-server"
-    assert not downloaded
+    assert proc.returncode == 0, proc.stderr
     assert custom_voices.is_dir()
-    assert env["VK_ICD_FILENAMES"] == "/custom/icd.json"
-    assert argv == [
-        "/opt/breeze-server",
+    result = json.loads(proc.stdout)
+    assert result["vk"] == "/custom/icd.json"
+    assert result["argv"] == [
+        str(fake_server),
         str(model_path),
         "--host",
         "0.0.0.0",
@@ -374,79 +528,40 @@ def test_prepare_voice_server_launch_respects_all_env_overrides(
         "90",
     ]
 
-
-def test_prepare_voice_server_launch_downloads_custom_model_when_url_set(
-    tmp_path: Path,
-) -> None:
-    calls: list[Path] = []
-
-    def fake_download(
-        download_bin: str, model_dir: Path, env: Mapping[str, str]
-    ) -> None:
-        calls.append(model_dir)
-        model_dir.mkdir(parents=True, exist_ok=True)
-        (model_dir / "q8.gguf").write_bytes(b"q8")
-
-    _, argv, _ = server_script.prepare_voice_server_launch(
-        (),
-        environ={
-            "EXPLAINER_ROOT": str(tmp_path),
-            "BREEZE_MODEL_FILE": "q8.gguf",
-            "BREEZE_MODEL_URL": "https://example.test/q8.gguf",
-            "BREEZE_MODEL_SHA256": "b" * 64,
-            "BREEZE_SERVER_BIN": "/bin/breeze-server",
-            "BREEZE_DOWNLOAD_BIN": "/bin/download-breeze-model",
-            "BREEZE_DEFAULT_VULKAN_ICD": str(tmp_path / "missing.json"),
-        },
-        run_download=fake_download,
-    )
-
-    assert calls == [tmp_path / "models"]
-    assert argv[1] == str(tmp_path / "models" / "q8.gguf")
-
-
-def test_prepare_voice_server_launch_help_skips_download(
-    tmp_path: Path,
-) -> None:
-    def fail_download(
-        download_bin: str, model_dir: Path, env: Mapping[str, str]
-    ) -> None:
-        raise AssertionError("downloader should not run for --help")
-
-    exe, argv, _ = server_script.prepare_voice_server_launch(
+    help_proc = _run_script(
+        SERVER_SCRIPT,
         ["--help"],
-        environ={
+        env={
             "EXPLAINER_ROOT": str(tmp_path),
-            "BREEZE_SERVER_BIN": "/bin/breeze-server",
+            "BREEZE_SERVER_BIN": str(fake_server),
+            "BREEZE_DOWNLOAD_BIN": str(fail_download),
             "BREEZE_DEFAULT_VULKAN_ICD": str(tmp_path / "missing.json"),
         },
-        run_download=fail_download,
     )
+    assert help_proc.returncode == 0, help_proc.stderr
+    assert json.loads(help_proc.stdout)["argv"] == [str(fake_server), "--help"]
 
-    assert exe == "/bin/breeze-server"
-    assert argv == ["/bin/breeze-server", "--help"]
 
-
-def test_prepare_voice_server_launch_errors_on_missing_model_or_binary(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(
+    ("extra_env", "expected_error"),
+    [
+        ({"BREEZE_MODEL_FILE": "missing.gguf"}, "missing.gguf"),
+        ({"BREEZE_SERVER_BIN": "/nonexistent/breeze-server"}, "breeze-server"),
+    ],
+)
+def test_voice_server_fails_on_missing_custom_model_or_binary(
+    tmp_path: Path, extra_env: dict[str, str], expected_error: str
 ) -> None:
-    with pytest.raises(FileNotFoundError, match="custom.gguf"):
-        server_script.prepare_voice_server_launch(
-            (),
-            environ={
-                "EXPLAINER_ROOT": str(tmp_path),
-                "BREEZE_MODEL_FILE": "custom.gguf",
-                "BREEZE_SERVER_BIN": "/bin/breeze-server",
-                "BREEZE_DEFAULT_VULKAN_ICD": str(tmp_path / "missing.json"),
-            },
+    env = {
+        "EXPLAINER_ROOT": str(tmp_path),
+        "BREEZE_DEFAULT_VULKAN_ICD": str(tmp_path / "missing.json"),
+        **extra_env,
+    }
+    if "BREEZE_SERVER_BIN" not in extra_env:
+        env["BREEZE_SERVER_BIN"] = str(
+            _make_stub_exe(tmp_path / "fake-server", "pass")
         )
 
-    monkeypatch.setattr("shutil.which", lambda _: None)
-    with pytest.raises(FileNotFoundError, match="breeze-server"):
-        server_script.prepare_voice_server_launch(
-            (),
-            environ={
-                "EXPLAINER_ROOT": str(tmp_path),
-                "BREEZE_DEFAULT_VULKAN_ICD": str(tmp_path / "missing.json"),
-            },
-        )
+    proc = _run_script(SERVER_SCRIPT, env=env)
+    assert proc.returncode != 0
+    assert expected_error in proc.stderr
