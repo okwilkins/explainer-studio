@@ -47,6 +47,21 @@ def test_legacy_arxiv_ids() -> None:
     assert parse_arxiv_id("https://arxiv.org/abs/cs/0101001") == "cs/0101001"
 
 
+def test_local_directory_takes_priority_over_legacy_id(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    directory = Path("runs/1234567")
+    directory.mkdir(parents=True)
+    (directory / "result.py").write_text("score = 42")
+
+    with patch("explainer_studio.ingest.ingest_arxiv") as download:
+        packet = ingest_target(str(directory))
+
+    download.assert_not_called()
+    assert "score = 42" in packet.body_markdown
+
+
 def _archive(files: dict[str, str]) -> bytes:
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz") as tar:
@@ -80,8 +95,12 @@ def test_archive_keeps_dotfiles_distinct_and_skips_unsafe_names() -> None:
 
 @pytest.mark.parametrize(
     "payload",
-    [b"\x1f\x8b", gzip.compress(b"x" * 1024)[:-4]],
-    ids=["header", "trailer"],
+    [
+        b"\x1f\x8b",
+        gzip.compress(b"x" * 1024)[:-4],
+        gzip.compress(b"")[:10] + b"\x07",
+    ],
+    ids=["header", "trailer", "invalid block"],
 )
 def test_truncated_eprint_falls_back_to_pdf(payload: bytes) -> None:
     paper = "1706.03762"
