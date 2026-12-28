@@ -349,7 +349,7 @@ def create_voice(
     cfg_scale: Annotated[float, typer.Option("--cfg-scale")] = 2.5,
     description: Annotated[
         str, typer.Option("--description")
-    ] = "British English RP narrator for explainer-studio.",
+    ] = "Educated London British English narrator, calm and understated close-mic studio delivery.",
 ) -> None:
     """Design or clone a speaker and save it as models/voices/<name>.breeze."""
     root = _project_root()

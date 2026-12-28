@@ -27,7 +27,7 @@ from explainer_studio.style import (
 )
 ```
 
-`ExplainerScene` sets `self.camera.background_color = BG` and binds `voice = DEFAULT_VOICE`. `DEFAULT_VOICE` uses the saved British RP voice `narrator` on `http://127.0.0.1:1923` with `cfg_scale = 1.5`.
+`ExplainerScene` sets `self.camera.background_color = BG` and binds `voice = DEFAULT_VOICE`. `DEFAULT_VOICE` uses the saved narrator voice on `http://127.0.0.1:1923` with `cfg_scale = 1.0` for natural, unforced studio delivery.
 
 To adjust delivery or select another saved voice on a scene or a single line, build a voice with `make_voice`:
 
@@ -36,13 +36,13 @@ from explainer_studio.voice import make_voice
 
 calm = make_voice(
 	"narrator",
-	instruction="A British English man with a warm Received Pronunciation accent, calm and unhurried.",
-	cfg_scale=1.5,
+	instruction="Calm, understated educated London British narrator, intimate close-mic studio sound.",
+	cfg_scale=1.0,
 )
 emphatic = make_voice(
 	"narrator",
-	instruction="A British English man with a warm Received Pronunciation accent, lively at a moment of insight.",
-	cfg_scale=2.0,
+	instruction="Calm educated London British narrator with quiet, dry emphasis on the key point.",
+	cfg_scale=1.5,
 )
 ```
 

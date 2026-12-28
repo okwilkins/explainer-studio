@@ -21,7 +21,7 @@ Build 3Blue1Brown style narrated explainer videos for any subject with ManimGX, 
 	download-breeze-model
 	```
 
-3. Audition three British RP narrator seeds on `f16` and save the one you prefer as `narrator`, or pass `--ref-audio` and `--ref-text` to clone your own clean 5 to 15 second WAV:
+3. Audition candidate British narrator seeds on `f16` and save the one you prefer as `narrator`, or pass `--ref-audio` and `--ref-text` to clone your own clean 5 to 15 second WAV:
 
 	```sh
 	explainer audition-voice

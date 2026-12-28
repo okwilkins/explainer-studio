@@ -18,10 +18,11 @@ from manimgx.audio import Speech, Word, timed
 
 DEFAULT_SERVER_URL = "http://127.0.0.1:1923"
 DEFAULT_INSTRUCTION = (
-    "A British English man with a warm, crisp Received Pronunciation accent, "
-    "speaking clearly, curiously, and conversationally."
+    "A calm, thoughtful British man in his thirties with a refined, neutral educated London "
+    "accent. Measured, unhurried, conversational delivery with understated emphasis on key "
+    "ideas, minimal theatricality, and an intimate close-mic studio sound."
 )
-DEFAULT_CFG_SCALE = 1.5
+DEFAULT_CFG_SCALE = 1.0
 _TOKEN_RE = re.compile(r"\S+")
 _ALNUM_RE = re.compile(r"[^a-z0-9]+")
 _DIGIT_SPLIT_RE = re.compile(r"(\d+|[a-z]+)")
