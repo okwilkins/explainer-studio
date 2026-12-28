@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from unittest.mock import patch
 
 import manimgx as m
 import pytest
@@ -22,6 +23,32 @@ from explainer_studio.style import (
 )
 
 runner = CliRunner()
+
+
+def test_create_voice_uses_configured_model_and_writable_voices(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    models = tmp_path / "checkpoints"
+    models.mkdir()
+    store_file = tmp_path / "store-model"
+    store_file.write_bytes(b"model")
+    model = models / "custom.gguf"
+    model.symlink_to(store_file)
+    voices = tmp_path / "speakers"
+    monkeypatch.setenv("EXPLAINER_ROOT", str(tmp_path))
+    monkeypatch.setenv("BREEZE_MODEL_DIR", str(models))
+    monkeypatch.setenv("BREEZE_MODEL_FILE", model.name)
+    monkeypatch.setenv("BREEZE_VOICES_DIR", str(voices))
+
+    with patch("explainer_studio.cli.subprocess.run") as run:
+        result = runner.invoke(app, ["create-voice", "narrator"])
+
+    assert result.exit_code == 0, result.output
+    argv = run.call_args.args[0]
+    assert argv[:2] == ["breeze-cli", str(model)]
+    assert argv[argv.index("--voices-dir") + 1] == str(voices)
+    assert (voices / "narrator_ref.txt").is_file()
+    assert not (tmp_path / "models").exists()
 
 
 def test_style_helpers_construct_manimgx_mobjects() -> None:

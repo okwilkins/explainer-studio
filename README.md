@@ -7,7 +7,7 @@ Build 3Blue1Brown style narrated explainer videos for any subject with ManimGX, 
 [Install the Nix package manager](https://nixos.org/download/#nix) on your current Linux distribution and [enable flakes](https://wiki.nixos.org/wiki/Flakes#Nix_standalone). When you run `nix develop`, Nix sets up the versions of Python, FFmpeg, and other tools this project needs.
 
 - An NVIDIA driver with Vulkan support.
-- At least 7 GB of free disk space for `models/breeze-tts-2-f16.gguf`.
+- At least 7 GB of free space in the Nix store for the Breeze model. Worktrees share one copy.
 
 ## First time setup
 
@@ -17,11 +17,15 @@ Build 3Blue1Brown style narrated explainer videos for any subject with ManimGX, 
 	nix develop
 	```
 
-2. Download and checksum verify the full precision `f16` Breeze-TTS-2 checkpoint:
+2. Fetch the full precision `f16` Breeze-TTS-2 model when you need narration. You can skip this step if you already have a local checkpoint.
 
 	```sh
 	download-breeze-model
 	```
+
+	Nix verifies the SHA-256 of `.#breeze-model` and links `models/breeze-tts-2-f16.gguf` to the file in the Nix store. The command refuses to replace an existing regular file. Voices stay in `models/voices/`.
+
+	For a custom model, put the file in `models/` and set `BREEZE_MODEL_FILE` to its name. Use `BREEZE_MODEL_DIR` and `BREEZE_VOICES_DIR` to change the directories. Nix pins the default URL and checksum in `nix/packages.nix`.
 
 3. Audition candidate British narrator seeds on `f16` and save the one you prefer as `narrator`, or pass `--ref-audio` and `--ref-text` to clone a clean 5 to 15 second WAV:
 
