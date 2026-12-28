@@ -13,16 +13,20 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 import httpx
+import numpy as np
 import soundfile as sf
 from manimgx.audio import Speech, Word, timed
 
 DEFAULT_SERVER_URL = "http://127.0.0.1:1923"
-DEFAULT_INSTRUCTION = (
-    "Calm, grounded, and natural educated London conversational tone with understated emphasis "
-    "and deliberate pauses between thoughts. Relaxed and plain, with no exaggeration, no "
-    "theatricality, and a dry close-mic sound with zero room reverb."
+DEFAULT_VOICE_DESIGN_INSTRUCTION = (
+    "A warm, plainspoken British man in his early thirties from London talking quietly into a "
+    "close podcast microphone. Level, matter-of-fact, understated tone at a natural awake pace "
+    "with brief pauses between thoughts, dry broadcast booth acoustics."
 )
-DEFAULT_CFG_SCALE = 1.4
+DEFAULT_INSTRUCTION = ""
+DEFAULT_CFG_SCALE = 1.0
+TARGET_RMS = 0.085
+MAX_PEAK = 0.89
 _TOKEN_RE = re.compile(r"\S+")
 _ALNUM_RE = re.compile(r"[^a-z0-9]+")
 _DIGIT_SPLIT_RE = re.compile(r"(\d+|[a-z]+)")
@@ -76,6 +80,27 @@ def fix_streaming_wav_header(wav_bytes: bytes) -> bytes:
 def wav_duration_seconds(wav_bytes: bytes) -> float:
     info = sf.info(io.BytesIO(wav_bytes))
     return float(info.frames) / float(info.samplerate)
+
+
+def normalize_wav_loudness(
+    wav_bytes: bytes,
+    *,
+    target_rms: float = TARGET_RMS,
+    max_peak: float = MAX_PEAK,
+) -> bytes:
+    """Level clip RMS volume consistently across sentences without clipping."""
+    samples, sample_rate = sf.read(io.BytesIO(wav_bytes), dtype="float32")
+    rms = float(np.sqrt(np.mean(np.square(samples))))
+    if rms < 1e-5:
+        return wav_bytes
+    gain = target_rms / rms
+    peak = float(np.max(np.abs(samples)))
+    if peak * gain > max_peak:
+        gain = max_peak / peak
+    leveled = np.clip(samples * gain, -1.0, 1.0)
+    buf = io.BytesIO()
+    sf.write(buf, leveled, sample_rate, format="WAV", subtype="PCM_16")
+    return buf.getvalue()
 
 
 def _normalize_token(token: str) -> str:
@@ -231,6 +256,28 @@ def check_server_health(server_url: str | None = None, timeout_s: float = 3.0) -
     return data
 
 
+def build_speech_payload(
+    text: str,
+    *,
+    voice: str,
+    instruction: str,
+    cfg_scale: float,
+    seed: int,
+) -> dict[str, object]:
+    payload: dict[str, object] = {
+        "model": "breeze-tts-2",
+        "input": text,
+        "response_format": "wav",
+        "cfg_scale": cfg_scale,
+        "seed": seed,
+    }
+    if voice:
+        payload["voice"] = voice
+    if instruction:
+        payload["instructions"] = instruction
+    return payload
+
+
 def synthesize_wav(
     text: str,
     *,
@@ -242,16 +289,13 @@ def synthesize_wav(
     timeout_s: float = 120.0,
     max_busy_retries: int = 8,
 ) -> bytes:
-    payload: dict[str, object] = {
-        "model": "breeze-tts-2",
-        "input": text,
-        "instructions": instruction,
-        "response_format": "wav",
-        "cfg_scale": cfg_scale,
-        "seed": seed,
-    }
-    if voice:
-        payload["voice"] = voice
+    payload = build_speech_payload(
+        text,
+        voice=voice,
+        instruction=instruction,
+        cfg_scale=cfg_scale,
+        seed=seed,
+    )
 
     endpoint = f"{server_url.rstrip('/')}/v1/audio/speech"
     for attempt in range(max_busy_retries):
@@ -292,6 +336,7 @@ class BreezeVoice:
     seed: int = 42
     server_url: str = field(default_factory=default_server_url, repr=False)
     align_words: bool = field(default=True, repr=False)
+    normalize_loudness: bool = field(default=True, repr=False)
     whisper_model: str = field(default="base.en", repr=False)
     timeout_s: float = field(default=120.0, repr=False)
     warn_below_match: float = field(default=0.80, repr=False)
@@ -306,6 +351,8 @@ class BreezeVoice:
             server_url=self.server_url,
             timeout_s=self.timeout_s,
         )
+        if self.normalize_loudness:
+            wav_bytes = normalize_wav_loudness(wav_bytes)
         if not self.align_words:
             return Speech(wav_bytes, text=text)
 

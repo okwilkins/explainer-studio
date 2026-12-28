@@ -13,7 +13,9 @@ from manimgx.audio.sound import _identity
 from explainer_studio.voice import (
     BreezeVoice,
     align_words_to_script,
+    build_speech_payload,
     fix_streaming_wav_header,
+    normalize_wav_loudness,
     wav_duration_seconds,
 )
 
@@ -108,3 +110,28 @@ def test_align_words_handles_fused_number_variable_tokens() -> None:
     assert report.matched_ratio == 1.0
     assert report.words[6] == Word("two", 1.3, 1.7)
     assert report.words[7] == Word("x.", 1.7, 2.1)
+
+
+def test_build_speech_payload_uses_pure_clone_when_instruction_empty() -> None:
+    pure_clone = build_speech_payload(
+        "Hello.", voice="narrator", instruction="", cfg_scale=1.0, seed=42
+    )
+    assert pure_clone["voice"] == "narrator"
+    assert "instructions" not in pure_clone
+
+    directed = build_speech_payload(
+        "Hello.", voice="narrator", instruction="Quiet tone.", cfg_scale=1.5, seed=42
+    )
+    assert directed["instructions"] == "Quiet tone."
+
+
+def test_normalize_wav_loudness_levels_rms_without_clipping() -> None:
+    t = np.linspace(0, 0.5, 12000, endpoint=False)
+    quiet = (0.04 * np.sin(2 * np.pi * 220 * t)).astype(np.float32)
+    buf = io.BytesIO()
+    sf.write(buf, quiet, 24000, format="WAV", subtype="PCM_16")
+    leveled = normalize_wav_loudness(buf.getvalue(), target_rms=0.085, max_peak=0.89)
+    samples, _ = sf.read(io.BytesIO(leveled), dtype="float32")
+    rms = float(np.sqrt(np.mean(np.square(samples))))
+    assert abs(rms - 0.085) < 0.005
+    assert float(np.max(np.abs(samples))) <= 0.89 + 1e-3

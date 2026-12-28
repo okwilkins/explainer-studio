@@ -27,7 +27,7 @@ from explainer_studio.style import (
 )
 ```
 
-`ExplainerScene` sets `self.camera.background_color = BG` and binds `voice = DEFAULT_VOICE`. `DEFAULT_VOICE` uses the saved 1st generation narrator voice on `http://127.0.0.1:1923` with `cfg_scale = 1.4` and a dry close-mic direction prompt. Never save a cloned clip as a new reference voice; chaining clones compounds neural codec roominess.
+`ExplainerScene` sets `self.camera.background_color = BG` and binds `voice = DEFAULT_VOICE`. `DEFAULT_VOICE` runs pure `gen clone` on the saved 1st generation `narrator` voice (`cfg_scale = 1.0`, empty `instruction`) with per clip RMS loudness leveling so every sentence stays consistent. Never save a cloned clip as a new reference voice; chaining clones compounds neural codec roominess.
 
 To adjust delivery or select another saved voice on a scene or a single line, build a voice with `make_voice`:
 

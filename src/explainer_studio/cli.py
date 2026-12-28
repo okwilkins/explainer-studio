@@ -18,7 +18,7 @@ from manimgx.cli.scenes import pick as pick_scene_class
 
 from explainer_studio.ingest import ingest_target, write_source_packet
 from explainer_studio.voice import (
-    DEFAULT_INSTRUCTION,
+    DEFAULT_VOICE_DESIGN_INSTRUCTION,
     check_server_health,
     default_server_url,
     transcribe_words,
@@ -279,7 +279,7 @@ def audition_voice(
     instruction: Annotated[
         str,
         typer.Option("--instruction", help="Voice design description to test"),
-    ] = DEFAULT_INSTRUCTION,
+    ] = DEFAULT_VOICE_DESIGN_INSTRUCTION,
     text: Annotated[
         str,
         typer.Option("--text", help="Sample sentence spoken for every candidate seed"),
@@ -287,8 +287,8 @@ def audition_voice(
     seeds: Annotated[
         str,
         typer.Option("--seeds", help="Comma separated RNG seeds to audition"),
-    ] = "11,42,77",
-    cfg_scale: Annotated[float, typer.Option("--cfg-scale")] = 2.5,
+    ] = "2160,2177,2191",
+    cfg_scale: Annotated[float, typer.Option("--cfg-scale")] = 1.5,
 ) -> None:
     """Generate candidate voice WAVs so you can pick a narrator by ear."""
     root = _project_root()
@@ -333,7 +333,7 @@ def create_voice(
             "--instruction",
             help="Voice design description when generating a new reference clip",
         ),
-    ] = DEFAULT_INSTRUCTION,
+    ] = DEFAULT_VOICE_DESIGN_INSTRUCTION,
     ref_audio: Annotated[
         Path | None,
         typer.Option(
@@ -345,11 +345,11 @@ def create_voice(
         str,
         typer.Option("--ref-text", help="Exact transcript of the reference audio"),
     ] = DEFAULT_REF_TEXT,
-    seed: Annotated[int, typer.Option("--seed")] = 42,
-    cfg_scale: Annotated[float, typer.Option("--cfg-scale")] = 2.5,
+    seed: Annotated[int, typer.Option("--seed")] = 2191,
+    cfg_scale: Annotated[float, typer.Option("--cfg-scale")] = 1.5,
     description: Annotated[
         str, typer.Option("--description")
-    ] = "Educated London British English narrator, calm and understated close-mic studio delivery.",
+    ] = "Plainspoken London narrator (2191), dry broadcast booth delivery.",
 ) -> None:
     """Design or clone a speaker and save it as models/voices/<name>.breeze."""
     root = _project_root()
