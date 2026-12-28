@@ -2,6 +2,7 @@
 
 import ast
 import os
+import subprocess
 from pathlib import Path
 from unittest.mock import patch
 
@@ -63,27 +64,39 @@ def test_doctor_checks_launcher_icd(
     )
 
 
-@pytest.mark.parametrize("data", [None, b"", b"frame"])
-def test_frames_requires_fresh_png(tmp_path: Path, data: bytes | None) -> None:
+def test_frames_extracts_held_frame_and_rejects_eof(tmp_path: Path) -> None:
     video = tmp_path / "demo.mp4"
-    video.touch()
-    png = tmp_path / "frames/demo_0002_00s.png"
-    png.parent.mkdir()
-    png.write_bytes(b"previous")
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc=size=64x64:rate=1:duration=2",
+            str(video),
+        ],
+        check=True,
+    )
+    frames = tmp_path / "frames"
 
-    def ffmpeg(cmd: list[str], **kwargs: object) -> None:
-        if data is not None:
-            Path(cmd[-1]).write_bytes(data)
+    result = runner.invoke(cli.app, ["frames", str(video), "0.9,1,1.5"])
 
-    with patch.object(cli.subprocess, "run", side_effect=ffmpeg):
-        result = runner.invoke(cli.app, ["frames", str(video), "2"])
+    assert result.exit_code == 0, result.output
+    first, second, held = sorted(frames.glob("*.png"))
+    assert first.read_bytes() != second.read_bytes() == held.read_bytes()
 
-    assert (result.exit_code == 0) == bool(data)
-    assert (" -> " in result.output) == bool(data)
-    assert png.read_bytes() == (data or b"previous")
+    stale = frames / "demo_0003_00s.png"
+    stale.write_bytes(b"previous")
+    result = runner.invoke(cli.app, ["frames", str(video), "3"])
+
+    assert result.exit_code != 0
+    assert " -> " not in result.output
+    assert stale.read_bytes() == b"previous"
 
 
-@pytest.mark.parametrize("name", [[], ["Demo"]])
+@pytest.mark.parametrize("name", [[], ["Demo"], ["Other"]])
 @pytest.mark.parametrize("missing", [True, False])
 def test_render_probes_only_selected_output(
     tmp_path: Path, name: list[str], missing: bool
@@ -109,7 +122,8 @@ def test_render_probes_only_selected_output(
         probe.return_value = cli.MediaProbe(1, ("video:h264",))
         result = runner.invoke(cli.app, ["render", str(link), *name])
 
-    if missing:
+    assert run.call_args.args[0] == ["manimgx", "render", str(link), *name]
+    if missing or name == ["Other"]:
         assert result.exit_code != 0
         probe.assert_not_called()
     else:
