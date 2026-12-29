@@ -164,6 +164,8 @@
         test -f Smoke.storyboard.png
 
         manimgx render scene.py -r 320x180 --fps 4
+        test -s Smoke.timeline.json
+        explainer beats Smoke.mp4 Smoke
         ffmpeg -v error -xerror -i Smoke.mp4 -map 0:v:0 -map 0:a:0 -f null -
         touch "$out"
       '';

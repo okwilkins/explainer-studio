@@ -2,9 +2,23 @@
 
 from __future__ import annotations
 
+import json
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
 import manimgx as m
 from manimgx.animation.timeline import Animation
 from manimgx.audio import Speech, Voice
+from manimgx.rendering.film import (
+    DEFAULT_ENCODER_CRF,
+    DEFAULT_ENCODER_PRESET,
+    Film,
+    FrameSink,
+    PlayHook,
+    Take,
+    X264Preset,
+)
 
 from explainer_studio.voice import DEFAULT_VOICE
 
@@ -94,6 +108,55 @@ class ExplainerScene(m.Scene):
     """Base ManimGX scene configured with the 3B1B palette and BreezeVoice."""
 
     voice = DEFAULT_VOICE
+
+    def render(
+        self,
+        video: str | os.PathLike[str] | None = None,
+        *,
+        preset: X264Preset = DEFAULT_ENCODER_PRESET,
+        crf: float = DEFAULT_ENCODER_CRF,
+        frames: FrameSink | None = None,
+        plays: PlayHook | None = None,
+        take: Take | None = None,
+    ) -> Film:
+        """Render normally and save the finished movie's actual timeline."""
+        film = super().render(
+            video, preset=preset, crf=crf, frames=frames, plays=plays, take=take
+        )
+        if video is not None and film.export is not None:
+            self._write_timeline(Path(video))
+        return film
+
+    def _write_timeline(self, video: Path) -> None:
+        stat = video.stat()
+        timeline = {
+            "scene": type(self).__name__,
+            "size": stat.st_size,
+            "mtime_ns": stat.st_mtime_ns,
+            "fps": float(self.film.fps),
+            "duration_s": float(self.clock),
+            "sections": [
+                {"name": section.name, "start_s": float(section.start)}
+                for section in self.film.sections
+            ],
+            "speech": [
+                {
+                    "text": clip.sound.text,
+                    "start_s": float(clip.start),
+                    "end_s": min(
+                        float(clip.start) + clip.sound.duration,
+                        float(clip.end if clip.end is not None else self.clock),
+                    ),
+                }
+                for clip in self.film.clips
+                if isinstance(clip.sound, Speech)
+            ],
+        }
+
+        with TemporaryDirectory(dir=video.parent) as tmp:
+            path = Path(tmp) / "timeline.json"
+            path.write_text(json.dumps(timeline, indent=2) + "\n")
+            path.replace(video.with_suffix(".timeline.json"))
 
     def setup(self) -> None:
         """Applies the dark background color before constructing the scene."""
