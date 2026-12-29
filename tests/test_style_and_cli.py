@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from unittest.mock import patch
 
@@ -210,6 +211,37 @@ def test_collect_beats_reads_named_sections(tmp_path: Path) -> None:
     assert windows[0].end_s == 1.0
     assert windows[1].start_s == 1.0
     assert windows[1].end_s == 2.5
+
+
+def test_movie_beats_use_the_rendered_timeline(tmp_path: Path) -> None:
+    movie = tmp_path / "Example.mp4"
+    movie.write_bytes(b"movie")
+    path = movie.with_suffix(".timeline.json")
+    path.write_text(
+        json.dumps(
+            {
+                "size": movie.stat().st_size,
+                "mtime_ns": movie.stat().st_mtime_ns,
+                "scene": "Example",
+                "sections": [
+                    {"name": "start", "start_s": 0},
+                    {"name": "finish", "start_s": 2.25},
+                ],
+                "duration_s": 3.5,
+            }
+        )
+    )
+
+    name, windows = collect_beats(movie)
+
+    assert name == "Example"
+    assert [w.end_s for w in windows] == [2.25, 3.5]
+    assert runner.invoke(app, ["beats", str(movie), "Other"]).exit_code == 2
+
+    movie.write_bytes(b"replacement")
+    assert runner.invoke(app, ["beats", str(movie)]).exit_code == 2
+    path.unlink()
+    assert runner.invoke(app, ["beats", str(movie)]).exit_code == 2
 
 
 def test_explainer_scene_transition_to_beat_adds_pacing_and_sections() -> None:

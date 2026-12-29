@@ -138,27 +138,48 @@ def format_timestamp(seconds: float) -> str:
 def collect_beats(
     scene_file: Path, scene_name: str | None = None
 ) -> tuple[str, list[BeatWindow]]:
-    """Dry-runs a ManimGX scene to collect every named section window."""
+    """Read a rendered timeline or evaluate a scene for its section times."""
+    if scene_file.suffix.lower() == ".mp4":
+        path = scene_file.with_suffix(".timeline.json")
+        stat = scene_file.stat()
+        try:
+            data = json.loads(path.read_text())
+            if (data["size"], data["mtime_ns"]) != (
+                stat.st_size,
+                stat.st_mtime_ns,
+            ):
+                raise ValueError("Movie has changed since render.")
+            name = data["scene"]
+            if scene_name and scene_name != name:
+                raise ValueError(f"Expected {scene_name}, found {name}.")
+            starts = [
+                (s["name"], float(s["start_s"])) for s in data["sections"]
+            ]
+            return name, _beat_windows(starts, float(data["duration_s"]))
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            raise typer.BadParameter(
+                f"Cannot use {path}: {error} Pass the scene file to recompute."
+            ) from error
+
     module = load_scene_module(scene_file)
     scene_cls = pick_scene_class(scene_file, module, scene_name)
 
     scene = scene_cls()
     film = scene.render(None)
+    starts = [(s.name, float(s.start)) for s in film.sections]
+    return scene_cls.__name__, _beat_windows(starts, float(scene.clock))
 
-    total = float(scene.clock)
-    sections = film.sections
-    if not sections:
-        return scene_cls.__name__, [BeatWindow("scene", 0.0, total)]
 
-    windows: list[BeatWindow] = []
-    for idx, section in enumerate(sections):
-        start_s = float(section.start)
-        end_s = (
-            float(sections[idx + 1].start) if idx + 1 < len(sections) else total
-        )
-        windows.append(BeatWindow(section.name, start_s, end_s))
-
-    return scene_cls.__name__, windows
+def _beat_windows(
+    starts: list[tuple[str, float]], total: float
+) -> list[BeatWindow]:
+    if not starts:
+        return [BeatWindow("scene", 0.0, total)]
+    ends = [start for _, start in starts[1:]] + [total]
+    return [
+        BeatWindow(name, start, end)
+        for (name, start), end in zip(starts, ends, strict=True)
+    ]
 
 
 def _probe_media(mp4_path: Path) -> MediaProbe:
@@ -669,7 +690,7 @@ def beats(
     scene_file: Annotated[Path, typer.Argument(exists=True, readable=True)],
     scene_name: Annotated[str | None, typer.Argument()] = None,
 ) -> None:
-    """List every named section beat and its exact start and end timestamps."""
+    """List beats from an ExplainerScene MP4 or dry-run a Python scene."""
     resolved_name, windows = collect_beats(scene_file, scene_name)
 
     typer.echo(f"{scene_file}: {resolved_name} ({len(windows)} beats)")
