@@ -16,9 +16,17 @@ No agent may invent spoken or visual analogies, including during edits. Verify a
 
 Read `references/pedagogy.md` for the teaching examples. Apply `references/writing-style.md`, including all Unslop rules, to every brief, script and label. Load the other references only for the current task.
 
+## Keep video projects separate
+
+Within `videos/`, limit searches, reads and writes to the current project's `videos/<slug>/` directory. Unless the user explicitly requests it, never list, inspect or reuse other video projects, including their scripts, media, metadata and timings. Give every delegated agent the current project path and this restriction. Shared tools, skill references and configured voices remain available.
+
+Run commands inside `nix develop` at the repository root. Keep all artifacts under `videos/<slug>/`. Never write into an ingested project.
+
 ## Make a film
 
-Run commands inside `nix develop` at the repository root. Keep all artifacts under `videos/<slug>/`. Never write into an ingested project. Track four gates. Pause once for user choices at Gates 0, 1 and 2 unless the user explicitly requests an uninterrupted run. In that case record defaults and omit approval questions. Give clickable `file://` links to local work.
+Estimate runtime at 140 spoken words per minute by default. Check the actual duration of the current film's narrated draft against the agreed runtime.
+
+Track four gates. Pause once for user choices at Gates 0, 1 and 2 unless the user explicitly requests an uninterrupted run. In that case record defaults and omit approval questions. Give clickable `file://` links to local work.
 
 | Gate | Instructions | Decision |
 | --- | --- | --- |
