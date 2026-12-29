@@ -14,6 +14,64 @@ from explainer_studio import cli
 runner = CliRunner()
 
 
+def test_narration_hides_notes_cues_and_later_explanations(
+    tmp_path: Path,
+) -> None:
+    script = tmp_path / "brief.md"
+    script.write_text(
+        """# The answer
+Ignore the note `self.say("Spoiler")`.
+```python
+self.next_section("answer")
+self.say(
+    "Use the [same layers] "
+    "again.", fail_if_called()
+)
+self.wait(0.5)
+```
+```text
+self.say("Production note")
+```
+- `self.say("What [changes]?")` Visual: draw the answer.
+```py
+self.say("Earlier words supplied the memory.")
+```
+"""
+    )
+
+    args = ["narration", str(script)]
+    opening = runner.invoke(cli.app, [*args, "--through", "2"])
+    complete = runner.invoke(cli.app, args)
+
+    assert opening.exit_code == complete.exit_code == 0
+    assert opening.output == "Use the same layers again.\nWhat changes?\n"
+    assert (
+        complete.output
+        == opening.output + "Earlier words supplied the memory.\n"
+    )
+    assert runner.invoke(cli.app, [*args, "--through", "0"]).exit_code == 2
+
+
+@pytest.mark.parametrize(
+    ("source", "error"),
+    [
+        ("# No script", "no self.say()"),
+        ("```python\nself.say(name)\n```", "brief.md:2"),
+        ("```python\nself.say(\n```", "brief.md:2"),
+    ],
+)
+def test_narration_reports_invalid_scripts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, source: str, error: str
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    Path("brief.md").write_text(source)
+
+    result = runner.invoke(cli.app, ["narration", "brief.md"])
+
+    assert result.exit_code == 2
+    assert error in result.output
+
+
 def test_new_preserves_title(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

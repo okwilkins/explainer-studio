@@ -128,6 +128,7 @@ def test_cli_new_creates_workspace_files(tmp_path: Path, monkeypatch) -> None:
     assert "research.md: present" in cand_res.output
     assert "storyboard-plan.md: missing" in cand_res.output
     assert "01_first_principles.md" in cand_res.output
+    assert "3 spoken words" in cand_res.output
     assert "1 say() lines" in cand_res.output
 
     vis_empty = runner.invoke(app, ["visual-candidates", "fourier-series"])

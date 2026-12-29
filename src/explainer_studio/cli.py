@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import ast
 import json
 import math
 import os
 import re
 import shutil
 import subprocess
+import textwrap
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -523,6 +525,66 @@ def _report_presence(path: Path) -> None:
     typer.echo(f"{path.name}: {status} ({path})")
 
 
+def _spoken_lines(path: Path) -> list[str]:
+    """Read literal narration in storyboard order without executing Python."""
+    lines: list[str] = []
+    text = path.read_text(encoding="utf-8")
+    # Older storyboards put individual calls in Markdown lists or plain text.
+    blocks = re.finditer(
+        r"^[ \t]*```(?P<lang>[^\n]*)\n(?P<code>.*?)^[ \t]*```[ \t]*$"
+        r"|^[ \t]*(?:[-*][ \t]+)?`?(?P<single>self\.say\([^\n`]*\))"
+        r"(?:`[^\n]*)?[ \t]*$",
+        text,
+        re.MULTILINE | re.DOTALL,
+    )
+    for block in blocks:
+        if block["lang"] and block["lang"].strip() not in {"python", "py"}:
+            continue
+        group = "single" if block["single"] else "code"
+        source = textwrap.dedent(block[group])
+        offset = text.count("\n", 0, block.start(group))
+        try:
+            tree = ast.parse(source)
+        except SyntaxError as error:
+            line = offset + (error.lineno or 1)
+            raise ValueError(f"{path}:{line}: {error.msg}") from error
+
+        calls = (node for node in ast.walk(tree) if isinstance(node, ast.Call))
+        for call in sorted(calls, key=lambda n: (n.lineno, n.col_offset)):
+            if ast.unparse(call.func) != "self.say":
+                continue
+            match call.args:
+                case [ast.Constant(value=str(script)), *_]:
+                    spoken = re.sub(r"\[([^\[\]]*)\]", r"\1", script)
+                case _:
+                    raise ValueError(
+                        f"{path}:{offset + call.lineno}: "
+                        "expected literal text in self.say()"
+                    )
+            lines.append(" ".join(spoken.split()))
+
+    if not lines:
+        raise ValueError(f"{path}: no self.say() lines found")
+    return lines
+
+
+@app.command()
+def narration(
+    storyboard: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    through: Annotated[
+        int | None,
+        typer.Option(min=1, help="Stop after this many spoken lines."),
+    ] = None,
+) -> None:
+    """Print only what the viewer hears, without notes, cues or spoilers."""
+    try:
+        lines = _spoken_lines(storyboard)
+    except ValueError as error:
+        raise typer.BadParameter(str(error)) from error
+
+    typer.echo("\n".join(lines[:through]))
+
+
 @app.command()
 def candidates(
     slug: Annotated[str, typer.Argument(help="Workspace slug under videos/")],
@@ -545,12 +607,16 @@ def candidates(
     else:
         typer.echo(f"{len(files)} candidate(s) in {cand_dir}:")
         for path in files:
-            text = path.read_text(encoding="utf-8")
-            words = len(text.split())
-            say_lines = len(re.findall(r"self\.say\(", text))
+            try:
+                lines = _spoken_lines(path)
+            except ValueError as error:
+                typer.echo(f"  {error}")
+                continue
 
+            words = sum(len(line.split()) for line in lines)
             typer.echo(
-                f"  {path.name:<28} {words:4d} words {say_lines:2d} say() lines"
+                f"  {path.name:<28} {words:4d} spoken words "
+                f"{len(lines):2d} say() lines"
             )
 
     _report_presence(workspace / "feynman-review.md")

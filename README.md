@@ -68,6 +68,7 @@ To run each stage directly inside `nix develop`, use the `explainer` CLI:
 explainer new my-topic --title "My Topic"
 explainer ingest https://arxiv.org/abs/1706.03762 --slug my-topic
 explainer candidates my-topic
+explainer narration videos/my-topic/brief.md --through 5
 explainer visual-candidates my-topic 01_minimal_geometry 02_morphing_diagram
 explainer visual-audit videos/my-topic/scene.py --strict
 explainer inspect videos/my-topic/scene.py
@@ -76,6 +77,8 @@ explainer render videos/my-topic/scene.py --draft
 explainer frames videos/my-topic/Explainer.mp4 0:00,0:01
 explainer render videos/my-topic/scene.py
 ```
+
+`explainer narration` prints the spoken text of a candidate or brief in document order. Use `--through 5` to hear how the first five lines read together. Omit the option for the full script. Write literal `self.say("...")` calls inside Python fences. Keep notes and rejected alternatives in prose. The command strips animation cues and reads the calls without executing them. `explainer candidates` counts words in those lines.
 
 Outputs land in `videos/<slug>/` as `<Scene>.mp4`, `<Scene>.srt`, `<Scene>.storyboard.png`, and cached voice files under `videos/<slug>/voice/`. To expand or revise one part of a finished video, name the beat or timestamp to edit. Untouched `self.say()` lines reuse the cache when the voice settings match.
 
