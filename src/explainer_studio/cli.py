@@ -139,28 +139,30 @@ def collect_beats(
     scene_file: Path, scene_name: str | None = None
 ) -> tuple[str, list[BeatWindow]]:
     """Read a rendered timeline or evaluate a scene for its section times."""
-    if scene_file.suffix.lower() == ".mp4":
-        path = scene_file.with_suffix(".timeline.json")
-        stat = scene_file.stat()
-        try:
-            data = json.loads(path.read_text())
-            if (data["size"], data["mtime_ns"]) != (
-                stat.st_size,
-                stat.st_mtime_ns,
-            ):
-                raise ValueError("Movie has changed since render.")
-            name = data["scene"]
-            if scene_name and scene_name != name:
-                raise ValueError(f"Expected {scene_name}, found {name}.")
-            starts = [
-                (s["name"], float(s["start_s"])) for s in data["sections"]
-            ]
-            return name, _beat_windows(starts, float(data["duration_s"]))
-        except (OSError, ValueError, TypeError, KeyError) as error:
-            raise typer.BadParameter(
-                f"Cannot use {path}: {error} Pass the scene file to recompute."
-            ) from error
+    if scene_file.suffix.lower() != ".mp4":
+        return _scene_beats(scene_file, scene_name)
 
+    path = scene_file.with_suffix(".timeline.json")
+    try:
+        stat = scene_file.stat()
+        data = json.loads(path.read_text())
+        if (data["size"], data["mtime_ns"]) != (stat.st_size, stat.st_mtime_ns):
+            raise ValueError("Movie has changed since render.")
+        name = data["scene"]
+        if scene_name and scene_name != name:
+            raise ValueError(f"Expected {scene_name}, found {name}.")
+        starts = [(s["name"], float(s["start_s"])) for s in data["sections"]]
+        return name, _beat_windows(starts, float(data["duration_s"]))
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        raise typer.BadParameter(
+            f"Cannot use {path}: {error} Pass the scene file to recompute."
+        ) from error
+
+
+def _scene_beats(
+    scene_file: Path, scene_name: str | None
+) -> tuple[str, list[BeatWindow]]:
+    """Dry-runs a ManimGX scene to collect every named section window."""
     module = load_scene_module(scene_file)
     scene_cls = pick_scene_class(scene_file, module, scene_name)
 
