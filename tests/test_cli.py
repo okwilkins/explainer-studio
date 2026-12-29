@@ -74,6 +74,37 @@ def test_named_stop_tracks_revisions_without_revealing_answer(
     assert runner.invoke(cli.app, [*args, "--through", "1"]).exit_code == 2
 
 
+def test_blind_read_excludes_rejected_edits(tmp_path: Path) -> None:
+    script = tmp_path / "brief.md"
+    script.write_text(
+        """```python
+self.say("Roll two dice.")
+```
+`self.say("Seven.")` would give the answer away.
+- `self.say("Seven.")` was another rejected opening.
+<!-- Old draft
+```python
+self.say("Seven.")
+```
+-->
+```python
+self.say("Which total is most likely?")
+```
+<!-- stop: predict -->
+```python
+self.say("Seven.")
+```
+"""
+    )
+
+    result = runner.invoke(
+        cli.app, ["narration", str(script), "--stop", "predict"]
+    )
+
+    assert result.exit_code == 0, result.output
+    assert result.output == "Roll two dice.\nWhich total is most likely?\n"
+
+
 @pytest.mark.parametrize(
     "markers",
     [

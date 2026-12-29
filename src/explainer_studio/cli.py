@@ -539,12 +539,14 @@ def _spoken_lines(path: Path, *, stop: str | None = None) -> list[str]:
     lines: list[str] = []
     cutoff: int | None = None
     text = path.read_text(encoding="utf-8")
-    # Older storyboards put individual calls in Markdown lists or plain text.
+    # Consume whole fences and parked drafts before matching legacy single
+    # calls. Older lists can append a "Visual:" note after the closing tick.
     blocks = re.finditer(
         r"^[ \t]*```(?P<lang>[^\n]*)\n(?P<code>.*?)^[ \t]*```[ \t]*$"
         r"|^[ \t]*<!-- stop: (?P<stop>[\w-]+) -->[ \t]*$"
+        r"|(?P<comment><!--.*?(?:-->|\Z))"
         r"|^[ \t]*(?:[-*][ \t]+)?`?(?P<single>self\.say\([^\n`]*\))"
-        r"(?:`[^\n]*)?[ \t]*$",
+        r"(?:`(?:[ \t]+Visual:[^\n]*)?)?[ \t]*$",
         text,
         re.MULTILINE | re.DOTALL,
     )
@@ -556,7 +558,7 @@ def _spoken_lines(path: Path, *, stop: str | None = None) -> list[str]:
                 cutoff = len(lines)
             continue
 
-        if cutoff is not None:
+        if cutoff is not None or block["comment"]:
             continue
 
         if block["lang"] and block["lang"].strip() not in {"python", "py"}:
