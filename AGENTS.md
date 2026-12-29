@@ -6,6 +6,8 @@ Pure Nix repository (`explainer-studio`) for generating 3Blue1Brown style narrat
 
 Run all commands inside `nix develop` from the repository root. Never create a `.venv`, run `pip` or `uv`, or assume `nix-ld`. `nix develop` exports `EXPLAINER_ROOT`, `PYTHONPATH="$EXPLAINER_ROOT/src"`, GPU `LD_LIBRARY_PATH`, and `VK_ICD_FILENAMES` for NVIDIA Vulkan.
 
+For repeated commands in one worktree, run `nix develop -c bash scripts/prepare-shell` once. It saves the same development environment with `nix print-dev-env` and prints a command prefix. Use that prefix for the batch, for example `bash .cache/studio.XXXXXXXX/run pytest -q` with the generated path. Pass the prefix to workers in that worktree. Use it only at that root. Prepare a new shell after changing package inputs, pins, scripts or Nix files. Run `nix flake check` against the current tree. Remove the generated directory when all jobs finish to release its Nix profile.
+
 - Full verification (CI equivalent): `nix flake check`
   - Runs `nix-fmt`, `python-lint` (`ruff check`, `ruff format --check`, `ty check`), `python-tests`, `skill-valid`, and `manimgx-inspect-smoke`.
   - Flake checks read git-tracked files only: `git add` new files before running `nix flake check`.

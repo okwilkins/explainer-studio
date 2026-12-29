@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Save the flake's development shell for a batch of short commands.
+set -e
+mkdir -p .cache
+dir=$(mktemp -d .cache/studio.XXXXXXXX)
+nix print-dev-env --profile "$dir/profile" > "$dir/run"
+printf '\nexec "$@"\n' >> "$dir/run"
+printf 'bash %s/run\n' "$dir"

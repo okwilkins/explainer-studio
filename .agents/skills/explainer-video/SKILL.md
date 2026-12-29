@@ -22,6 +22,8 @@ Within `videos/`, limit searches, reads and writes to the current project's `vid
 
 Run commands inside `nix develop` at the repository root. Keep all artifacts under `videos/<slug>/`. Never write into an ingested project.
 
+For a client that opens a shell per command, run `nix develop -c bash scripts/prepare-shell` once. Use the printed prefix before each command at that root. It runs the development environment saved by Nix. Give workers in the same checkout the same prefix. Refresh it after changes to the development environment. Remove only the generated `.cache/studio.*` directory for this run after the last job exits.
+
 ## What to deliver
 
 The default deliverable is one narrated MP4. Create extra deliverables, HTML pages, custom players, archives or publishing tools only if the user explicitly requests them. Keep intermediate files internal except for material needed at an approval gate.
