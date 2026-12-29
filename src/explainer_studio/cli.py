@@ -18,19 +18,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Annotated
 
-import httpx
 import typer
-from manimgx.cli.scenes import load as load_scene_module
-from manimgx.cli.scenes import pick as pick_scene_class
 
-from explainer_studio.audit import audit_scene
-from explainer_studio.ingest import ingest_target, write_source_packet
-from explainer_studio.voice import (
-    DEFAULT_VOICE_DESIGN_INSTRUCTION,
-    check_server_health,
-    default_server_url,
-    transcribe_words,
-)
+from explainer_studio.defaults import DEFAULT_VOICE_DESIGN_INSTRUCTION
 
 app = typer.Typer(
     name="explainer",
@@ -164,8 +154,10 @@ def _scene_beats(
     scene_file: Path, scene_name: str | None
 ) -> tuple[str, list[BeatWindow]]:
     """Dry-runs a ManimGX scene to collect every named section window."""
-    module = load_scene_module(scene_file)
-    scene_cls = pick_scene_class(scene_file, module, scene_name)
+    from manimgx.cli import scenes
+
+    module = scenes.load(scene_file)
+    scene_cls = scenes.pick(scene_file, module, scene_name)
 
     scene = scene_cls()
     film = scene.render(None)
@@ -223,6 +215,10 @@ def doctor(
     server_url: Annotated[str | None, typer.Option("--server-url")] = None,
 ) -> None:
     """Verify ManimGX, GPU Vulkan ICD, Breeze-TTS-2, ffmpeg, and pdftotext."""
+    import httpx
+
+    from explainer_studio.voice import check_server_health, default_server_url
+
     resolved_server_url = server_url or default_server_url()
     failures: list[str] = []
 
@@ -413,6 +409,8 @@ def ingest(
     ],
 ) -> None:
     """Extract an arXiv paper, PDF, or codebase into videos/<slug>/source.md."""
+    from explainer_studio.ingest import ingest_target, write_source_packet
+
     workspace = _project_root() / "videos" / _slugify(slug)
     packet = ingest_target(target)
     md_path, json_path = write_source_packet(packet, workspace)
@@ -442,6 +440,8 @@ def audition_voice(
     cfg_scale: Annotated[float, typer.Option("--cfg-scale")] = 1.5,
 ) -> None:
     """Generate candidate voice WAVs so you can pick a narrator by ear."""
+    from explainer_studio.voice import transcribe_words
+
     model, voices_dir = _breeze_paths()
     if not model.is_file():
         raise typer.BadParameter(_missing_model_message(model))
@@ -568,7 +568,12 @@ def _report_presence(path: Path) -> None:
     typer.echo(f"{path.name}: {status} ({path})")
 
 
-def _spoken_lines(path: Path, *, stop: str | None = None) -> list[str]:
+def _spoken_lines(
+    path: Path,
+    *,
+    stop: str | None = None,
+    boundaries: dict[str, int] | None = None,
+) -> list[str]:
     """Read literal narration in storyboard order without executing Python."""
     lines: list[str] = []
     cutoff: int | None = None
@@ -586,6 +591,11 @@ def _spoken_lines(path: Path, *, stop: str | None = None) -> list[str]:
     )
     for block in blocks:
         if block["stop"]:
+            if boundaries is not None:
+                name = block["stop"]
+                if name in boundaries:
+                    raise ValueError(f"{path}: duplicate stop {name!r}")
+                boundaries[name] = len(lines)
             if block["stop"] == stop:
                 if cutoff is not None:
                     raise ValueError(f"{path}: duplicate stop {stop!r}")
@@ -628,6 +638,23 @@ def _spoken_lines(path: Path, *, stop: str | None = None) -> list[str]:
     return lines
 
 
+def _sections(path: Path) -> list[dict[str, object]]:
+    boundaries: dict[str, int] = {}
+    lines = _spoken_lines(path, boundaries=boundaries)
+    if not boundaries:
+        raise ValueError(f"{path}: no stops found")
+
+    result: list[dict[str, object]] = []
+    start = 0
+    for stop, end in [*boundaries.items(), (None, len(lines))]:
+        if start == end:
+            raise ValueError(f"{path}: empty section after line {end}")
+        speech = [" ".join(line.split()) for line in lines[start:end]]
+        result.append({"stop": stop, "lines": speech})
+        start = end
+    return result
+
+
 @app.command()
 def narration(
     storyboard: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
@@ -639,12 +666,20 @@ def narration(
         str | None,
         typer.Option(help="Read up to a <!-- stop: NAME --> marker."),
     ] = None,
+    sections: Annotated[
+        bool,
+        typer.Option("--sections", help="All sections as JSON for the editor."),
+    ] = False,
 ) -> None:
-    """Print only what the viewer hears, without notes, cues or spoilers."""
-    if through is not None and stop is not None:
-        raise typer.BadParameter("Choose either --through or --stop.")
+    """Print spoken lines, optionally split at the prediction stops."""
+    if sum((through is not None, stop is not None, sections)) > 1:
+        raise typer.BadParameter("Choose one of --through, --stop, --sections.")
 
     try:
+        if sections:
+            typer.echo(json.dumps(_sections(storyboard), ensure_ascii=False))
+            return
+
         lines = _spoken_lines(storyboard, stop=stop)
     except ValueError as error:
         raise typer.BadParameter(str(error)) from error
@@ -1025,6 +1060,8 @@ def visual_audit(
     ] = False,
 ) -> None:
     """Audit narration pacing, clutter, and render dense visual sheets."""
+    from explainer_studio.audit import audit_scene
+
     report = audit_scene(scene_file, scene_name)
 
     typer.echo(

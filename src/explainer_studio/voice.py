@@ -20,14 +20,12 @@ import numpy as np
 import soundfile as sf
 from manimgx.audio import Speech, Word, timed
 
+from explainer_studio.defaults import (
+    DEFAULT_VOICE_DESIGN_INSTRUCTION as DEFAULT_VOICE_DESIGN_INSTRUCTION,
+)
+
 DEFAULT_SERVER_URL = "http://127.0.0.1:1923"
 
-DEFAULT_VOICE_DESIGN_INSTRUCTION = (
-    "A warm, plainspoken British man in his early thirties from London "
-    "talking quietly into a close podcast microphone. Level, matter-of-fact, "
-    "understated tone at a natural awake pace with brief pauses between "
-    "thoughts, dry broadcast booth acoustics."
-)
 DEFAULT_INSTRUCTION = ""
 DEFAULT_CFG_SCALE = 1.0
 DEFAULT_MODEL_FILE = "breeze-tts-2-q8_0.gguf"
