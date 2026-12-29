@@ -1,8 +1,9 @@
-"""Check generated Python files together without modifying them."""
+"""Check generated Python files together, optionally preparing them first."""
 
 import argparse
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 _CHECKS = (("ruff", "check"), ("ruff", "format", "--check"), ("ty", "check"))
 
@@ -16,8 +17,27 @@ def _run(command: tuple[str, ...]) -> subprocess.CompletedProcess[bytes]:
 def main() -> int:
     """Run all checks, show diagnostics in order and fail if any check fails."""
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--fix",
+        action="store_true",
+        help="Sort imports and format the named Python files before checking.",
+    )
     parser.add_argument("files", nargs="+", help="Python files to check")
-    files = parser.parse_args().files
+    args = parser.parse_args()
+    files = args.files
+
+    if args.fix:
+        for name in files:
+            path = Path(name)
+            if path.suffix != ".py" or path.is_symlink() or not path.is_file():
+                parser.error(f"--fix requires regular .py files: {name}")
+
+        # Finish both writes before the parallel readers start.
+        for step in (("check", "--select", "I001", "--fix"), ("format",)):
+            result = subprocess.run(["ruff", *step, "--", *files])
+            if result.returncode:
+                return result.returncode
+
     commands = [(*check, "--", *files) for check in _CHECKS]
 
     failed = False

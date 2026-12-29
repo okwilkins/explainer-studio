@@ -89,6 +89,39 @@ sys.exit(int(os.environ["FAIL"]) if sys.argv[1] == "check" else 0)
         assert (f"{tool} diagnostic" in result.stdout) == fail
 
 
+def test_prepare_python_files(tmp_path: Path) -> None:
+    calls = tmp_path / "calls"
+    for tool in ("ruff", "ty"):
+        _make_stub_exe(
+            tmp_path / tool,
+            """
+import pathlib, sys
+with (pathlib.Path(sys.argv[0]).parent / "calls").open("a") as f:
+    print(" ".join(sys.argv[1:]), file=f)
+""",
+        )
+    first = tmp_path / "one.py"
+    first.touch()
+    second = tmp_path / "two.py"
+    second.touch()
+    command = [sys.executable, SCRIPTS_DIR / "check_python.py", "--fix"]
+    env = {"PATH": str(tmp_path)}
+
+    invalid = subprocess.run([*command, first, tmp_path], env=env)
+
+    assert invalid.returncode == 2
+    assert not calls.exists()
+
+    subprocess.run([*command, first, second], env=env, check=True)
+
+    steps = calls.read_text().splitlines()
+    assert len(steps) == 5
+    assert steps[:2] == [
+        f"check --select I001 --fix -- {first} {second}",
+        f"format -- {first} {second}",
+    ]
+
+
 @pytest.fixture
 def fake_server(tmp_path: Path) -> Path:
     return _make_stub_exe(
