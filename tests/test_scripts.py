@@ -184,6 +184,37 @@ def test_voice_server_links_a_missing_model_and_reuses_it(
     assert json.loads(again.stdout) == result
 
 
+def test_low_vram_keeps_synthesis_on_gpu(model_env: dict[str, str]) -> None:
+    result = _run_server(["--low-vram", "--verbose", "--te-cpu"], env=model_env)
+
+    assert result.returncode == 0, result.stderr
+    args = json.loads(result.stdout)["argv"]
+    assert args[args.index("--te-cpu") :] == [
+        "--te-cpu",
+        "--no-warmup",
+        "--chunk-first",
+        "5",
+        "--chunk-max",
+        "5",
+        "--verbose",
+    ]
+    assert "--cpu" not in args
+    assert "--low-vram" not in args
+
+
+@pytest.mark.parametrize(
+    "option", ["--cpu", "--parallel", "--chunk-first", "--chunk-max=8"]
+)
+def test_low_vram_rejects_conflicts_before_setup(
+    tmp_path: Path, model_env: dict[str, str], option: str
+) -> None:
+    result = _run_server(["--low-vram", option], env=model_env)
+
+    assert result.returncode != 0
+    assert option in result.stderr
+    assert not (tmp_path / "args.json").exists()
+
+
 @pytest.mark.parametrize("status", [0, 2])
 def test_voice_server_requires_successful_setup_and_model(
     tmp_path: Path, model_env: dict[str, str], status: int

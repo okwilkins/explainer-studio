@@ -17,6 +17,10 @@ Give a fresh full `REVIEW_VISUALS` reviewer both replies, the brief, original fi
 
 For approval, link directly to the preview MP4 and the relevant source figures in the same message. Use `file://` links for local files. Explain what the drawing keeps or changes and why. Recommend an approach and show meaningful alternatives. Ask what to keep or simplify. Apply the agreed changes to words and actions together. Update the figure notes and remove stale staging notes. Recheck changed reasoning with a fresh reader. Lock `brief.md` only after resolving the story review's pending questions.
 
+## Voice server on a busy GPU
+
+If GPU memory is tight, use `breeze-voice-server --low-vram` when starting the server at Gate 3. This keeps speech generation on the GPU with a CPU text encoder and small fixed chunks. Check the server log for the backend and test a representative locked line before the batch. If allocation fails, check free memory and defer competing GPU work. Restart only an idle server you started. Resume from cached lines. A full CPU run can take much longer. Check the first clip's cost before committing to one.
+
 ## Gate 3. Build and check playback
 
 1. Check `http://127.0.0.1:1923/health` before starting `breeze-voice-server`. Start it only when offline. Once healthy, run `explainer doctor` and pre-warm locked lines into `voice/` one at a time. Wait for `"busy": false` before each request.

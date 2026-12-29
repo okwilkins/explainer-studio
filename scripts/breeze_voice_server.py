@@ -19,6 +19,28 @@ DEFAULT_IDLE_UNLOAD_S = "300"
 
 DEFAULT_VULKAN_ICD = "/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json"
 
+_LOW_VRAM_ARGS = (
+    "--te-cpu",
+    "--no-warmup",
+    "--chunk-first",
+    "5",
+    "--chunk-max",
+    "5",
+)
+
+
+def _server_options(args: Sequence[str]) -> list[str]:
+    if "--low-vram" not in args:
+        return list(args)
+
+    conflicts = {"--cpu", "--parallel", "--chunk-first", "--chunk-max"}
+    for arg in args:
+        if arg.partition("=")[0] in conflicts:
+            raise ValueError(f"Cannot combine --low-vram with {arg}.")
+
+    redundant = {"--low-vram", "--te-cpu", "--no-warmup"}
+    return [*_LOW_VRAM_ARGS, *(arg for arg in args if arg not in redundant)]
+
 
 @dataclass(frozen=True)
 class ServerConfig:
@@ -170,6 +192,7 @@ def prepare_launch(
     Raises:
         FileNotFoundError: If the server, model, or setup command is missing.
         subprocess.CalledProcessError: If model setup fails.
+        ValueError: If a flag conflicts with the low VRAM preset.
     """
     env_in = os.environ if environ is None else environ
     config = ServerConfig.from_env(env_in)
@@ -181,8 +204,16 @@ def prepare_launch(
 
     env_out = dict(env_in)
     if any(arg in ("-h", "--help") for arg in extra_args):
-        return config.server_bin, [config.server_bin, *extra_args], env_out
+        print(
+            "  --low-vram   CPU text encoder, GPU synthesis, fixed "
+            "five-frame chunks, no warmup",
+            file=sys.stderr,
+            flush=True,
+        )
+        flags = [arg for arg in extra_args if arg != "--low-vram"]
+        return config.server_bin, [config.server_bin, *flags], env_out
 
+    options = _server_options(extra_args)
     if not config.model_path.is_file():
         _setup_model(
             config,
@@ -209,7 +240,7 @@ def prepare_launch(
         "--lazy",
         "--idle-unload",
         config.idle_unload_s,
-        *extra_args,
+        *options,
     ]
     return config.server_bin, argv, env_out
 
@@ -229,7 +260,7 @@ def main(argv: Sequence[str] | None = None) -> None:
             return
 
         executable, cmd, env = prepare_launch(extra_args)
-    except (OSError, subprocess.CalledProcessError) as exc:
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         raise SystemExit(1) from exc
 
