@@ -55,14 +55,16 @@ Open OpenCode, OpenAI Codex, Google Antigravity, or another Agent Skills compati
   - Codex at `.codex/agents/feynman-reviewer.toml`
   - Antigravity at `.agents/agents/feynman-reviewer.md`
 
-For a research paper, the opening should stand alone. What is the underlying idea? Why use it? How does it work on one example? The film then follows the limitation, the authors' change, the evidence and its limits. Each discovery starts with something the viewer can try. The drawing gives them time to predict a step before the narrator reveals it.
+For a research paper, the opening should stand alone. What is the underlying idea? Why use it? How does it work on one example? The film then follows the limitation, the authors' change, the evidence and its limits.
+
+The narrator supplies a rule the viewer needs and leaves a consequence for them to discover in the drawing. Can they explain the action without the new term? Where does the analogy break? A fresh reader tries a new example that defeats an easy shortcut. This checks what the script supports. Only a test with viewers can show what they learned.
 
 The workflow has four stages. You approve the story first. The words and drawings can change together until the visual review resolves any gaps.
 
-1. **Gate 0. Web research and brief shaping.** The agent searches the web for current primary sources, ingests any supplied arXiv paper, PDF, or codebase, writes `videos/<slug>/research.md` with two to four vetted optional side topics, and asks one concise question batch to lock sources, depth, runtime, and side topics.
-2. **Gate 1. Storyboard swarm and user story approval.** `feynman-reviewer` plans the story roles. Parallel workers draft scripts under `videos/<slug>/candidates/`. A fresh reviewer reads each script in stages and tries a new case using the explanation. The full review checks the reasoning against the sources. You see the proposed opening, story and conclusion before approving `videos/<slug>/brief.md`.
-3. **Gate 2. Key-beat styleframe race and user visual approval.** `feynman-reviewer` plans bespoke visual directions and a do-not-draw list in `videos/<slug>/visual-plan.md`. Parallel builders create fast silent `styleframes.py` previews for two to three signature beats with zero TTS calls, run `explainer visual-audit --strict`, and show you clickable PNG sheets so you pick the visual look before coding the full video.
-4. **Gate 3. Full scene build, voice synthesis, audit, and render.** After you approve the styleframes, the agent generates the narration, builds `videos/<slug>/scene.py` and runs `explainer visual-audit --strict`. A fresh reviewer checks whether the draft frames and spoken words support the conclusion before the film gives it away. The agent then renders the 1080p60 MP4 and `.srt` captions.
+1. **Gate 0. Research.** The agent verifies primary sources, records them in `videos/<slug>/research.md` and asks about scope and audience.
+2. **Gate 1. Story.** `feynman-reviewer` plans competing approaches. Writers draft scripts under `videos/<slug>/candidates/`. You see the opening, reasoning and conclusion before approving `brief.md`.
+3. **Gate 2. Drawing.** The reviewer picks the hardest steps to prototype. Builders create silent previews, run `explainer visual-audit --strict` and show you the images before recording.
+4. **Gate 3. Film.** The agent records the lines, builds `scene.py` and audits the scene. A fresh reviewer checks what a viewer could infer before each key reveal in the draft. The agent then renders the 1080p60 MP4 and `.srt` captions.
 
 To run each stage directly inside `nix develop`, use the `explainer` CLI:
 

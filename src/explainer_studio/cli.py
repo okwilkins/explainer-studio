@@ -305,25 +305,20 @@ def new(
     if not brief_path.exists():
         brief_path.write_text(
             f"# {heading}\n\n"
-            "## Central idea in one sentence\n\n"
-            "## What the viewer knows and what to teach\n\n"
+            "## Opening question and plain answer\n\n"
+            "What can the viewer already do? What should they be able "
+            "to explain without the new term?\n\n"
             "## Foundations\n\n"
             "What is the idea? Why choose it over the alternative? "
-            "How does one input become the output?\n\n"
-            "## Worked example, starting method and its cost\n\n"
-            "## What changes and why it works\n\n"
-            "## Evidence, meaning and limits\n\n"
-            "## Answer to the opening question\n\n"
-            "## Misconception to correct\n\n"
-            "## Freshman level visual mechanism\n\n"
-            "## Fixed color and zone map\n\n"
+            "How does it work on one example? Where does the analogy "
+            "break?\n\n"
             "## Named beats\n\n"
-            "Pair literal self.say() calls in Python fences with notes "
-            "outside them. What can the viewer try? Show the evidence, "
-            "pause for a prediction and reveal the result. "
-            "Place a named stop between fences before each key reveal.\n\n"
+            "Pair literal self.say() calls in Python fences with drawing "
+            "notes outside them. Supply the rule. Leave a consequence for "
+            "the viewer. Move each stop between fences before its reveal.\n\n"
             "<!-- stop: foundations -->\n\n"
-            "Revise words and drawings together through visual review.\n",
+            "Follow the example through the change. What does the evidence "
+            "settle? Answer the opening question aloud.\n",
             encoding="utf-8",
         )
 
