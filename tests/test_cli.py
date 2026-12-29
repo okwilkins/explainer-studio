@@ -52,6 +52,49 @@ self.say("Earlier words supplied the memory.")
     assert runner.invoke(cli.app, [*args, "--through", "0"]).exit_code == 2
 
 
+def test_named_stop_tracks_revisions_without_revealing_answer(
+    tmp_path: Path,
+) -> None:
+    script = tmp_path / "brief.md"
+    draft = (
+        '```python\nself.say("What comes [next]?")\n```\n'
+        "<!-- stop: predict -->\n"
+        '```python\nself.say("The answer.")\n```\n'
+    )
+    args = ["narration", str(script), "--stop", "predict"]
+    script.write_text(draft)
+
+    first = runner.invoke(cli.app, args)
+    script.write_text('self.say("Start here.")\n' + draft)
+    revised = runner.invoke(cli.app, args)
+
+    assert first.exit_code == revised.exit_code == 0
+    assert first.output == "What comes next?\n"
+    assert revised.output == "Start here.\nWhat comes next?\n"
+    assert runner.invoke(cli.app, [*args, "--through", "1"]).exit_code == 2
+
+
+@pytest.mark.parametrize(
+    "markers",
+    [
+        "```text\n<!-- stop: test -->\n```",
+        "<!-- stop: test -->\n<!-- stop: test -->",
+        "<!-- stop: testing -->",
+    ],
+)
+def test_invalid_stop_withholds_script(tmp_path: Path, markers: str) -> None:
+    script = tmp_path / "brief.md"
+    script.write_text(f'self.say("Start.")\n{markers}\nself.say("Secret.")')
+
+    result = runner.invoke(
+        cli.app, ["narration", str(script), "--stop", "test"]
+    )
+
+    assert result.exit_code == 2
+    assert "stop" in result.output
+    assert "Secret" not in result.output
+
+
 @pytest.mark.parametrize(
     ("source", "error"),
     [

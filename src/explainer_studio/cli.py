@@ -532,19 +532,31 @@ def _report_presence(path: Path) -> None:
     typer.echo(f"{path.name}: {status} ({path})")
 
 
-def _spoken_lines(path: Path) -> list[str]:
+def _spoken_lines(path: Path, *, stop: str | None = None) -> list[str]:
     """Read literal narration in storyboard order without executing Python."""
     lines: list[str] = []
+    cutoff: int | None = None
     text = path.read_text(encoding="utf-8")
     # Older storyboards put individual calls in Markdown lists or plain text.
     blocks = re.finditer(
         r"^[ \t]*```(?P<lang>[^\n]*)\n(?P<code>.*?)^[ \t]*```[ \t]*$"
+        r"|^[ \t]*<!-- stop: (?P<stop>[\w-]+) -->[ \t]*$"
         r"|^[ \t]*(?:[-*][ \t]+)?`?(?P<single>self\.say\([^\n`]*\))"
         r"(?:`[^\n]*)?[ \t]*$",
         text,
         re.MULTILINE | re.DOTALL,
     )
     for block in blocks:
+        if block["stop"]:
+            if block["stop"] == stop:
+                if cutoff is not None:
+                    raise ValueError(f"{path}: duplicate stop {stop!r}")
+                cutoff = len(lines)
+            continue
+
+        if cutoff is not None:
+            continue
+
         if block["lang"] and block["lang"].strip() not in {"python", "py"}:
             continue
         group = "single" if block["single"] else "code"
@@ -570,6 +582,8 @@ def _spoken_lines(path: Path) -> list[str]:
                     )
             lines.append(" ".join(spoken.split()))
 
+    if stop is not None and cutoff is None:
+        raise ValueError(f"{path}: missing stop {stop!r}")
     if not lines:
         raise ValueError(f"{path}: no self.say() lines found")
     return lines
@@ -582,10 +596,17 @@ def narration(
         int | None,
         typer.Option(min=1, help="Stop after this many spoken lines."),
     ] = None,
+    stop: Annotated[
+        str | None,
+        typer.Option(help="Read up to a <!-- stop: NAME --> marker."),
+    ] = None,
 ) -> None:
     """Print only what the viewer hears, without notes, cues or spoilers."""
+    if through is not None and stop is not None:
+        raise typer.BadParameter("Choose either --through or --stop.")
+
     try:
-        lines = _spoken_lines(storyboard)
+        lines = _spoken_lines(storyboard, stop=stop)
     except ValueError as error:
         raise typer.BadParameter(str(error)) from error
 
