@@ -12,6 +12,8 @@ Launch all planned workers together before reading any results. Give each a self
 
 Each worker searches beyond the supplied material. Open the originals. Record what each source establishes, its author, URL and timestamp, page or section. For local code cite the revision, file and lines. For teaching examples, trace how the educator introduces the problem, demonstrates the mechanism and lets the viewer predict a consequence. Never invent a spoken or visual analogy. Return the path, key finding, conflicting evidence and any gaps. Distinguish an unsuccessful search from a source you couldn't access.
 
+Write each finding once. Use a short entry with the claim, evidence location and limit. Group claims that share a source. Link the saved calculation or figure beside the entry. Skip search diaries and paper summaries. Give each calculation one owner. The orchestrator can check it against the original inputs while the remaining searches run.
+
 ## Inspect figures before choosing examples
 
 Search for how experts draw each difficult step, including explanations that use a different example. Look at promising figures in the supplied material and outside sources before narrowing the list. A caption or the text in `source.md` cannot establish what the viewer sees.
@@ -26,7 +28,7 @@ In the worker report, link each useful view and describe what its layout lets th
 
 Collect every result. Compare the reports with the plan. Retry missing work or incomplete citations once with a different search. Record remaining gaps. Count copies of one source once. Open the strongest visual candidates before choosing examples. Reopen the original passages and figures behind every retained claim and example. Check dates, versions and measurement conditions. Recalculate numbers in Python. Resolve disagreements against primary evidence. Omit unsupported claims. If the central question remains unresolved, narrow it to what the evidence supports or report the blocker before drafting.
 
-Keep `research.md` short. Use these headings:
+Write `research.md` once after checking the reports. Include the facts, source locations and figure choices needed to draft the story. Link to the worker's entry for supporting detail. Record later changes beside the affected claim. Use these headings:
 
 - **Coverage and gaps.** Link the plan and reports. State what each search settled and what remains uncertain.
 - **Core verified facts and numbers.** Pair each claim with a source location or calculation. Trace one example through the baseline, its purpose, cost and proposed change. For measurements record the comparison, units, conditions and limits. Separate experiments and label toy rules.

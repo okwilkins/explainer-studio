@@ -17,6 +17,8 @@ Open the supplied views for the relevant steps. If a view is inaccessible, repor
 
 What should the viewer be able to work out? Which facts and teaching examples would let them do it? Split those questions into independent searches that can start together. Cover primary evidence and competing explanations. Separately seek how educators teach the hardest step in lectures, textbooks, videos or illustrated lessons. Look for sourced demonstrations, analogies and their limits. Vary the search terms and sources by topic. Give each worker a question, a search strategy, the evidence that would settle it and a unique `research/<name>.md` path. Return the smallest roster that covers the questions.
 
+Set a stopping condition for each search. Close it when the worker can cite the deciding evidence, explain its limits and meet the figure requirements. Follow additional leads only to resolve a gap or conflict.
+
 Assign a search for how experts draw each difficult step. Require workers to inspect promising original figures before selecting examples. Ask for the exact view, what the viewer can infer from the layout and the choice described in "Choose a figure" in `pedagogy.md`.
 
 ## PLAN_STORYBOARD_SWARM
@@ -24,6 +26,8 @@ Assign a search for how experts draw each difficult step. Require workers to ins
 Read the supplied research, scope and source. Choose a runtime that fits the user's goal. State what the viewer knows, where they need help and what they should work out. Describe the foundations the opening must teach and the rival explanation worth testing. Respect the user's examples and exclusions.
 
 Choose the smallest set of distinct approaches. Assign each worker a filename, a decision for the viewer and a trap to avoid. Link the relevant figures and name the relationships each approach should preserve. Never invent analogies. Use verified teaching sources or show the mechanism directly. Vary the reasoning, even when drafts share an example.
+
+Identify the first beat where the approaches differ and where they rejoin. Assign shared beats once. State which parts of the story each candidate must supply for a complete first reading.
 
 ## REVIEW_STORYBOARDS
 
@@ -39,6 +43,8 @@ Exclude unsupported or misleading stories. If none qualify, return `REFRAME` wit
 ## PLAN_VISUAL_SWARM
 
 Read the brief and story review. Pick the fewest beats that test the hardest inference and its consequence. Include the point where an old rule fails when relevant. Name the spoken cue, what must remain visible and what to withhold. Choose the roster and assign unique folders. Vary how the eye can follow the reasoning. List clutter to avoid.
+
+For each extra sequence, name the decision the earlier sequence cannot settle. Leave the rest for the narrated draft.
 
 When a source layout helps and the intended use is permitted, include a prototype that uses it directly or recreates its useful structure. Pass on the figure note and any changes needed for accuracy. If the choice is close, have builders test the original and a redraw at the same size and cue.
 
