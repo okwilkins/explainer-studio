@@ -709,7 +709,7 @@ def frames(
         bool, typer.Option("--captions", help="Print the matching SRT cue.")
     ] = False,
 ) -> None:
-    """Extract full resolution PNG frames at given timestamps."""
+    """Extract the PNG frame visible at each requested millisecond."""
     resolved = video_file.expanduser().resolve()
     cues = _read_captions(resolved.with_suffix(".srt")) if captions else []
     target_dir = (
@@ -724,17 +724,19 @@ def frames(
             continue
 
         try:
-            sec = parse_timestamp(raw)
+            sec = round(parse_timestamp(raw), 3)
         except ValueError as exc:
             raise typer.BadParameter(str(exc)) from exc
-        label = f"{sec:07.2f}".replace(".", "_")
+        # Keep existing centisecond paths when the third digit is zero.
+        stamp = f"{sec:08.3f}"
+        label = stamp.removesuffix("0").replace(".", "_")
         out_png = target_dir / f"{resolved.stem}_{label}s.png"
 
         with TemporaryDirectory(dir=target_dir) as temp:
             frame = Path(temp) / "frame.png"
-            # ManimGX holds stills across timestamps. Keep the preceding frame
-            # and sample the millisecond requested, even during the last hold.
-            sample = f"settb=1/1000,fps=1000:start_time={sec:.3f}:round=up"
+            # Let fps round the original presentation times up. Rounding to
+            # milliseconds first can reveal the next frame too early.
+            sample = f"fps=1000:start_time={stamp}:round=up"
             subprocess.run(
                 [
                     "ffmpeg",
@@ -744,7 +746,7 @@ def frames(
                     "-copyts",
                     "-start_at_zero",
                     "-ss",
-                    f"{sec:.3f}",
+                    stamp,
                     "-noaccurate_seek",
                     "-i",
                     str(resolved),
@@ -761,10 +763,10 @@ def frames(
                 raise typer.Exit(code=1)
             frame.replace(out_png)
 
-        typer.echo(f"{format_timestamp(sec)} -> {out_png}")
+        minutes, seconds = divmod(sec, 60)
+        typer.echo(f"{int(minutes):02d}:{seconds:06.3f} -> {out_png}")
         if captions:
-            at = round(sec, 3)
-            active = [body for start, end, body in cues if start <= at < end]
+            active = [body for start, end, body in cues if start <= sec < end]
             typer.echo("  " + (" ".join(active) or "[no caption]"))
 
 

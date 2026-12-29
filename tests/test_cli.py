@@ -196,6 +196,34 @@ def test_doctor_checks_launcher_icd(
     )
 
 
+def test_frames_keep_separate_samples_across_a_reveal(tmp_path: Path) -> None:
+    video = tmp_path / "question.mp4"
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=black:size=64x64:rate=30:duration=2",
+            "-vf",
+            "drawbox=color=white:t=fill:enable='gte(n,31)'",
+            str(video),
+        ],
+        check=True,
+    )
+
+    # The first white frame starts at 31 / 30 seconds, after 1.033.
+    result = runner.invoke(cli.app, ["frames", str(video), "1.032,1.033,1.034"])
+
+    assert result.exit_code == 0, result.output
+    paths = [Path(row.split(" -> ")[1]) for row in result.output.splitlines()]
+    assert len(set(paths)) == 3
+    before, last_black, first_white = (path.read_bytes() for path in paths)
+    assert before == last_black != first_white
+
+
 def test_frames_extracts_held_frame_and_rejects_eof(tmp_path: Path) -> None:
     video = tmp_path / "demo.mp4"
     subprocess.run(
