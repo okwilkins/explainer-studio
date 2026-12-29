@@ -145,6 +145,22 @@ def test_frames_extracts_held_frame_and_rejects_eof(tmp_path: Path) -> None:
     first, second, held = sorted(frames.glob("*.png"))
     assert first.read_bytes() != second.read_bytes() == held.read_bytes()
 
+    args = ["frames", str(video), "0.9,1,1.5", "--captions"]
+    assert runner.invoke(cli.app, args).exit_code == 2
+    video.with_suffix(".srt").write_text(
+        "1\n00:00:00,000 --> 00:00:01,000\nFirst\npass.\n\n"
+        "2\n00:00:01,000 --> 00:00:01,500\nSecond pass.\n"
+    )
+
+    result = runner.invoke(cli.app, args)
+
+    assert result.exit_code == 0, result.output
+    assert result.output.splitlines()[1::2] == [
+        "  First pass.",
+        "  Second pass.",
+        "  [no caption]",
+    ]
+
     stale = frames / "demo_0003_00s.png"
     stale.write_bytes(b"previous")
     result = runner.invoke(cli.app, ["frames", str(video), "3"])

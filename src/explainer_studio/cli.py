@@ -638,6 +638,31 @@ def beats(
         )
 
 
+def _read_captions(path: Path) -> list[tuple[float, float, str]]:
+    """Read the timed cues from a ManimGX SRT file."""
+    try:
+        text = path.read_text(encoding="utf-8-sig").strip()
+    except OSError as error:
+        raise typer.BadParameter(str(error)) from error
+
+    cues = []
+    for block in re.split(r"\n\s*\n", text):
+        try:
+            number, interval, body = block.split("\n", 2)
+            start, end = (
+                parse_timestamp(stamp.replace(",", "."))
+                for stamp in interval.split(" --> ")
+            )
+            if not number.isdigit() or start >= end or not body.strip():
+                raise ValueError
+        except ValueError as error:
+            raise typer.BadParameter(
+                f"Invalid caption {len(cues) + 1} in {path}"
+            ) from error
+        cues.append((start, end, " ".join(body.split())))
+    return cues
+
+
 @app.command()
 def frames(
     video_file: Annotated[Path, typer.Argument(exists=True, readable=True)],
@@ -648,9 +673,13 @@ def frames(
         ),
     ],
     out_dir: Annotated[Path | None, typer.Option("-o", "--out-dir")] = None,
+    captions: Annotated[
+        bool, typer.Option("--captions", help="Print the matching SRT cue.")
+    ] = False,
 ) -> None:
     """Extract full resolution PNG frames at given timestamps."""
     resolved = video_file.expanduser().resolve()
+    cues = _read_captions(resolved.with_suffix(".srt")) if captions else []
     target_dir = (
         out_dir.expanduser().resolve()
         if out_dir
@@ -701,6 +730,10 @@ def frames(
             frame.replace(out_png)
 
         typer.echo(f"{format_timestamp(sec)} -> {out_png}")
+        if captions:
+            at = round(sec, 3)
+            active = [body for start, end, body in cues if start <= at < end]
+            typer.echo("  " + (" ".join(active) or "[no caption]"))
 
 
 def _arm_slug(raw: str) -> str:
