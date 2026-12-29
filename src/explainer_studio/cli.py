@@ -13,6 +13,7 @@ import textwrap
 from bisect import bisect_right
 from dataclasses import dataclass
 from fractions import Fraction
+from itertools import batched
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Annotated
@@ -756,9 +757,15 @@ def _sample_mp4(
         if ms < stream["duration_ts"] * tick_ms
     }
     wanted = sorted(set(samples.values()))
-    if not wanted:
-        return {}
+    # Bound the FFmpeg filter's argument length and expression depth.
+    for batch in batched(wanted, 80, strict=False):
+        _decode_pictures(video, folder, batch, tick_ms)
+    return {ms: folder / f"{p}.png" for ms, p in samples.items()}
 
+
+def _decode_pictures(
+    video: Path, folder: Path, wanted: tuple[int, ...], tick_ms: Fraction
+) -> None:
     # Name files by timestamp so a missing picture can never shift the
     # remaining captions onto the wrong images.
     selection = "+".join(f"eq(pts,{p})" for p in wanted)
@@ -793,7 +800,6 @@ def _sample_mp4(
         ],
         check=True,
     )
-    return {ms: folder / f"{p}.png" for ms, p in samples.items()}
 
 
 @app.command()

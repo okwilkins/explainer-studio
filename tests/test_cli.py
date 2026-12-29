@@ -265,6 +265,31 @@ def test_frames_batch_in_request_order_across_a_hold(tmp_path: Path) -> None:
     assert paths[0].read_bytes() != paths[1].read_bytes()
 
 
+def test_large_review_keeps_timestamps_across_batches(tmp_path: Path) -> None:
+    video = tmp_path / "long.mp4"
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc=size=32x32:rate=25:duration=11",
+            str(video),
+        ],
+        check=True,
+    )
+    times = [i * 40 for i in range(257)]
+
+    samples = cli._sample_mp4(video, times, tmp_path)
+
+    assert samples is not None
+    assert sorted(samples) == times
+    assert len(set(samples.values())) == 257
+    assert all(path.is_file() for path in samples.values())
+
+
 def test_frames_extracts_held_frame_and_rejects_eof(tmp_path: Path) -> None:
     video = tmp_path / "demo.mp4"
     subprocess.run(
