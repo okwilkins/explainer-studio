@@ -12,6 +12,7 @@ Run all commands inside `nix develop` from the repository root. Never create a `
 - Focused loops inside `nix develop`:
   - Format: `nixfmt flake.nix nix/*.nix && ruff format src scripts tests`
   - Lint and typecheck: `ruff check src scripts tests && ty check src scripts tests`
+  - Generated Python: `python scripts/check_python.py videos/<slug>/scene.py <other changed files>` runs Ruff lint, formatting checks and ty together. Give it all changed Python files in one call. Run it again after edits.
   - All tests: `pytest -q`
   - Single test: `pytest -q tests/test_audit.py -k test_audit_flags_text_and_stage_clutter`
   - Pre-render visual gate: `explainer visual-audit videos/<slug>/scene.py --strict`
