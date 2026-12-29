@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import struct
+from pathlib import Path
 from unittest.mock import patch
 
 import httpx
@@ -12,13 +13,16 @@ import pytest
 import soundfile as sf
 from manimgx.audio import Speech, Word
 from manimgx.audio.sound import _identity
+from typer.testing import CliRunner
 
+from explainer_studio.cli import app
 from explainer_studio.voice import (
     BreezeVoice,
     align_words_to_script,
     build_speech_payload,
     fix_streaming_wav_header,
     normalize_wav_loudness,
+    review_transcript,
     synthesize_wav,
     wav_duration_seconds,
 )
@@ -151,6 +155,51 @@ def test_cache_distinguishes_processing_profiles() -> None:
     ]
 
     assert len({_identity(profile) for profile in profiles}) == len(profiles)
+
+
+def test_warm_voice_reuses_scene_cache_and_alignment(tmp_path: Path) -> None:
+    brief = tmp_path / "brief.md"
+    brief.write_text('self.say("Same  [word].")\n' * 2)
+    pieces = [("Same", 0.0, 0.4), ("bird.", 0.4, 0.8)]
+    args = ["warm-voice", str(brief), "--transcripts"]
+    runner = CliRunner()
+
+    with (
+        patch("explainer_studio.voice.check_server_health") as health,
+        patch("time.sleep") as sleep,
+        patch("explainer_studio.voice.synthesize_wav") as synth,
+        patch("explainer_studio.voice.transcribe_words") as transcribe,
+    ):
+        health.side_effect = [{"busy": True}, {"busy": False}]
+        synth.return_value = _make_wav_bytes()
+        transcribe.return_value = pieces
+        with pytest.warns(RuntimeWarning, match="Pronunciation"):
+            first = runner.invoke(app, args)
+        replay = runner.invoke(app, args)
+
+    assert first.exit_code == replay.exit_code == 0
+    assert replay.output.count("heard: Same bird.") == 2
+    assert synth.call_args.args == ("Same  word.",)
+    assert health.call_count == 2
+    sleep.assert_called_once_with(0.5)
+    synth.assert_called_once()
+    transcribe.assert_called_once()
+    warm = BreezeVoice(wait_for_slot=True, transcript_dir=tmp_path)
+    assert _identity(warm) == _identity(BreezeVoice())
+
+
+def test_transcript_follows_audio_and_model(tmp_path: Path) -> None:
+    with patch("explainer_studio.voice.transcribe_words") as transcribe:
+        transcribe.return_value = [("word", 0, 1)]
+        for audio, model in [
+            (b"first", "base.en"),
+            (b"first", "base.en"),
+            (b"retake", "base.en"),
+            (b"retake", "small.en"),
+        ]:
+            assert review_transcript(audio, model, tmp_path) == "word"
+
+    assert transcribe.call_count == 3
 
 
 def test_busy_server_reports_exhausted_attempts() -> None:

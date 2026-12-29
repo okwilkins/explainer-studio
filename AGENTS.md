@@ -16,6 +16,7 @@ For repeated commands in one worktree, run `nix develop -c bash scripts/prepare-
   - Lint and typecheck: `ruff check src scripts tests && ty check src scripts tests`
   - All tests: `pytest -q`
   - Single test: `pytest -q tests/test_audit.py -k test_audit_flags_text_and_stage_clutter`
+  - After script approval: `explainer warm-voice videos/<slug>/brief.md --transcripts` waits for a free slot on each cache miss and reuses the alignment transcript for review.
   - Pre-render visual gate: `explainer visual-audit videos/<slug>/scene.py --strict`
   - Draft or final render: `explainer render videos/<slug>/scene.py --draft` or `explainer render videos/<slug>/scene.py`
 

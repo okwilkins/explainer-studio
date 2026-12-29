@@ -65,6 +65,8 @@ Inspect the smallest labels in an actual frame with captions. The layout check c
 
 ## Word synced narration and sections
 
+Use `explainer warm-voice <brief.md> --transcripts` for the locked script. It waits for a free slot on each cache miss and saves what Whisper heard during alignment. Resume with the same command after an interruption. Review those readings before requesting retakes. Check the mixed movie separately. A fully cached script needs no voice server.
+
 Call `self.next_section("<beat_name>")` for the opening beat, and `self.transition_to_beat("<beat_name>", self.header)` between later beats. `transition_to_beat` holds the finished beat (`0.85 s`), fades out the old objects (`0.50 s`), starts the next section, and pauses (`0.55 s`) before the narrator speaks again.
 
 Use bracketed spans in `self.say()` with one animation per bracket pair. Brackets do not nest and are not spoken. `ExplainerScene.say()` appends a natural `0.45 s` breath after each line (`pause_after=0.45`), which you can override per line when needed.
