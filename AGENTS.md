@@ -14,7 +14,7 @@ For repeated commands in one worktree, run `nix develop -c bash scripts/prepare-
 - Focused loops inside `nix develop`:
   - Format: `nixfmt flake.nix nix/*.nix && ruff format src scripts tests`
   - Lint and typecheck: `ruff check src scripts tests && ty check src scripts tests`
-  - Generated Python: `python scripts/check_python.py videos/<slug>/scene.py <other changed files>` runs Ruff lint, formatting checks and ty together. Give it all changed Python files in one call. Run it again after edits.
+  - Generated Python: `python scripts/check_python.py --fix videos/<slug>/scene.py <other new files>` sorts imports and formats the files before running Ruff and ty. Use `--fix` only for new files you own. Omit it for reviews and existing files. Check import order when imports have side effects. For long narration, split the string into adjacent literals and preserve every space and cue. Use `strict=True` for `zip` when both sequences must have equal length. Rerun the checks after edits.
   - All tests: `pytest -q`
   - Single test: `pytest -q tests/test_audit.py -k test_audit_flags_text_and_stage_clutter`
   - After script approval: `explainer warm-voice videos/<slug>/brief.md --transcripts` waits for a free slot on each cache miss and reuses the alignment transcript for review.
