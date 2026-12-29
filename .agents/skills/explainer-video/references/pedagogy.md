@@ -9,10 +9,18 @@ Use these rules when you plan `brief.md` and design the visuals for `scene.py`.
 Never dump the viewer straight into a mechanism, an equation, or a rapid list of facts. A great explainer is a story of discovery that builds the picture from base principles one brick at a time.
 
 1. **Start in familiar ground.** Open with an everyday observation, a concrete question, or a simple object the viewer already understands. Let the viewer sit with the puzzle for a beat before introducing any technical idea.
-2. **Earn every new layer.** Never introduce a concept, ratio, or visual object until the previous beat creates a concrete question that demands it. Each beat should answer the exact "wait, why?" left hanging by the beat before it.
+2. **Earn every new layer.** Let the viewer try a plausible answer. Show where it falls short. Demonstrate the missing step before naming it. When the question changes, say what the previous answer leaves unresolved. Keep the same person making the decision or make the handover explicit.
 3. **Give the story the runtime it deserves.** Videos are not capped under two minutes. A focused single idea usually takes 2 to 5 minutes, a conceptual mechanism takes 4 to 8 minutes, and a full research paper or codebase walkthrough takes 8 to 15 minutes, unless the user asks for a short clip. Take the time needed for the listener to think along with you.
 4. **State the central idea in one plain sentence.** Before writing a single beat, know the one simple mechanism underneath the whole story. If it takes jargon to state, dig deeper first.
 5. **Compute real numbers.** When the subject involves rates, probabilities, queues, signals, physics, or algorithms, compute the real values in Python. Never fake data by hand.
+
+## Work back from what the viewer should be able to do
+
+For each key conclusion, ask, "Could a different answer still fit everything the viewer has seen and heard so far?" Name one plausible alternative. Find the smallest observation that distinguishes the answers. If the viewer needs a rule to interpret that observation, show how to use the rule first. State any assumptions. Pause long enough to make the comparison before giving the answer.
+
+For example, a process stops when a running total reaches one. The total is 0.77. A gauge shows room for 0.23. Will the next step stop the process? A score of 0.10 would leave the total at 0.87. A score of 0.30 would take it to 1.07. Show the incoming score before filling the gauge. The remaining room alone cannot settle the question.
+
+Keep this test tied to the opening promise. A viewer learning to use a tool should be able to choose a next action and explain why. A viewer learning about uncertain evidence should be able to say which claims it supports and what remains unknown. Allow several supported answers. Test one new case during review. The film itself can tell a continuous story without a quiz.
 
 ## Teach a change through one example
 
@@ -35,7 +43,7 @@ AI tends to fill empty canvas with decorative shapes, clip-art icons, cartoon pe
 - **Simple beats clever.** If a clean curve, a moving dot, a pair of vectors, or a simple geometric transform teaches the mechanism clearly, do not add a particle simulation or extra subplot.
 - **Keep the example recognisable.** Say what each row, column and arrow represents when it appears. Show the direction of one transfer before drawing the rest. Keep the input and necessary labels visible while the mechanism changes. Introduce a symbol beside its concrete referent before substituting it. Dim secondary context with `OPACITY_CONTEXT` and remove it once the comparison is complete.
 - **Never speak over an empty stage.** Bring the beat's opening visual onto the screen before `self.say()` starts or on its first one to three spoken words. A bare title over an empty screen fails visual review.
-- **Symbols and geometry over text boxes.** Prefer clean geometry, curves, vectors, and color-linked `MathTex` over rounded-rectangle text slides. Keep on-screen text minimal (typically one to four short anchors visible at once, never a bulleted list).
+- **Draw what the viewer needs to inspect.** For a sentence, edit the actual words. For a user choice, show enough of the request to judge the reply. For quantities, use a common reference and scale. Use geometry when its movement, length or position lets the viewer infer something. Remove marks that only repeat a label or announce a result.
 - **Fixed visual identities.** Bind one color and one screen zone to each concept for the whole video:
   - `PRIMARY` (`#58C4DD`) for the main subject or input.
   - `SECONDARY` (`#83C167`) for the result, solution, or healthy state.

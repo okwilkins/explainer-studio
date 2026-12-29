@@ -28,7 +28,7 @@ Record all gathered material in `videos/<slug>/research.md` using five sections:
 2. **Primary sources.** Title, date, URL or path, and one factual sentence noting what each source establishes.
 3. **Common misconceptions.** Two to four plausible wrong guesses a curious listener holds, paired with the concrete fact that breaks each guess.
 4. **Optional side topics.** Two to four vetted side branches the user can choose to include or skip.
-5. **User scope decisions.** Filled after Step 4 with the user's chosen sources, depth, length, side topics, and tone notes.
+5. **User scope decisions.** After Step 4, record the user's choices. Give one task the viewer can already attempt and one they should be able to do unaided after watching. State what evidence would justify the answer. For a walkthrough, specify what the user could ask for or correct and why. For a paper, specify a prediction or comparison the viewer could explain.
 
 ## Step 4. Guide the user through one brief-shaping checkpoint
 

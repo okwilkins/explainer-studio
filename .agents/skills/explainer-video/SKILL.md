@@ -72,7 +72,7 @@ Follow `references/research-and-intake.md`.
 
 1. Run `explainer new <slug> --title "<Title>"` and ingest any user-supplied paper, PDF, or codebase with `explainer ingest`.
 2. Search the web and fetch primary sources to verify current facts, dates, measurements, and classic misconceptions. Do not rely on model memory for factual claims.
-3. Write `videos/<slug>/research.md`. State what the viewer already knows and what the video must teach. Keep the baseline, motivation and evidence in the core explanation. Offer two to four vetted side topics separately.
+3. Write `videos/<slug>/research.md`. State what the viewer can already do and what they should be able to work out unaided afterwards. Keep the baseline, motivation and evidence in the core explanation. Offer two to four vetted side topics separately.
 4. Show the user a short digest of the sources and optional side topics, then ask one concise question batch to confirm extra sources, depth, runtime, and which side topics to keep or drop. Record those decisions in `videos/<slug>/research.md`.
 
 ### Gate 1. Storyboard swarm and user story approval
@@ -81,7 +81,7 @@ Follow `references/storyboard-swarm.md`.
 
 1. Ask `feynman-reviewer` in `PLAN_STORYBOARD_SWARM` mode to read `research.md` and plan the natural runtime, base-principles entry point, worker count, and bespoke story roles in `videos/<slug>/storyboard-plan.md`.
 2. Fan out those parallel storyboard workers under `videos/<slug>/candidates/`. Every factual claim must trace to `research.md` or Python computation.
-3. Follow Phase C in `references/storyboard-swarm.md`. Test the narration in stages with `explainer narration` and fresh reviewers before sharing the sources. Run the full `REVIEW_STORYBOARDS` comparison and save `videos/<slug>/feynman-review.md`. Fix missing explanations before offering a winner.
+3. Follow Phase C in `references/storyboard-swarm.md`. Test the narration in stages with `explainer narration`. Give each fresh reader a new case before sharing the sources. Run the full `REVIEW_STORYBOARDS` comparison and save `videos/<slug>/feynman-review.md`. Fix missing explanations before offering a winner.
 4. **Pause for user taste.** Present the reviewer's User decision digest to the user, covering the winning beat-by-beat spine, standout ideas from competing arms, verified sources used, and clickable `file://` links to `feynman-review.md` and `candidates/*.md`. Apply any user changes, audit every `self.say()` line against `references/writing-style.md`, and lock `videos/<slug>/brief.md`.
 
 ### Gate 2. Key-beat styleframe race and user visual approval
@@ -91,7 +91,7 @@ Follow `references/visual-swarm.md`.
 1. Ask `feynman-reviewer` in `PLAN_VISUAL_SWARM` mode to read `brief.md`, choose the visual arm count and bespoke visual languages, name two to three signature key beats to prototype, and write an explicit do-not-draw list in `videos/<slug>/visual-plan.md`.
 2. Create the arms with `explainer visual-candidates <slug> <arm_1> <arm_2> ...`.
 3. Fan out parallel visual builders to write fast silent key-beat prototypes in `styleframes.py` using `self.wait()` instead of TTS for only those two to three signature beats. Every arm must pass `explainer visual-audit <arm>/styleframes.py --strict` and inspect its own rendered PNG sheets.
-4. Run `feynman-reviewer` in `REVIEW_VISUALS` mode on all arms' styleframe PNG sheets and save `videos/<slug>/visual-review.md`.
+4. Test the ordered frames before revealing the answer. Run `feynman-reviewer` in `REVIEW_VISUALS` mode on all arms' styleframe PNG sheets and save `videos/<slug>/visual-review.md`.
 5. **Pause for user taste.** Show the user the reviewer's User visual taste digest and clickable `file://` links to every arm's rendered PNG sheets. Let the user choose the winning visual direction, request grafts between arms, or veto cluttered elements before coding the full film or calling Breeze.
 
 ### Gate 3. Full scene build, voice synthesis, strict audit, and render
@@ -105,7 +105,7 @@ Follow `references/visual-swarm.md`.
 	```
 
 	Fix every warning, layout overlap, clutter defect, or text intrusion below `y = -2.95` until exit code is 0.
-4. Render a draft. Follow Phase D in `references/visual-swarm.md` to compare the narration with actual frames. Fix and repeat the draft check before the final render.
+4. Render a draft. Follow Phase D in `references/visual-swarm.md` to repeat the first viewing with actual frames and captions. Fix and repeat the draft check before the final render.
 
 	```sh
 	explainer render videos/<slug>/scene.py --draft
@@ -128,7 +128,7 @@ Use this loop when the user asks to revise a visual, clarify a step, or expand o
 1. Run `explainer beats videos/<slug>/scene.py` to find the target beat timestamps. Inspect the relevant PNGs with `explainer frames videos/<slug>/<Scene>.mp4 <timestamps> --captions`. For a confusing explanation, trace the first claim the viewer cannot follow back to the missing example, term or visual cue. Recheck the affected narration using Phase C in `references/storyboard-swarm.md`.
 2. Update the target `beat_<name>(self)` method or insert a deeper method such as `beat_02b_deep_dive(self)` with its own `self.next_section(...)`. Update `research.md` and `brief.md` if adding new verified facts.
 3. Keep untouched `self.say()` strings byte-identical so ManimGX replays unchanged clips from `videos/<slug>/voice/` without calling Breeze.
-4. Run `explainer visual-audit videos/<slug>/scene.py --strict`, inspect the changed PNG sheets, and re-run `explainer render videos/<slug>/scene.py`.
+4. Run `explainer visual-audit videos/<slug>/scene.py --strict` and inspect the changed PNG sheets. Repeat the draft check in Phase D of `references/visual-swarm.md` for affected inferences before the final render.
 
 ## Hard rules
 
@@ -136,7 +136,7 @@ Use this loop when the user asks to revise a visual, clarify a step, or expand o
 - Run web research and verify facts in `research.md` before storyboarding. Never invent explanations or quote stale numbers from model memory.
 - Pause at Gates 0, 1, and 2 so the user supplies taste on sources, story, and styleframes unless the user explicitly opts out.
 - Let `feynman-reviewer` choose the agent count and bespoke roles for both swarms instead of hardcoding fixed archetypes.
-- Build every explanation as a story from base principles with no artificial two-minute cap.
+- Start with a judgment the viewer can make. Before a key conclusion, check whether a competing answer still fits the evidence. Repair the earliest gap. Give the story time to teach the necessary steps.
 - Keep one focal object and at least 40 percent dark negative space on every frame. Delete decorative shapes and clip-art.
 - Follow the Google Python Style Guide in all Python files and obey `references/writing-style.md` in all prose and narration.
 - Always open and inspect rendered visual review PNGs before declaring a scene ready.

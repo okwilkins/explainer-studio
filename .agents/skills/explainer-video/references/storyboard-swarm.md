@@ -28,7 +28,7 @@ Every candidate file must contain five sections:
 
 1. **Central idea in one plain sentence.**
 2. **Base-principles starting ground and story arc** showing how each beat earns the next question instead of dumping the viewer in.
-3. **Minimal visual motif and fixed color and zone map.**
+3. **Evidence before each key conclusion.** Beside each cutoff, give the viewer's question, a plausible competing answer and the earlier line or visible change that distinguishes them. Keep these notes outside the Python fences. Specify what must stay recognisable across shots.
 4. **Named beats** such as `01_...` and `02_...`. Write the spoken `self.say("... [bracket] ...")` calls in Python fences in playback order. Use literal strings. Keep staging notes, quotes of rejected lines and citations outside the fences. Follow `references/writing-style.md`. Carry one worked example through the change and its outcome. Identify the last spoken line before the change and the last line before the results, counting calls from one.
 5. **Alternatives rejected** in two to three bullets.
 
@@ -37,6 +37,8 @@ If a worker drops out, proceed with the remaining candidates and note the dropou
 ## Phase C. Central Feynman review
 
 Run `explainer candidates <slug>` and resolve any extraction errors. Check the count against the calls in each script. Review the narration before the full comparison.
+
+After the scripts arrive, choose a case none of them answered. Change one relevant fact in the task from `research.md`. Verify the expected consequence against the sources or a calculation. Record it privately for the full comparison. Use the same test across candidates where possible. Test the central lesson even when the film uses another topic as an example.
 
 ### First viewing
 
@@ -48,13 +50,15 @@ explainer narration videos/<slug>/candidates/<agent_slug>.md --through N
 
 Wait for the reviewer to explain the starting method and the problem. Then send the lines up to the result using the next cutoff. Ask the reviewer to trace the example and predict the effect. Finally, send the rest of the narration and ask for the conclusion and its limits. Use natural question boundaries for other subjects. Skip duplicate cutoffs. Keep the first answers on record. Withhold source files, summaries, directing notes and other candidates throughout this step.
 
-If the client cannot isolate a fresh reader, record that limitation. Quote the exact earlier words that justify each answer and flag any inference that relies on outside knowledge.
+After the last reply, give the same reader only the new input. Ask what follows and why. Save the first reply verbatim with its supporting lines in `feynman-review.md`. Accept equivalent answers with evidence. A guess or a fact supplied by the reader cannot fill a gap. Record any indispensable visual evidence for Gate 2.
+
+If the client cannot isolate a fresh reader, record that limitation. Quote the exact earlier words that justify each answer and flag any inference that relies on outside knowledge. Describe agent reviews as checks on the script. Only report learner outcomes when actual learners took part.
 
 ### Full comparison
 
 Spawn a fresh `feynman-reviewer` in `REVIEW_STORYBOARDS` mode for the full comparison. Pass it:
 
-- First viewing answers and unresolved questions for each candidate
+- First viewing answers, the new case, verified reasoning and unresolved questions for each candidate
 - `videos/<slug>/research.md`
 - `videos/<slug>/storyboard-plan.md`
 - `videos/<slug>/source.md` when present
@@ -62,7 +66,7 @@ Spawn a fresh `feynman-reviewer` in `REVIEW_STORYBOARDS` mode for the full compa
 
 Save its report verbatim to `videos/<slug>/feynman-review.md`.
 
-If the verdict is `REFRAME`, repair the missing step and repeat Phase C on the revised material before showing the digest. Return to Phase B if the story needs a new approach.
+If the verdict is `REFRAME`, repair the earliest missing step and repeat Phase C with fresh readers and a new case before showing the digest. If all drafts miss the same step, revisit the shared assumptions in Phase A before commissioning more drafts.
 
 ## Phase D. User story taste checkpoint and `brief.md` lock
 
@@ -78,6 +82,6 @@ Skip this pause only if the user explicitly asked to run end to end without stop
 Once the user responds:
 
 1. Start from the approved winning base, or take it verbatim when `APPROVE_WHOLE` needs no edits.
-2. Fold in only the reviewer's and user's approved grafts by hand so every beat keeps one story voice and one visual motif.
+2. Fold in only the reviewer's and user's approved grafts by hand. Keep one story voice and a recognisable example.
 3. Audit every final `self.say()` line against `references/writing-style.md` and `videos/<slug>/research.md`.
 4. Write `videos/<slug>/brief.md` in the same narration format. Include a short `## Synthesis` note recording the roster, winning base, user and reviewer edits, and any dropouts. If edits changed the explanation, repeat the first viewing on the revised brief before voice synthesis.

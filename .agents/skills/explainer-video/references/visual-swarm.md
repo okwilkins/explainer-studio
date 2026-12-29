@@ -9,7 +9,7 @@ Never hardcode visual roles such as forcing a simulation or a spatial icon world
 1. Spawn one `feynman-reviewer` subagent in `PLAN_VISUAL_SWARM` mode and pass it `videos/<slug>/brief.md` and `videos/<slug>/feynman-review.md` when present.
 2. Save its returned charter verbatim to `videos/<slug>/visual-plan.md`. The charter defines:
    - The visual simplicity standard and negative-space target for this topic.
-   - Two to three signature key beats from `brief.md` to prototype first as silent styleframes.
+   - Two to three signature key beats from `brief.md`, including the point where a plausible first answer fails. Specify what viewers need to notice before they hear the answer.
    - The exact arm count, typically 2 to 4, and each arm's bespoke folder slug such as `01_<slug>` and `02_<slug>` and visual language.
    - An explicit do-not-draw list forbidding clutter traps for this topic.
 3. Create the arm directories and `voice/` symlinks:
@@ -35,12 +35,18 @@ Rules for `styleframes.py`:
 3. **Google Python style.** Keep lines within 80 characters, add clean docstrings, and compute real physics or data values in Python.
 4. **Audit and self-inspect.** Run `explainer visual-audit <arm>/styleframes.py --strict`, open every generated `*.visual_review*.png` sheet with the active client's image viewer, and fix every clutter warning, layout overlap, or awkward frame before reporting `PASS`.
 
-Each builder returns a five line summary stating `PASS` or `ISSUES`, visual design approach, `visual-audit` counts, review PNG paths, and `styleframes.py` path.
+Each builder returns a five line summary stating `PASS` or `ISSUES`, visual design approach, `visual-audit` counts, review PNG paths with the last frame before the answer, and `styleframes.py` path.
+
+### First viewing of frames
+
+For each arm, give a fresh `feynman-reviewer` in `REVIEW_VISUALS` mode the instruction `First viewing of frames`. Supply the audience's starting knowledge, the question, the spoken lines so far and ordered frames through the decisive observation. Withhold the brief, intended answer and later frames. Crop contact sheets to exclude spoilers. If a caption gives away the result, supply only the words heard by that instant alongside an uncaptioned frame.
+
+Ask what follows and which visible detail supports it. Save the first answer with the arm, frame or timestamp and spoken line in `visual-review.md`. If isolation is unavailable, record the limitation and try to support the opposite answer from the same evidence. A layout pass cannot establish meaning.
 
 ## Phase C. Central Feynman visual review and user taste checkpoint
 
-1. Spawn one fresh `feynman-reviewer` subagent in `REVIEW_VISUALS` mode. Pass it `videos/<slug>/brief.md`, `videos/<slug>/visual-plan.md`, every arm's `explainer visual-audit` output, and the exact paths to every arm's `*.visual_review*.png` sheets and `styleframes.py`.
-2. Save the reviewer's report verbatim to `videos/<slug>/visual-review.md`. For `REVISE_VISUALS`, repair the missing or confusing step and repeat the review before presenting a choice.
+1. Run the first viewing above. For the full review, give a fresh `feynman-reviewer` in `REVIEW_VISUALS` mode the first replies, `videos/<slug>/brief.md`, `videos/<slug>/visual-plan.md`, every arm's `explainer visual-audit` output, and the exact paths to every arm's `*.visual_review*.png` sheets and `styleframes.py`.
+2. Append the reviewer's report verbatim to `videos/<slug>/visual-review.md`. For `REVISE_VISUALS`, repair the missing or confusing step and repeat the review before presenting a choice. Reopen Gate 1 if the story needs to change.
 3. **Pause for user visual taste.** Present the reviewer's **User visual taste digest** along with clickable `file://` links to each arm's rendered PNG sheets and `visual-review.md`. Ask the user to approve the winning visual language, request specific grafts across arms, or flag shapes and layouts to simplify before building the full video.
 
 Skip this pause only if the user explicitly asked to run end to end without stopping.
@@ -53,5 +59,5 @@ Only after the user approves the visual direction from the styleframes:
 2. Expand the winning arm's approved visual language, reviewer grafts, and user taste edits into the complete `videos/<slug>/scene.py` using every `self.say()` line from `brief.md` byte-for-byte. Follow the Google Python Style Guide.
 3. Run `explainer visual-audit videos/<slug>/scene.py --strict` and inspect every generated `*.visual_review*.png` sheet with the active client's image viewer. Confirm zero warnings, zero layout problems, and calm uncluttered framing across every beat.
 4. Run `explainer render videos/<slug>/scene.py --draft`. Read the draft captions in order. Use the `.srt` to choose times when the example appears, immediately before and after the key change, and when the result appears. Run `explainer frames videos/<slug>/<Scene>.mp4 <timestamps> --captions`. Open the extracted PNGs. Include neighbouring cues when a sentence crosses a subtitle boundary.
-5. For each selected moment, point to what the voice describes. Check the first viewing questions in `feynman-review.md`. Can the viewer identify each input, see what changed and interpret the comparison before the next claim? Record the timestamp, spoken words and visible evidence in `visual-review.md`. A clean layout report alone cannot answer these questions.
+5. Repeat the first viewing above with the draft frames and captions. Check each pending inference in `feynman-review.md`. Compare the reply with the result and the sources. If the opposite answer still fits, identify the earliest missing detail. Record the verdict in `visual-review.md`.
 6. Repair any missing cue or explanation and repeat the draft check. Keep `brief.md` and the scene in sync. If a repair changes the agreed story, revisit Gate 1. Once the example and conclusion hold together, run `explainer render videos/<slug>/scene.py` for the final 1080p60 MP4 and `.srt` captions.
