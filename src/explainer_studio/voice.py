@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import difflib
+import hashlib
 import io
 import os
 import re
@@ -11,6 +12,8 @@ import time
 import warnings
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import httpx
 import numpy as np
@@ -305,6 +308,47 @@ def check_server_health(
     return data
 
 
+def _wait_for_slot(server_url: str) -> None:
+    deadline = time.monotonic() + 180
+    while check_server_health(server_url).get("busy") is not False:
+        if time.monotonic() >= deadline:
+            raise TimeoutError("Breeze stayed busy for three minutes.")
+        time.sleep(0.5)
+
+
+def review_transcript(
+    audio: bytes,
+    model: str,
+    directory: Path,
+    *,
+    heard: str | None = None,
+) -> str:
+    """Keep Whisper's original reading separate from aligned script words.
+
+    Args:
+        audio: The exact WAV bytes used for alignment.
+        model: The Whisper model used to transcribe them.
+        directory: Project directory for review transcripts.
+        heard: Existing recognition result, when warming a new clip.
+
+    Returns:
+        The recognized text, transcribing older clips once if necessary.
+    """
+    key = hashlib.sha256(model.encode() + b"\0" + audio).hexdigest()
+    path = directory / f"{key}.txt"
+    if heard is None:
+        if path.is_file():
+            return path.read_text(encoding="utf-8")
+        heard = " ".join(w for w, _, _ in transcribe_words(audio, model))
+
+    directory.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=directory) as tmp:
+        staged = Path(tmp) / path.name
+        staged.write_text(heard, encoding="utf-8")
+        staged.replace(path)
+    return heard
+
+
 def build_speech_payload(
     text: str,
     *,
@@ -401,9 +445,14 @@ class BreezeVoice:
     whisper_model: str = "base.en"
     timeout_s: float = field(default=120.0, repr=False)
     warn_below_match: float = field(default=0.80, repr=False)
+    wait_for_slot: bool = field(default=False, repr=False)
+    transcript_dir: Path | None = field(default=None, repr=False)
 
     def __call__(self, text: str) -> Speech:
         """Synthesizes, levels, and word-aligns a spoken narration string."""
+        if self.wait_for_slot:
+            _wait_for_slot(self.server_url)
+
         wav_bytes = synthesize_wav(
             text,
             voice=self.voice,
@@ -423,6 +472,14 @@ class BreezeVoice:
         duration = wav_duration_seconds(wav_bytes)
         pieces = transcribe_words(wav_bytes, self.whisper_model)
         report = align_words_to_script(text, pieces, duration)
+        if self.transcript_dir is not None:
+            review_transcript(
+                wav_bytes,
+                self.whisper_model,
+                self.transcript_dir,
+                heard=report.transcribed_text,
+            )
+
         if report.matched_ratio < self.warn_below_match:
             warnings.warn(
                 f"Pronunciation mismatch ({report.matched_ratio:.0%} matched). "

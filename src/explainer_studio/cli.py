@@ -594,7 +594,8 @@ def _spoken_lines(path: Path, *, stop: str | None = None) -> list[str]:
                         f"{path}:{offset + call.lineno}: "
                         "expected literal text in self.say()"
                     )
-            lines.append(" ".join(spoken.split()))
+            # ManimGX keys audio by the exact text, including whitespace.
+            lines.append(spoken)
 
     if stop is not None and cutoff is None:
         raise ValueError(f"{path}: missing stop {stop!r}")
@@ -624,7 +625,45 @@ def narration(
     except ValueError as error:
         raise typer.BadParameter(str(error)) from error
 
-    typer.echo("\n".join(lines[:through]))
+    typer.echo("\n".join(" ".join(line.split()) for line in lines[:through]))
+
+
+@app.command("warm-voice")
+def warm_voice(
+    storyboard: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    transcripts: Annotated[
+        bool, typer.Option("--transcripts", help="Show what Whisper heard.")
+    ] = False,
+    voice: str = "narrator",
+    seed: int = 42,
+) -> None:
+    """Warm the approved lines serially in the storyboard's voice directory."""
+    from manimgx.audio import cached
+
+    from explainer_studio.voice import BreezeVoice, review_transcript
+
+    try:
+        lines = _spoken_lines(storyboard)
+    except ValueError as error:
+        raise typer.BadParameter(str(error)) from error
+
+    folder = storyboard.parent / "voice"
+    readings = folder / "transcripts"
+    speaker = BreezeVoice(
+        voice=voice,
+        seed=seed,
+        wait_for_slot=True,
+        transcript_dir=readings if transcripts else None,
+    )
+    for number, text in enumerate(lines, 1):
+        speech = cached(speaker, text, folder)
+        typer.echo(f"{number}/{len(lines)} {speech.duration:.2f}s {text}")
+        if transcripts:
+            assert isinstance(speech.source, bytes)
+            heard = review_transcript(
+                speech.source, speaker.whisper_model, readings
+            )
+            typer.echo(f"  heard: {heard}")
 
 
 @app.command()
