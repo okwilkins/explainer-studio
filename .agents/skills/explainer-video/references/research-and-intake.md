@@ -24,6 +24,22 @@ Search for how experts draw each difficult step, including explanations that use
 
 In the worker report, link each useful view and describe what its layout lets the viewer work out. Apply "Choose a figure" in `pedagogy.md` and record the recommendation. Identify any permission or credit requirements. For read-only reviewers, point to a local PDF page or save permitted images under `research/<name>/`.
 
+### Inspect an interactive figure with a local browser
+
+If you launch Chromium, give each worker a fresh temporary profile. Keep the browser's `TMPDIR` short. A deep project path can exceed the Unix socket limit before the page loads. Use the shell's temporary directory for browser state and save the evidence under `research/<name>/`.
+
+If a Node probe closes the browser through its control connection, the child can exit on a signal before cleanup. `exitCode` then stays null. Check both fields before waiting, or the probe can wait for a second exit and finish with status 13.
+
+```js
+if (browser.exitCode === null && browser.signalCode === null) {
+  const exited = once(browser, "exit")
+  browser.kill("SIGTERM")
+  await exited
+}
+```
+
+Import `once` from `node:events`. Confirm that each saved view opens at the exact path you give the reviewer.
+
 ## Check and combine
 
 Collect every result. Compare the reports with the plan. Retry missing work or incomplete citations once with a different search. Record remaining gaps. Count copies of one source once. Open the strongest visual candidates before choosing examples. Reopen the original passages and figures behind every retained claim and example. Check dates, versions and measurement conditions. Recalculate numbers in Python. Resolve disagreements against primary evidence. Omit unsupported claims. If the central question remains unresolved, narrow it to what the evidence supports or report the blocker before drafting.
