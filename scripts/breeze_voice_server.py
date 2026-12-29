@@ -11,7 +11,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-DEFAULT_MODEL_FILE = "breeze-tts-2-f16.gguf"
+DEFAULT_MODEL_FILE = "breeze-tts-2-q8_0.gguf"
 
 DEFAULT_SERVER_HOST = "127.0.0.1"
 DEFAULT_SERVER_PORT = "1923"
