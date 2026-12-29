@@ -6,6 +6,8 @@ Paths below are relative to `videos/<slug>/`. For a finished user script, skip c
 
 Give `feynman-reviewer` in `PLAN_STORYBOARD_SWARM` mode the verified `research.md` and any `source.md`. Save its reply as `storyboard-plan.md`. Launch the planned workers together. Give each the source paths, plan, assigned approach, `pedagogy.md`, `writing-style.md` and its own `candidates/<name>.md`. Give the planner and writers access to the actual figures linked in `research.md`. Use only findings verified in the packet. Leave unresolved claims out of the story.
 
+When approaches share a setup or conclusion, write those beats once. Have each writer draft the part where the explanations differ, with enough context for the prediction and its consequence. Assemble each reading with the shared beats before testing it. Use full competing drafts when the approaches change the whole story.
+
 Each writer returns the path and central idea. In the file:
 
 - State the question and plain answer. Trace facts to research or computation. Use only analogies verified in `research.md`. Cite each beside its beat outside narration. Keep the citation in `brief.md`.
@@ -34,6 +36,8 @@ Run `explainer candidates <slug>` and compare extracted lines with the intended 
 3. Save first replies once in `feynman-review.md`. Give a fresh full reviewer the replies, verified reasoning, cases, drafts, plan, sources and linked figures. Append its `REVIEW_STORYBOARDS` decision. For `REFRAME`, repair the earliest gap. Recheck changed reasoning with a fresh reader and unused case. If all writers miss the same step, revisit their shared premise.
 
 ## Agree on the story
+
+Copy the selected text into `brief.md` and edit it in place. Complete any missing beats. Test the full sequence before approval. Reuse a first reply only if the reader would receive exactly the same evidence through that stop. When an earlier clue changes, test every prediction that depends on it again.
 
 Show the recommended opening, progression, conclusion and meaningful alternatives. Link the candidates, sources and review. Ask for story or pacing changes. Save the chosen beats in `brief.md` with a short note on the base, borrowed ideas, user edits and dropouts. Keep each beat's figure note and working links in the brief, including for a supplied script. Recheck any change to the explanation. Leave wording and staging open through Gate 2.
 

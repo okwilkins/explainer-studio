@@ -2,6 +2,8 @@
 
 Use `videos/<slug>/` for the paths below. Give `brief.md`, its linked figures and `feynman-review.md` to `feynman-reviewer` in `PLAN_VISUAL_SWARM` mode. Save the reply as `visual-plan.md`. Keep each chosen beat's figure note with its assignment. Run `explainer visual-candidates <slug> <arm_1> <arm_2> ...` for the chosen names.
 
+Compare the shortest sequence that distinguishes the drawings. When the same visual choice recurs, test it at the hardest occurrence. Include other beats only when they pose a separate question or supply a necessary clue. Give builders the same starting state, cue and stop. Put reusable drawing functions in the prototype so the film can call them.
+
 Launch the planned builders together. Give each the brief, plan, assigned source figures, `pedagogy.md`, `writing-style.md`, `manimgx-api.md` and its own `visual_candidates/<arm>/styleframes.py`. Open each assigned figure before drawing. Build only the chosen beats in `ExplainerScene` with `self.play()` and `self.wait()`. No speech synthesis. Compute quantities in Python. Follow the plan's exclusions.
 
 Each builder runs `explainer visual-audit <path> --strict`, inspects every `*.visual_review*.png` sheet and repairs failures. Check labels and paths at the intended display size. Return the result, paths, last safe frame before the answer, any change to the figure choice and any proposed line change. Only the orchestrator edits the brief.
@@ -9,6 +11,8 @@ Each builder runs `explainer visual-audit <path> --strict`, inspects every `*.vi
 ## First viewing of frames
 
 Use a fresh `REVIEW_VISUALS` session per arm with `First viewing of frames`. Stop before either the words or the drawing give the answer. Crop later frames off contact sheets. Withhold the source figures, notes and answer.
+
+Start each independent first viewing as soon as its arm passes. Keep each reader's clues, speech and reveal in order. Collect all replies before comparing arms. Record each first reply once, with its frame and the decision it affects. Link that entry in later reviews.
 
 1. Give assumed knowledge, a neutral question and ordered, uncaptioned frames through the clues. Ask the reviewer to trace the visible relationship. Save the first reply with its cue and frame in `visual-review.md`.
 2. Supply only the speech heard up to that frame. Ask what follows and which detail shows why. Save this answer separately. Then check the reveal.
@@ -18,6 +22,10 @@ Give a fresh full `REVIEW_VISUALS` reviewer both replies, the brief, original fi
 For approval, link directly to the preview MP4 and the relevant source figures in the same message. Use `file://` links for local files. Explain what the drawing keeps or changes and why. Recommend an approach and show meaningful alternatives. Ask what to keep or simplify. Apply the agreed changes to words and actions together. Update the figure notes and remove stale staging notes. Recheck changed reasoning with a fresh reader. Lock `brief.md` only after resolving the story review's pending questions.
 
 ## Gate 3. Build and check playback
+
+After approval, start narration in the background while building the scene. Reuse the chosen drawing functions. Bind their actions to the approved speech cues. Wait for the required clips before checking timing. Keep GPU work serial when the voice model and renderer cannot fit together.
+
+Use the studio commands below for the checks they cover. Run them on the scene and movie directly. Write a project script only for a check the commands cannot perform. Group independent reads and checks in the same turn. Record the failing cue, repair and result together.
 
 1. Check `http://127.0.0.1:1923/health` before starting `breeze-voice-server`. Start it only when offline. Once healthy, run `explainer doctor` and pre-warm locked lines into `voice/` one at a time. Wait for `"busy": false` before each request.
 2. Build `scene.py` with one `beat_<name>` method per step and named sections. Follow the figure notes. Open the sources for beats that had no prototype. Match every locked `self.say()` string including brackets. Run `explainer visual-audit <scene.py> --strict`. Inspect every sheet and fix warnings and layout errors until it passes. For a long comparison, finish the spoken cue and give quiet inspection time with `self.wait()`. Never add decorative movement to clear a warning.
