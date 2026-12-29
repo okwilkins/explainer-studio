@@ -27,6 +27,8 @@ self.say("We only needed [twenty three]. Thirty takes the total to [a hundred an
 
 ## Check the reasoning
 
+For a script with several stops, the orchestrator can run `explainer narration <path> --sections` once. Keep this JSON private. It contains all the answers. Each entry gives only the new lines up to its stop. A null stop marks the ending. Give each reader only the next set of lines after recording the previous reply. Repeat extraction after any edit.
+
 Run `explainer candidates <slug>` and compare extracted lines with the intended speech. Fix omissions or spoilers before sharing. Choose the hardest inference, even when it falls between chapter boundaries. Also check the standalone foundations before an improvement and the interpretation before measured results where relevant. Combine coincident stops.
 
 1. After seeing the drafts, privately choose a new input that tests the promised ability. Verify the consequence from sources or calculation. Try solving it by copying the example's positions, labels or answer. If that works, change one fact so the shortcut fails. For example, use a new sentence and move the missing entry one word earlier. Use a paired case only when needed. Give candidates the same test.

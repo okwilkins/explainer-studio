@@ -1,6 +1,7 @@
 """Behavioral checks for workspace creation, diagnostics, and media output."""
 
 import ast
+import json
 import os
 import subprocess
 from pathlib import Path
@@ -72,6 +73,53 @@ def test_named_stop_tracks_revisions_without_revealing_answer(
     assert first.output == "What comes next?\n"
     assert revised.output == "Start here.\nWhat comes next?\n"
     assert runner.invoke(cli.app, [*args, "--through", "1"]).exit_code == 2
+
+
+def test_sections_match_each_blind_read(tmp_path: Path) -> None:
+    path = tmp_path / "brief.md"
+    path.write_text(
+        'self.say("First  [clue].")\n'
+        "<!-- stop: first -->\n"
+        "<!-- Old:\n<!-- stop: rejected -->\n"
+        'self.say("Second clue.")\n'
+        "<!-- stop: second -->\n"
+        'self.say("Reveal.")\n'
+    )
+    args = ["narration", str(path)]
+
+    result = runner.invoke(cli.app, [*args, "--sections"])
+
+    assert result.exit_code == 0, result.output
+    sections = json.loads(result.output)
+    assert [s["stop"] for s in sections] == ["first", "second", None]
+    previous = ""
+    for section in sections:
+        previous += "\n".join(section["lines"]) + "\n"
+        end = ["--stop", section["stop"]] if section["stop"] else []
+        assert runner.invoke(cli.app, [*args, *end]).output == previous
+
+    for extra in (["--through", "1"], ["--stop", "first"]):
+        run = runner.invoke(cli.app, [*args, "--sections", *extra])
+        assert run.exit_code == 2
+        assert "Reveal." not in run.output
+
+
+@pytest.mark.parametrize(
+    "markers",
+    [
+        "",
+        "<!-- stop: a -->\n<!-- stop: a -->",
+        "<!-- stop: a -->\n<!-- stop: b -->",
+    ],
+)
+def test_invalid_sections_print_no_speech(tmp_path: Path, markers: str) -> None:
+    path = tmp_path / "brief.md"
+    path.write_text(f'self.say("Intro.")\n{markers}\nself.say("Reveal.")')
+
+    result = runner.invoke(cli.app, ["narration", str(path), "--sections"])
+
+    assert result.exit_code == 2
+    assert "Reveal." not in result.output
 
 
 def test_blind_read_excludes_rejected_edits(tmp_path: Path) -> None:
@@ -187,7 +235,9 @@ def test_doctor_checks_launcher_icd(
         monkeypatch.setenv("BREEZE_DEFAULT_VULKAN_ICD", "missing.json")
         monkeypatch.setenv("VK_ICD_FILENAMES", f"{other}{os.pathsep}{icd}")
 
-    with patch.object(cli, "check_server_health", side_effect=ValueError):
+    with patch(
+        "explainer_studio.voice.check_server_health", side_effect=ValueError
+    ):
         result = runner.invoke(cli.app, ["doctor"])
 
     assert any(
