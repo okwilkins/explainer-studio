@@ -13,7 +13,7 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = REPO_ROOT / "scripts"
 SERVER_SCRIPT = SCRIPTS_DIR / "breeze_voice_server.py"
-MODEL_FILE = "breeze-tts-2-f16.gguf"
+MODEL_FILE = "breeze-tts-2-q8_0.gguf"
 
 
 def _run_server(

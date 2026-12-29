@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Pure Nix repository (`explainer-studio`) for generating 3Blue1Brown style narrated explainer videos with ManimGX, local `f16` Breeze-TTS-2 voiceovers, and CPU `faster-whisper` word alignment.
+Pure Nix repository (`explainer-studio`) for generating 3Blue1Brown style narrated explainer videos with ManimGX, local Q8_0 Breeze-TTS-2 voiceovers, and CPU `faster-whisper` word alignment.
 
 ## Environment and commands
 
@@ -52,7 +52,7 @@ For repeated commands in one worktree, run `nix develop -c bash scripts/prepare-
 
 ## Voice server and rendering gotchas
 
-- `breeze-voice-server` serves `models/breeze-tts-2-f16.gguf` lazily on `127.0.0.1:1923` (`--idle-unload 300`). Check `http://127.0.0.1:1923/health` before starting it; a second instance fails with Vulkan out-of-memory on a 16 GB GPU.
+- `breeze-voice-server` serves `models/breeze-tts-2-q8_0.gguf` lazily on `127.0.0.1:1923` (`--idle-unload 300`). Check `http://127.0.0.1:1923/health` before starting it. Use a single instance and keep `BREEZE_MODEL_FILE` consistent across the server and clients.
 - `breeze-server` has one generation slot and returns HTTP `409 Conflict` while busy. When pre-warming many clips in a loop, poll `GET /health` until `"busy": false` before sending the next line.
 - `BreezeVoice` omits `"instructions"` by default (`DEFAULT_INSTRUCTION = ""`, `DEFAULT_CFG_SCALE = 1.0`) so `breeze-server` runs pure `gen clone` against `models/voices/narrator.breeze` without exaggerated delivery or reverb. Do not re-add a default delivery prompt.
 - ManimGX caches WAVs and word timings under `videos/<slug>/voice/` keyed by exact spoken text. Keep untouched `self.say()` lines byte-identical during edits. `explainer visual-candidates <slug> <arm_1> <arm_2> ...` symlinks each arm's `voice/` to `../../voice` so parallel visual builds audit and inspect offline.

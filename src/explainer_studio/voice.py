@@ -30,6 +30,7 @@ DEFAULT_VOICE_DESIGN_INSTRUCTION = (
 )
 DEFAULT_INSTRUCTION = ""
 DEFAULT_CFG_SCALE = 1.0
+DEFAULT_MODEL_FILE = "breeze-tts-2-q8_0.gguf"
 
 TARGET_RMS = 0.085
 MAX_PEAK = 0.89
@@ -54,6 +55,11 @@ _NUMBER_WORDS = {
 }
 
 _WHISPER_MODELS: dict[str, object] = {}
+
+
+def model_file() -> str:
+    """Return the Breeze checkpoint configured for this client."""
+    return os.environ.get("BREEZE_MODEL_FILE", "").strip() or DEFAULT_MODEL_FILE
 
 
 def default_server_url() -> str:
@@ -443,6 +449,7 @@ class BreezeVoice:
     align_words: bool = True
     normalize_loudness: bool = True
     whisper_model: str = "base.en"
+    checkpoint: str = field(default_factory=model_file, init=False)
     timeout_s: float = field(default=120.0, repr=False)
     warn_below_match: float = field(default=0.80, repr=False)
     wait_for_slot: bool = field(default=False, repr=False)

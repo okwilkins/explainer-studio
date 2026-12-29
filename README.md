@@ -1,13 +1,13 @@
 # Explainer studio
 
-Build 3Blue1Brown style narrated explainer videos for any subject with ManimGX, local full precision Breeze-TTS-2 in `f16`, CPU `faster-whisper` word timing, and a portable Agent Skill built around Richard Feynman's standard of clarity.
+Build 3Blue1Brown style narrated explainer videos for any subject with ManimGX, local Breeze-TTS-2 in Q8_0, CPU `faster-whisper` word timing, and a portable Agent Skill built around Richard Feynman's standard of clarity.
 
 ## Prerequisites
 
 [Install the Nix package manager](https://nixos.org/download/#nix) on your current Linux distribution and [enable flakes](https://wiki.nixos.org/wiki/Flakes#Nix_standalone). When you run `nix develop`, Nix sets up the versions of Python, FFmpeg, and other tools this project needs.
 
 - An NVIDIA driver with Vulkan support.
-- At least 7 GB of free disk space for `models/breeze-tts-2-f16.gguf`.
+- At least 4 GB of free disk space for `models/breeze-tts-2-q8_0.gguf`.
 
 ## First time setup
 
@@ -19,13 +19,13 @@ Build 3Blue1Brown style narrated explainer videos for any subject with ManimGX, 
 
 	Nix builds ManimGX from source. The first build can take several minutes.
 
-2. Download and checksum verify the full precision `f16` Breeze-TTS-2 checkpoint:
+2. Download and verify the [recommended Q8_0 checkpoint](https://huggingface.co/HoppouAI/Breeze-TTS-2.cpp):
 
 	```sh
 	download-breeze-model
 	```
 
-3. Audition candidate British narrator seeds on `f16` and save the one you prefer as `narrator`, or pass `--ref-audio` and `--ref-text` to clone a clean 5 to 15 second WAV:
+3. Audition candidate British narrator seeds and save the one you prefer as `narrator`, or pass `--ref-audio` and `--ref-text` to clone a clean 5 to 15 second WAV:
 
 	```sh
 	explainer audition-voice
@@ -94,7 +94,7 @@ After the draft render, `explainer frames --captions` reads the `.srt` beside th
 
 Outputs land in `videos/<slug>/` as `<Scene>.mp4`, `<Scene>.srt`, `<Scene>.storyboard.png`, and cached voice files under `videos/<slug>/voice/`. To expand or revise one part of a finished video, name the beat or timestamp to edit. Untouched `self.say()` lines reuse the cache when the voice settings match.
 
-The cache now distinguishes word alignment, loudness normalization, and Whisper model settings. Older clips lack this information. Start `breeze-voice-server` for the first build of an existing scene after upgrading.
+When upgrading, run `download-breeze-model` and restart the voice server with Q8_0 before generating speech. Keep your saved narrator. The cache now includes the checkpoint filename, so the first build regenerates older clips and their timing. Check the new timing before delivery. Existing F16 files stay in place. To use one, set `BREEZE_MODEL_FILE=breeze-tts-2-f16.gguf` in both the server and client shells.
 
 ## Update Nix dependencies
 
@@ -121,4 +121,4 @@ nixfmt flake.nix nix/manimgx.nix nix/packages.nix nix/dev-shell.nix nix/checks.n
 
 ## Licensing note
 
-The Breeze-TTS-2 model weights in `models/breeze-tts-2-f16.gguf` use the BreezeBlue Research and Non-Commercial License. Review `BreezeBlue/Breeze-TTS-2` on Hugging Face before using generated narration commercially.
+The Breeze-TTS-2 model weights in `models/breeze-tts-2-q8_0.gguf` use the BreezeBlue Research and Non-Commercial License. Review `BreezeBlue/Breeze-TTS-2` on Hugging Face before using generated narration commercially.

@@ -69,8 +69,8 @@ let
   };
 
   breeze-model = pkgs.fetchurl {
-    url = "https://huggingface.co/HoppouAI/Breeze-TTS-2.cpp/resolve/e4fae6493ffb8bbeacc402d1b36f18dfa18fc8d5/breeze-tts-2-f16.gguf";
-    sha256 = "db740cd464d75f2635a891586f083c5b466fd63542bebd957fe7890324b04c35";
+    url = "https://huggingface.co/HoppouAI/Breeze-TTS-2.cpp/resolve/e4fae6493ffb8bbeacc402d1b36f18dfa18fc8d5/breeze-tts-2-q8_0.gguf";
+    sha256 = "a02bcc4b69b0601032727f8040c4942149b1b73aa0f69022fe5aaa6a8f0ef879";
     meta.license = lib.licenses.unfree;
   };
 

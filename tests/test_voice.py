@@ -146,6 +146,19 @@ def test_breeze_voice_cache_identity_changes_on_profile_not_server_url() -> (
     assert _identity(v1) != _identity(v4)
 
 
+def test_checkpoint_selects_a_separate_cache(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("BREEZE_MODEL_FILE", raising=False)
+    default = BreezeVoice()
+    monkeypatch.setenv("BREEZE_MODEL_FILE", "breeze-tts-2-f16.gguf")
+    custom = BreezeVoice()
+
+    assert default.checkpoint == "breeze-tts-2-q8_0.gguf"
+    assert custom.checkpoint == "breeze-tts-2-f16.gguf"
+    assert _identity(default) != _identity(custom)
+
+
 def test_cache_distinguishes_processing_profiles() -> None:
     profiles = [
         BreezeVoice(),

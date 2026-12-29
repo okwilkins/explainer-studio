@@ -38,8 +38,6 @@ app = typer.Typer(
     no_args_is_help=True,
 )
 
-DEFAULT_MODEL_FILE = "breeze-tts-2-f16.gguf"
-
 DEFAULT_REF_TEXT = (
     "Whenever an idea looks complicated at first glance, one simple mechanism "
     "usually does the real work underneath. Strip away the jargon, watch what "
@@ -78,11 +76,9 @@ def _project_root() -> Path:
     return Path.cwd()
 
 
-def _model_file() -> str:
-    return os.environ.get("BREEZE_MODEL_FILE", "").strip() or DEFAULT_MODEL_FILE
-
-
 def _breeze_paths() -> tuple[Path, Path]:
+    from explainer_studio.voice import model_file
+
     models = os.environ.get("BREEZE_MODEL_DIR", "").strip()
     model_dir = (
         Path(models).expanduser() if models else _project_root() / "models"
@@ -90,11 +86,13 @@ def _breeze_paths() -> tuple[Path, Path]:
 
     voices = os.environ.get("BREEZE_VOICES_DIR", "").strip()
     voices_dir = Path(voices).expanduser() if voices else model_dir / "voices"
-    return model_dir / _model_file(), voices_dir
+    return model_dir / model_file(), voices_dir
 
 
 def _missing_model_message(model: Path) -> str:
-    if _model_file() == DEFAULT_MODEL_FILE:
+    from explainer_studio.voice import DEFAULT_MODEL_FILE, model_file
+
+    if model_file() == DEFAULT_MODEL_FILE:
         return f"Model missing at {model}. Run `download-breeze-model` first."
     return f"Provide the custom model at {model} or unset BREEZE_MODEL_FILE."
 
