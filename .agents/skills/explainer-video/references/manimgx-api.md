@@ -83,6 +83,10 @@ self.say(
 - `manimgx render` writes `<Scene>.srt` from `self.say()`.
 - Low level audio classes live in `manimgx.audio` (`from manimgx.audio import Speech, Word, timed`), not at top level `manimgx`.
 
+## Playback review
+
+Collect the timestamps for one movie and run `explainer frames <movie> <comma-separated-times> --captions` once. The command extracts distinct pictures together and prints the results in request order. Keep the reveal frames separate when sharing clues with a reader.
+
 ## Core mobjects and animations
 
 - Shapes: `m.Square`, `m.Circle`, `m.Rectangle`, `m.RoundedRectangle`, `m.Polygon`, `m.Line`, `m.DashedLine`, `m.Arrow`, `m.Dot`, `m.Brace`, `m.NumberPlane`, `m.SurroundingRectangle`.

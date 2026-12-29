@@ -196,7 +196,10 @@ def test_doctor_checks_launcher_icd(
     )
 
 
-def test_frames_keep_separate_samples_across_a_reveal(tmp_path: Path) -> None:
+@pytest.mark.parametrize("timescale", ["30", "15360"])
+def test_frames_keep_separate_samples_across_a_reveal(
+    tmp_path: Path, timescale: str
+) -> None:
     video = tmp_path / "question.mp4"
     subprocess.run(
         [
@@ -209,6 +212,8 @@ def test_frames_keep_separate_samples_across_a_reveal(tmp_path: Path) -> None:
             "color=black:size=64x64:rate=30:duration=2",
             "-vf",
             "drawbox=color=white:t=fill:enable='gte(n,31)'",
+            "-video_track_timescale",
+            timescale,
             str(video),
         ],
         check=True,
@@ -222,6 +227,42 @@ def test_frames_keep_separate_samples_across_a_reveal(tmp_path: Path) -> None:
     assert len(set(paths)) == 3
     before, last_black, first_white = (path.read_bytes() for path in paths)
     assert before == last_black != first_white
+
+
+def test_frames_batch_in_request_order_across_a_hold(tmp_path: Path) -> None:
+    video = tmp_path / "hold.mp4"
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc=size=64x64:rate=30:duration=4",
+            "-vf",
+            "select='eq(n,0)+gte(n,90)'",
+            "-fps_mode",
+            "vfr",
+            str(video),
+        ],
+        check=True,
+    )
+
+    with patch.object(cli.subprocess, "run", wraps=subprocess.run) as run:
+        result = runner.invoke(
+            cli.app, ["frames", str(video), "3,2.999,0,3,2.8"]
+        )
+
+    assert result.exit_code == 0, result.output
+    commands = [call.args[0][0] for call in run.call_args_list]
+    assert commands.count("ffmpeg") == 1
+    paths = [Path(row.split(" -> ")[1]) for row in result.output.splitlines()]
+    assert paths[0] == paths[3]
+    assert (
+        paths[1].read_bytes() == paths[2].read_bytes() == paths[4].read_bytes()
+    )
+    assert paths[0].read_bytes() != paths[1].read_bytes()
 
 
 def test_frames_extracts_held_frame_and_rejects_eof(tmp_path: Path) -> None:
