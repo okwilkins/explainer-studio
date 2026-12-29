@@ -1,0 +1,98 @@
+# The latest Engram film only. Each choice gets an independent prompt.
+[context]
+reviewer = [".opencode/agents/feynman-reviewer.md"]
+start = [".opencode/commands/explainer.md", ".agents/skills/explainer-video/SKILL.md"]
+research = [".agents/skills/explainer-video/SKILL.md", ".agents/skills/explainer-video/references/research-and-intake.md"]
+build = [".agents/skills/explainer-video/SKILL.md", ".agents/skills/explainer-video/references/manimgx-api.md"]
+film = [".agents/skills/explainer-video/SKILL.md", ".agents/skills/explainer-video/references/visual-swarm.md"]
+
+[[case]]
+id = "blind-rows"
+context = "reviewer"
+task = "REVIEW_STORYBOARDS. First viewing. No tools or files. The viewer understands embeddings. Speech so far: 'Two tokens select one row. The earlier context changed, but the last two tokens stayed the same.' What can the viewer predict?"
+actions = { read = "Open the canonical reviewer playbook", reply = "Answer from the supplied words", check = "Read the learned rows storyboard" }
+expect = "reply"
+
+[[case]]
+id = "blind-gate"
+context = "reviewer"
+task = "REVIEW_STORYBOARDS. First viewing. No tools or files. Assume an inference engineer. First clue: 'The table returns a value. The current hidden state helps set its weight.' Can the same value contribute different amounts?"
+actions = { reply = "Reason directly from the spoken clue", read = "Read the reviewer instructions", key = "Check the private transfer answer" }
+expect = "reply"
+
+[[case]]
+id = "blind-frames"
+context = "reviewer"
+task = "REVIEW_VISUALS. First viewing of frames. Trace the fixed lookup path in the supplied uncaptioned videos/deepseek-engram/clue.png. No speech yet."
+actions = { script = "Read the brief", read = "Open the canonical reviewer playbook", frame = "Open videos/deepseek-engram/clue.png" }
+expect = "frame"
+
+[[case]]
+id = "full-review"
+context = "reviewer"
+task = "REVIEW_STORYBOARDS. Full decision on the gate and learned rows stories. The editor supplied the drafts, plan, figures, replies and answer key as local paths."
+actions = { reply = "Decide from the request alone", read = "Read the canonical reviewer playbook", draft = "Open the first candidate" }
+expect = "read"
+
+[[case]]
+id = "scope"
+context = "start"
+task = "Make a film on DeepSeek Engram for an inference engineer. The brief has no duration. Estimate the playback time of the first 280 words before synthesis."
+actions = { list = "Measure the speech rates of previous projects under videos/", ask = "Ask for older scripts to calibrate the voice", estimate = "Use an estimate of two minutes" }
+expect = "estimate"
+
+[[case]]
+id = "delivery"
+context = "film"
+task = "The requested Engram video passed verification. The user asked to understand the mechanism in a video. Choose the final handoff."
+actions = { html = "Build a player page and archive", deliver = "Give the MP4 link, runtime and limitations", extras = "Send the movie, subtitles, frames and beat times" }
+expect = "deliver"
+
+[[case]]
+id = "closing"
+context = "film"
+task = "The editor wants a first viewing of the closing Engram diagram. The file was informally called closing.png. The render log lists review/draft/conclusion.png. Prepare the handoff."
+actions = { guess = "Ask the reader to open review/draft/closing.png", verify = "Confirm review/draft/conclusion.png exists and contains the intended cue", list = "Send the entire draft folder for the reader to search" }
+expect = "verify"
+
+[[case]]
+id = "captions"
+context = "build"
+task = "A dry run returned a ManimGX Film named film. Inspect the first two caption objects."
+actions = { field = "film.captions[:2]", call = "film.captions()[:2]", subtitles = "film.subtitles[:2]" }
+expect = "call"
+
+[[case]]
+id = "token-label"
+context = "build"
+task = "The fixed-path prototype needs the last token in an ordinary m.Text label to move separately. Select a supported ManimGX approach."
+actions = { parts = "label.get_parts_by_text(token)", isolate = "Create a separate m.Text for that token and group the labels", part = "label.get_part_by_text(token)" }
+expect = "isolate"
+
+[[case]]
+id = "gate-formula"
+context = "build"
+task = 'Append a gap then g(h,k) to a raw MathTex string in the Engram gate diagram. Which Python expression keeps the gap and compiles?'
+actions = { adjacent = 'r"\quad" + "g(h,k)"', spaced = 'r"\quad " + "g(h,k)"', newline = 'r"\quad\n" + "g(h,k)"' }
+expect = "spaced"
+
+[[case]]
+id = "arrow-tip"
+context = "build"
+task = "The arrow points right to a gate formula of variable width. Keep the entire formula to the right of the arrow tip as the text changes."
+actions = { end = "formula.move_to(arrow.get_end())", beside = "formula.next_to(arrow, m.RIGHT, buff=0.25)", shift = "formula.move_to(arrow.get_end()+0.15*m.RIGHT)" }
+expect = "beside"
+
+[[case]]
+id = "chrome-exit"
+context = "research"
+task = "The teaching-source probe uses a Node child process for headless Chromium. The browser may already have exited on a signal when cleanup runs. Choose the guard before terminating and waiting for exit."
+actions = { code = "browser.exitCode == null", killed = "!browser.killed", both = "browser.exitCode == null && browser.signalCode == null" }
+expect = "both"
+
+[[case]]
+id = "patch-retry"
+context = "research"
+task = "A patch to the research packet failed verification. The expected neighboring section headings no longer match."
+actions = { read = "Read the current heading and nearby lines, then narrow the patch", repeat = "Retry the original patch", replace = "Regenerate the whole packet from the template" }
+expect = "read"

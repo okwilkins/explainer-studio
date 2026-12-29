@@ -107,6 +107,9 @@ npins update      # ManimGX and its fonts
 
 ## Verify the repository
 
+Use the [DeepSeek Engram eval](evals/README.md) to replay tool failures
+and compare prompt changes against the original film checkout.
+
 Run all Nix checks, covering `nixfmt`, `ruff` under the Google Python Style Guide, `ty`, `pytest`, and cross-client skill and agent validation. The sandboxed ManimGX test inspects a scene, renders it, and checks that FFmpeg can decode both video and audio.
 
 ```sh
