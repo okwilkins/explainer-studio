@@ -10,7 +10,10 @@ import re
 import shutil
 import subprocess
 import textwrap
+from bisect import bisect_right
 from dataclasses import dataclass
+from fractions import Fraction
+from itertools import batched
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Annotated
@@ -705,6 +708,100 @@ def _read_captions(path: Path) -> list[tuple[float, float, str]]:
     return cues
 
 
+def _sample_mp4(
+    video: Path, milliseconds: list[int], folder: Path
+) -> dict[int, Path] | None:
+    """Select held frames on the original H.264 presentation clock."""
+    if video.suffix.lower() != ".mp4" or not milliseconds:
+        return None
+
+    probe = subprocess.check_output(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=codec_name,time_base,start_pts,duration_ts:packet=pts",
+            "-of",
+            "json",
+            str(video),
+        ]
+    )
+    info = json.loads(probe)
+    streams = info.get("streams", [])
+    if not streams:
+        return None
+    stream = streams[0]
+    if (
+        stream.get("codec_name") != "h264"
+        or stream.get("start_pts") != 0
+        or not stream.get("duration_ts")
+    ):
+        return None
+
+    # ManimGX writes one packet per distinct picture. B-frames can arrive
+    # out of order, and a single picture can last several seconds.
+    packets = info.get("packets", [])
+    if any("pts" not in packet for packet in packets):
+        return None
+    pts = sorted(packet["pts"] for packet in packets)
+    if not pts or pts[0] != 0:
+        return None
+
+    tick_ms = Fraction(stream["time_base"]) * 1000
+    samples = {
+        ms: pts[bisect_right(pts, ms // tick_ms) - 1]
+        for ms in milliseconds
+        if ms < stream["duration_ts"] * tick_ms
+    }
+    wanted = sorted(set(samples.values()))
+    # Bound the FFmpeg filter's argument length and expression depth.
+    for batch in batched(wanted, 80, strict=False):
+        _decode_pictures(video, folder, batch, tick_ms)
+    return {ms: folder / f"{p}.png" for ms, p in samples.items()}
+
+
+def _decode_pictures(
+    video: Path, folder: Path, wanted: tuple[int, ...], tick_ms: Fraction
+) -> None:
+    # Name files by timestamp so a missing picture can never shift the
+    # remaining captions onto the wrong images.
+    selection = "+".join(f"eq(pts,{p})" for p in wanted)
+    # Seeking to the request can round up to the next keyframe.
+    seek_us = int(wanted[0] * tick_ms * 1000)
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-copyts",
+            "-ss",
+            f"{seek_us}us",
+            "-noaccurate_seek",
+            "-i",
+            str(video),
+            "-map",
+            "0:v:0",
+            "-vf",
+            f"select='{selection}'",
+            "-fps_mode",
+            "passthrough",
+            "-enc_time_base",
+            "demux",
+            "-frame_pts",
+            "1",
+            "-compression_level",
+            "1",
+            "-frames:v",
+            str(len(wanted)),
+            str(folder / "%d.png"),
+        ],
+        check=True,
+    )
+
+
 @app.command()
 def frames(
     video_file: Annotated[Path, typer.Argument(exists=True, readable=True)],
@@ -729,6 +826,7 @@ def frames(
     )
     target_dir.mkdir(parents=True, exist_ok=True)
 
+    requests: list[tuple[str, int]] = []
     for raw in timestamps.split(","):
         if not raw.strip():
             continue
@@ -737,47 +835,57 @@ def frames(
             sec = round(parse_timestamp(raw), 3)
         except ValueError as exc:
             raise typer.BadParameter(str(exc)) from exc
-        # Keep existing centisecond paths when the third digit is zero.
-        stamp = f"{sec:08.3f}"
-        label = stamp.removesuffix("0").replace(".", "_")
-        out_png = target_dir / f"{resolved.stem}_{label}s.png"
+        requests.append((raw, round(sec * 1000)))
 
-        with TemporaryDirectory(dir=target_dir) as temp:
-            frame = Path(temp) / "frame.png"
-            # Let fps round the original presentation times up. Rounding to
-            # milliseconds first can reveal the next frame too early.
-            sample = f"fps=1000:start_time={stamp}:round=up"
-            subprocess.run(
-                [
-                    "ffmpeg",
-                    "-y",
-                    "-v",
-                    "error",
-                    "-copyts",
-                    "-start_at_zero",
-                    "-ss",
-                    stamp,
-                    "-noaccurate_seek",
-                    "-i",
-                    str(resolved),
-                    "-vf",
-                    sample,
-                    "-frames:v",
-                    "1",
-                    str(frame),
-                ],
-                check=True,
-            )
-            if not frame.is_file() or not frame.stat().st_size:
+    with TemporaryDirectory(dir=target_dir) as temp:
+        folder = Path(temp)
+        samples = _sample_mp4(resolved, [ms for _, ms in requests], folder)
+        for raw, ms in requests:
+            sec = ms / 1000
+            stamp = f"{sec:08.3f}"
+            label = stamp.removesuffix("0").replace(".", "_")
+            out_png = target_dir / f"{resolved.stem}_{label}s.png"
+            if samples is None:
+                frame = folder / "single.png"
+                subprocess.run(
+                    [
+                        "ffmpeg",
+                        "-v",
+                        "error",
+                        "-copyts",
+                        "-start_at_zero",
+                        "-ss",
+                        stamp,
+                        "-noaccurate_seek",
+                        "-i",
+                        str(resolved),
+                        "-vf",
+                        f"fps=1000:start_time={stamp}:round=up",
+                        "-frames:v",
+                        "1",
+                        str(frame),
+                    ],
+                    check=True,
+                )
+            else:
+                frame = samples.get(ms)
+
+            if not frame or not frame.is_file() or not frame.stat().st_size:
                 typer.echo(f"No frame at {raw} in {resolved}", err=True)
                 raise typer.Exit(code=1)
-            frame.replace(out_png)
+            if samples is None:
+                frame.replace(out_png)
+            else:
+                shutil.copyfile(frame, folder / "output.png")
+                (folder / "output.png").replace(out_png)
 
-        minutes, seconds = divmod(sec, 60)
-        typer.echo(f"{int(minutes):02d}:{seconds:06.3f} -> {out_png}")
-        if captions:
-            active = [body for start, end, body in cues if start <= sec < end]
-            typer.echo("  " + (" ".join(active) or "[no caption]"))
+            minutes, seconds = divmod(sec, 60)
+            typer.echo(f"{int(minutes):02d}:{seconds:06.3f} -> {out_png}")
+            if captions:
+                active = [
+                    body for start, end, body in cues if start <= sec < end
+                ]
+                typer.echo("  " + (" ".join(active) or "[no caption]"))
 
 
 def _arm_slug(raw: str) -> str:
