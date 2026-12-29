@@ -38,6 +38,8 @@ Build 3Blue1Brown style narrated explainer videos for any subject with ManimGX, 
 	breeze-voice-server
 	```
 
+	If the GPU has little free memory, use `breeze-voice-server --low-vram`. It runs the text encoder on the CPU and synthesizes speech on the GPU in chunks of five frames. Check a representative line before starting the whole batch. Use one server at a time.
+
 5. Check every tool, checkpoint, and voice:
 
 	```sh
