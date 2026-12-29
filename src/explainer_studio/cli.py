@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import ast
 import json
 import math
 import os
 import re
 import shutil
 import subprocess
+import textwrap
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -283,6 +285,7 @@ def new(
     """Create a new video workspace under videos/<slug>/."""
     clean_slug = _slugify(slug)
     workspace = _project_root() / "videos" / clean_slug
+    (workspace / "research").mkdir(parents=True, exist_ok=True)
     (workspace / "candidates").mkdir(parents=True, exist_ok=True)
 
     heading = title or clean_slug.replace("-", " ").title()
@@ -291,8 +294,16 @@ def new(
     if not research_path.exists():
         research_path.write_text(
             f"# Research packet for {heading}\n\n"
+            "## Coverage and gaps\n\n"
+            "Link research-plan.md and each report in research/. "
+            "What did each search settle? What remains uncertain?\n\n"
             "## Core verified facts and numbers\n\n"
             "## Primary sources\n\n"
+            "## Teaching sources\n\n"
+            "Find how experts teach this step online. Cite the author, "
+            "URL and timestamp, page or section. For any analogy, include "
+            "the passage or figure that makes the comparison and explain "
+            "its limits.\n\n"
             "## Common misconceptions\n\n"
             "## Optional side topics\n\n"
             "## User scope decisions\n",
@@ -303,11 +314,21 @@ def new(
     if not brief_path.exists():
         brief_path.write_text(
             f"# {heading}\n\n"
-            "## Central idea in one sentence\n\n"
-            "## Misconception to correct\n\n"
-            "## Freshman level visual mechanism\n\n"
-            "## Fixed color and zone map\n\n"
-            "## Named beats\n",
+            "## Opening question and plain answer\n\n"
+            "What can the viewer already do? What should they be able "
+            "to explain without the new term?\n\n"
+            "## Foundations\n\n"
+            "What is the idea? Why choose it over the alternative? "
+            "How does it work on one example? Never invent an analogy. "
+            "Cite the verified passage beside the beat or show the "
+            "mechanism directly.\n\n"
+            "## Named beats\n\n"
+            "Pair literal self.say() calls in Python fences with drawing "
+            "notes outside them. Supply the rule. Leave a consequence for "
+            "the viewer. Move each stop between fences before its reveal.\n\n"
+            "<!-- stop: foundations -->\n\n"
+            "Follow the example through the change. What does the evidence "
+            "settle? Answer the opening question aloud.\n",
             encoding="utf-8",
         )
 
@@ -523,6 +544,89 @@ def _report_presence(path: Path) -> None:
     typer.echo(f"{path.name}: {status} ({path})")
 
 
+def _spoken_lines(path: Path, *, stop: str | None = None) -> list[str]:
+    """Read literal narration in storyboard order without executing Python."""
+    lines: list[str] = []
+    cutoff: int | None = None
+    text = path.read_text(encoding="utf-8")
+    # Consume whole fences and parked drafts before matching legacy single
+    # calls. Older lists can append a "Visual:" note after the closing tick.
+    blocks = re.finditer(
+        r"^[ \t]*```(?P<lang>[^\n]*)\n(?P<code>.*?)^[ \t]*```[ \t]*$"
+        r"|^[ \t]*<!-- stop: (?P<stop>[\w-]+) -->[ \t]*$"
+        r"|(?P<comment><!--.*?(?:-->|\Z))"
+        r"|^[ \t]*(?:[-*][ \t]+)?`?(?P<single>self\.say\([^\n`]*\))"
+        r"(?:`(?:[ \t]+Visual:[^\n]*)?)?[ \t]*$",
+        text,
+        re.MULTILINE | re.DOTALL,
+    )
+    for block in blocks:
+        if block["stop"]:
+            if block["stop"] == stop:
+                if cutoff is not None:
+                    raise ValueError(f"{path}: duplicate stop {stop!r}")
+                cutoff = len(lines)
+            continue
+
+        if cutoff is not None or block["comment"]:
+            continue
+
+        if block["lang"] and block["lang"].strip() not in {"python", "py"}:
+            continue
+        group = "single" if block["single"] else "code"
+        source = textwrap.dedent(block[group])
+        offset = text.count("\n", 0, block.start(group))
+        try:
+            tree = ast.parse(source)
+        except SyntaxError as error:
+            line = offset + (error.lineno or 1)
+            raise ValueError(f"{path}:{line}: {error.msg}") from error
+
+        calls = (node for node in ast.walk(tree) if isinstance(node, ast.Call))
+        for call in sorted(calls, key=lambda n: (n.lineno, n.col_offset)):
+            if ast.unparse(call.func) != "self.say":
+                continue
+            match call.args:
+                case [ast.Constant(value=str(script)), *_]:
+                    spoken = re.sub(r"\[([^\[\]]*)\]", r"\1", script)
+                case _:
+                    raise ValueError(
+                        f"{path}:{offset + call.lineno}: "
+                        "expected literal text in self.say()"
+                    )
+            lines.append(" ".join(spoken.split()))
+
+    if stop is not None and cutoff is None:
+        raise ValueError(f"{path}: missing stop {stop!r}")
+    if not lines:
+        raise ValueError(f"{path}: no self.say() lines found")
+    return lines
+
+
+@app.command()
+def narration(
+    storyboard: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    through: Annotated[
+        int | None,
+        typer.Option(min=1, help="Stop after this many spoken lines."),
+    ] = None,
+    stop: Annotated[
+        str | None,
+        typer.Option(help="Read up to a <!-- stop: NAME --> marker."),
+    ] = None,
+) -> None:
+    """Print only what the viewer hears, without notes, cues or spoilers."""
+    if through is not None and stop is not None:
+        raise typer.BadParameter("Choose either --through or --stop.")
+
+    try:
+        lines = _spoken_lines(storyboard, stop=stop)
+    except ValueError as error:
+        raise typer.BadParameter(str(error)) from error
+
+    typer.echo("\n".join(lines[:through]))
+
+
 @app.command()
 def candidates(
     slug: Annotated[str, typer.Argument(help="Workspace slug under videos/")],
@@ -545,12 +649,16 @@ def candidates(
     else:
         typer.echo(f"{len(files)} candidate(s) in {cand_dir}:")
         for path in files:
-            text = path.read_text(encoding="utf-8")
-            words = len(text.split())
-            say_lines = len(re.findall(r"self\.say\(", text))
+            try:
+                lines = _spoken_lines(path)
+            except ValueError as error:
+                typer.echo(f"  {error}")
+                continue
 
+            words = sum(len(line.split()) for line in lines)
             typer.echo(
-                f"  {path.name:<28} {words:4d} words {say_lines:2d} say() lines"
+                f"  {path.name:<28} {words:4d} spoken words "
+                f"{len(lines):2d} say() lines"
             )
 
     _report_presence(workspace / "feynman-review.md")
@@ -572,6 +680,31 @@ def beats(
         )
 
 
+def _read_captions(path: Path) -> list[tuple[float, float, str]]:
+    """Read the timed cues from a ManimGX SRT file."""
+    try:
+        text = path.read_text(encoding="utf-8-sig").strip()
+    except OSError as error:
+        raise typer.BadParameter(str(error)) from error
+
+    cues = []
+    for block in re.split(r"\n\s*\n", text):
+        try:
+            number, interval, body = block.split("\n", 2)
+            start, end = (
+                parse_timestamp(stamp.replace(",", "."))
+                for stamp in interval.split(" --> ")
+            )
+            if not number.isdigit() or start >= end or not body.strip():
+                raise ValueError
+        except ValueError as error:
+            raise typer.BadParameter(
+                f"Invalid caption {len(cues) + 1} in {path}"
+            ) from error
+        cues.append((start, end, " ".join(body.split())))
+    return cues
+
+
 @app.command()
 def frames(
     video_file: Annotated[Path, typer.Argument(exists=True, readable=True)],
@@ -582,9 +715,13 @@ def frames(
         ),
     ],
     out_dir: Annotated[Path | None, typer.Option("-o", "--out-dir")] = None,
+    captions: Annotated[
+        bool, typer.Option("--captions", help="Print the matching SRT cue.")
+    ] = False,
 ) -> None:
-    """Extract full resolution PNG frames at given timestamps."""
+    """Extract the PNG frame visible at each requested millisecond."""
     resolved = video_file.expanduser().resolve()
+    cues = _read_captions(resolved.with_suffix(".srt")) if captions else []
     target_dir = (
         out_dir.expanduser().resolve()
         if out_dir
@@ -597,17 +734,19 @@ def frames(
             continue
 
         try:
-            sec = parse_timestamp(raw)
+            sec = round(parse_timestamp(raw), 3)
         except ValueError as exc:
             raise typer.BadParameter(str(exc)) from exc
-        label = f"{sec:07.2f}".replace(".", "_")
+        # Keep existing centisecond paths when the third digit is zero.
+        stamp = f"{sec:08.3f}"
+        label = stamp.removesuffix("0").replace(".", "_")
         out_png = target_dir / f"{resolved.stem}_{label}s.png"
 
         with TemporaryDirectory(dir=target_dir) as temp:
             frame = Path(temp) / "frame.png"
-            # ManimGX holds stills across timestamps. Keep the preceding frame
-            # and sample the millisecond requested, even during the last hold.
-            sample = f"settb=1/1000,fps=1000:start_time={sec:.3f}:round=up"
+            # Let fps round the original presentation times up. Rounding to
+            # milliseconds first can reveal the next frame too early.
+            sample = f"fps=1000:start_time={stamp}:round=up"
             subprocess.run(
                 [
                     "ffmpeg",
@@ -617,7 +756,7 @@ def frames(
                     "-copyts",
                     "-start_at_zero",
                     "-ss",
-                    f"{sec:.3f}",
+                    stamp,
                     "-noaccurate_seek",
                     "-i",
                     str(resolved),
@@ -634,7 +773,11 @@ def frames(
                 raise typer.Exit(code=1)
             frame.replace(out_png)
 
-        typer.echo(f"{format_timestamp(sec)} -> {out_png}")
+        minutes, seconds = divmod(sec, 60)
+        typer.echo(f"{int(minutes):02d}:{seconds:06.3f} -> {out_png}")
+        if captions:
+            active = [body for start, end, body in cues if start <= sec < end]
+            typer.echo("  " + (" ".join(active) or "[no caption]"))
 
 
 def _arm_slug(raw: str) -> str:

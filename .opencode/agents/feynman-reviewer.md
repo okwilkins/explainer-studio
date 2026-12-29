@@ -1,5 +1,5 @@
 ---
-description: Central Feynman director and reviewer that plans bespoke storyboard and visual swarms and judges clarity, story buildup, and visual taste
+description: Plans parallel research, storyboards and visual prototypes. Reviews explanations, story progression and drawings.
 mode: subagent
 permissions:
   - { action: "*", resource: "*", effect: deny }

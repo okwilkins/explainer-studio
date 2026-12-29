@@ -14,6 +14,138 @@ from explainer_studio import cli
 runner = CliRunner()
 
 
+def test_narration_hides_notes_cues_and_later_explanations(
+    tmp_path: Path,
+) -> None:
+    script = tmp_path / "brief.md"
+    script.write_text(
+        """# The answer
+Ignore the note `self.say("Spoiler")`.
+```python
+self.next_section("answer")
+self.say(
+    "Use the [same layers] "
+    "again.", fail_if_called()
+)
+self.wait(0.5)
+```
+```text
+self.say("Production note")
+```
+- `self.say("What [changes]?")` Visual: draw the answer.
+```py
+self.say("Earlier words supplied the memory.")
+```
+"""
+    )
+
+    args = ["narration", str(script)]
+    opening = runner.invoke(cli.app, [*args, "--through", "2"])
+    complete = runner.invoke(cli.app, args)
+
+    assert opening.exit_code == complete.exit_code == 0
+    assert opening.output == "Use the same layers again.\nWhat changes?\n"
+    assert (
+        complete.output
+        == opening.output + "Earlier words supplied the memory.\n"
+    )
+    assert runner.invoke(cli.app, [*args, "--through", "0"]).exit_code == 2
+
+
+def test_named_stop_tracks_revisions_without_revealing_answer(
+    tmp_path: Path,
+) -> None:
+    script = tmp_path / "brief.md"
+    draft = (
+        '```python\nself.say("What comes [next]?")\n```\n'
+        "<!-- stop: predict -->\n"
+        '```python\nself.say("The answer.")\n```\n'
+    )
+    args = ["narration", str(script), "--stop", "predict"]
+    script.write_text(draft)
+
+    first = runner.invoke(cli.app, args)
+    script.write_text('self.say("Start here.")\n' + draft)
+    revised = runner.invoke(cli.app, args)
+
+    assert first.exit_code == revised.exit_code == 0
+    assert first.output == "What comes next?\n"
+    assert revised.output == "Start here.\nWhat comes next?\n"
+    assert runner.invoke(cli.app, [*args, "--through", "1"]).exit_code == 2
+
+
+def test_blind_read_excludes_rejected_edits(tmp_path: Path) -> None:
+    script = tmp_path / "brief.md"
+    script.write_text(
+        """```python
+self.say("Roll two dice.")
+```
+`self.say("Seven.")` would give the answer away.
+- `self.say("Seven.")` was another rejected opening.
+<!-- Old draft
+```python
+self.say("Seven.")
+```
+-->
+```python
+self.say("Which total is most likely?")
+```
+<!-- stop: predict -->
+```python
+self.say("Seven.")
+```
+"""
+    )
+
+    result = runner.invoke(
+        cli.app, ["narration", str(script), "--stop", "predict"]
+    )
+
+    assert result.exit_code == 0, result.output
+    assert result.output == "Roll two dice.\nWhich total is most likely?\n"
+
+
+@pytest.mark.parametrize(
+    "markers",
+    [
+        "```text\n<!-- stop: test -->\n```",
+        "<!-- stop: test -->\n<!-- stop: test -->",
+        "<!-- stop: testing -->",
+    ],
+)
+def test_invalid_stop_withholds_script(tmp_path: Path, markers: str) -> None:
+    script = tmp_path / "brief.md"
+    script.write_text(f'self.say("Start.")\n{markers}\nself.say("Secret.")')
+
+    result = runner.invoke(
+        cli.app, ["narration", str(script), "--stop", "test"]
+    )
+
+    assert result.exit_code == 2
+    assert "stop" in result.output
+    assert "Secret" not in result.output
+
+
+@pytest.mark.parametrize(
+    ("source", "error"),
+    [
+        ("# No script", "no self.say()"),
+        ("```python\nself.say(name)\n```", "brief.md:2"),
+        ("```python\nself.say(\n```", "brief.md:2"),
+    ],
+)
+def test_narration_reports_invalid_scripts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, source: str, error: str
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    Path("brief.md").write_text(source)
+
+    result = runner.invoke(cli.app, ["narration", "brief.md"])
+
+    assert result.exit_code == 2
+    assert error in result.output
+
+
 def test_new_preserves_title(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -64,6 +196,34 @@ def test_doctor_checks_launcher_icd(
     )
 
 
+def test_frames_keep_separate_samples_across_a_reveal(tmp_path: Path) -> None:
+    video = tmp_path / "question.mp4"
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=black:size=64x64:rate=30:duration=2",
+            "-vf",
+            "drawbox=color=white:t=fill:enable='gte(n,31)'",
+            str(video),
+        ],
+        check=True,
+    )
+
+    # The first white frame starts at 31 / 30 seconds, after 1.033.
+    result = runner.invoke(cli.app, ["frames", str(video), "1.032,1.033,1.034"])
+
+    assert result.exit_code == 0, result.output
+    paths = [Path(row.split(" -> ")[1]) for row in result.output.splitlines()]
+    assert len(set(paths)) == 3
+    before, last_black, first_white = (path.read_bytes() for path in paths)
+    assert before == last_black != first_white
+
+
 def test_frames_extracts_held_frame_and_rejects_eof(tmp_path: Path) -> None:
     video = tmp_path / "demo.mp4"
     subprocess.run(
@@ -86,6 +246,22 @@ def test_frames_extracts_held_frame_and_rejects_eof(tmp_path: Path) -> None:
     assert result.exit_code == 0, result.output
     first, second, held = sorted(frames.glob("*.png"))
     assert first.read_bytes() != second.read_bytes() == held.read_bytes()
+
+    args = ["frames", str(video), "0.9,1,1.5", "--captions"]
+    assert runner.invoke(cli.app, args).exit_code == 2
+    video.with_suffix(".srt").write_text(
+        "1\n00:00:00,000 --> 00:00:01,000\nFirst\npass.\n\n"
+        "2\n00:00:01,000 --> 00:00:01,500\nSecond pass.\n"
+    )
+
+    result = runner.invoke(cli.app, args)
+
+    assert result.exit_code == 0, result.output
+    assert result.output.splitlines()[1::2] == [
+        "  First pass.",
+        "  Second pass.",
+        "  [no caption]",
+    ]
 
     stale = frames / "demo_0003_00s.png"
     stale.write_bytes(b"previous")

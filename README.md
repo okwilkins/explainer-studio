@@ -55,12 +55,18 @@ Open OpenCode, OpenAI Codex, Google Antigravity, or another Agent Skills compati
   - Codex at `.codex/agents/feynman-reviewer.toml`
   - Antigravity at `.agents/agents/feynman-reviewer.md`
 
-New videos follow a four-gate interactive loop with no hardcoded agent roles and no artificial two-minute runtime cap:
+For a research paper, the opening should stand alone. What is the underlying idea? Why use it? How does it work on one example? The film then follows the limitation, the authors' change, the evidence and its limits.
 
-1. **Gate 0. Web research and brief shaping.** The agent searches the web for current primary sources, ingests any supplied arXiv paper, PDF, or codebase, writes `videos/<slug>/research.md` with two to four vetted optional side topics, and asks one concise question batch to lock sources, depth, runtime, and side topics.
-2. **Gate 1. Storyboard swarm and user story approval.** `feynman-reviewer` plans bespoke story roles from `research.md`, parallel workers draft grounded scripts under `videos/<slug>/candidates/`, and the reviewer presents a short User decision digest so you can approve or mix story beats before locking `videos/<slug>/brief.md`.
-3. **Gate 2. Key-beat styleframe race and user visual approval.** `feynman-reviewer` plans bespoke visual directions and a do-not-draw list in `videos/<slug>/visual-plan.md`. Parallel builders create fast silent `styleframes.py` previews for two to three signature beats with zero TTS calls, run `explainer visual-audit --strict`, and show you clickable PNG sheets so you pick the visual look before coding the full video.
-4. **Gate 3. Full scene build, voice synthesis, audit, and render.** After you approve the styleframes, the agent pre-warms `videos/<slug>/voice/`, builds `videos/<slug>/scene.py`, verifies zero warnings with `explainer visual-audit --strict`, and renders the 1080p60 MP4 and `.srt` captions.
+The narrator supplies a rule the viewer needs and leaves a consequence for them to discover in the drawing. Can they explain the action without the new term? A fresh reader tries a new example that defeats an easy shortcut. This checks what the script supports. Only a test with viewers can show what they learned.
+
+Agents may adapt an analogy only if an educator or subject expert uses it to explain the same topic. The brief cites the original passage. Reviewers check the words and drawings against it. If no analogy fits, the film shows the mechanism directly.
+
+The workflow has four stages. You approve the story first. The words and drawings can change together until the visual review resolves any gaps.
+
+1. **Gate 0. Research.** The reviewer divides the topic into independent questions. Agents search in parallel for primary evidence, competing explanations and examples from expert teachers. The lead agent checks the originals, combines duplicate findings and records gaps in `videos/<slug>/research.md`. You get one summary with links to the sources and a chance to set scope and audience.
+2. **Gate 1. Story.** `feynman-reviewer` plans competing approaches. Writers draft scripts under `videos/<slug>/candidates/`. You see the opening, reasoning and conclusion before approving `brief.md`.
+3. **Gate 2. Drawing.** The reviewer picks the hardest steps to prototype. Builders create silent previews, run `explainer visual-audit --strict` and show you the images before recording.
+4. **Gate 3. Film.** The agent records the lines, builds `scene.py` and audits the scene. A fresh reviewer checks what a viewer could infer before each key reveal in the draft. The agent then renders the 1080p60 MP4 and `.srt` captions.
 
 To run each stage directly inside `nix develop`, use the `explainer` CLI:
 
@@ -68,14 +74,21 @@ To run each stage directly inside `nix develop`, use the `explainer` CLI:
 explainer new my-topic --title "My Topic"
 explainer ingest https://arxiv.org/abs/1706.03762 --slug my-topic
 explainer candidates my-topic
+explainer narration videos/my-topic/brief.md --through 5
 explainer visual-candidates my-topic 01_minimal_geometry 02_morphing_diagram
 explainer visual-audit videos/my-topic/scene.py --strict
 explainer inspect videos/my-topic/scene.py
 explainer beats videos/my-topic/scene.py
 explainer render videos/my-topic/scene.py --draft
-explainer frames videos/my-topic/Explainer.mp4 0:00,0:01
+explainer frames videos/my-topic/Explainer.mp4 0:00,0:01 --captions
 explainer render videos/my-topic/scene.py
 ```
+
+`explainer narration` prints the spoken text of a candidate or brief in document order. Use `--through 5` to read the first five lines together. Omit the option for the full script. Write literal `self.say("...")` calls inside Python fences. Keep notes and rejected alternatives in prose. The command strips animation cues and reads the calls without executing them. `explainer candidates` counts words in those lines.
+
+To test a prediction as the script changes, put `<!-- stop: predict -->` on its own line between Python fences just before the reveal. Run `explainer narration videos/my-topic/brief.md --stop predict`. The command prints only the words before that marker. Use a unique name for each stop. A missing or repeated name stops the review without printing the script.
+
+After the draft render, `explainer frames --captions` reads the `.srt` beside the video and prints the active caption under each PNG path. Open the PNG and point to what the narrator describes. The frame itself stays free of subtitles.
 
 Outputs land in `videos/<slug>/` as `<Scene>.mp4`, `<Scene>.srt`, `<Scene>.storyboard.png`, and cached voice files under `videos/<slug>/voice/`. To expand or revise one part of a finished video, name the beat or timestamp to edit. Untouched `self.say()` lines reuse the cache when the voice settings match.
 

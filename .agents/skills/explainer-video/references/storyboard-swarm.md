@@ -1,66 +1,39 @@
-# Dynamic storyboard and script swarm
+# Gate 1. Choose the story
 
-Use this workflow after Gate 0 writes `videos/<slug>/research.md` and the user confirms scope, sources, and any optional side topics. Skip the swarm only when the user supplies a finished script or asks for a single-beat edit.
+Paths below are relative to `videos/<slug>/`. For a finished user script, skip competing drafts and check the supplied story directly.
 
-Never hardcode the number of agents or their roles. Let `feynman-reviewer` choose the exact swarm roster from `videos/<slug>/research.md`.
+## Draft in parallel
 
-Track five workflow steps in the active agent client's plan tool, namely `Research and intake`, `Storyboard swarm`, `User story approval`, `Styleframe race and visual approval`, and `Full build and render`.
+Give `feynman-reviewer` in `PLAN_STORYBOARD_SWARM` mode the verified `research.md` and any `source.md`. Save its reply as `storyboard-plan.md`. Launch the planned workers together. Give each the source paths, plan, assigned approach, `pedagogy.md`, `writing-style.md` and its own `candidates/<name>.md`. Use only findings verified in the packet. Leave unresolved claims out of the story.
 
-## Phase A. Plan the storyboard swarm
+Each writer returns the path and central idea. In the file:
 
-1. Confirm `videos/<slug>/research.md` holds verified facts, primary source links, and the user's Gate 0 decisions.
-2. Spawn one `feynman-reviewer` subagent in `PLAN_STORYBOARD_SWARM` mode using the active client's subagent tool, or spawn a read-only subagent instructed to read `.agents/skills/explainer-video/references/feynman-reviewer.md`. Pass it `videos/<slug>/research.md` and `videos/<slug>/source.md` when present.
-3. Save its returned charter verbatim to `videos/<slug>/storyboard-plan.md`.
-4. Check the user's optional model preference file at `~/.config/opencode/pstack-models.md`, `~/.codex/pstack-models.md`, or `~/.gemini/config/rules/pstack-models.md`. If absent, omit model overrides so workers inherit the active session model and note that all arms used the same model.
+- State the question and plain answer. Trace facts to research or computation. Use only analogies verified in `research.md`. Cite each beside its beat outside narration. Keep the citation in `brief.md`.
+- Write named beats. Beside the spoken lines note the visible operation, the tempting alternative and what settles the choice. Mark when to hold and what the viewer needs next. Avoid repeating a separate outline.
+- Put only active narration in lowercase Python fences. Use literal `self.say("... [cue] ...")` calls. Describe rejected alternatives in plain prose. Put each unique stop on its own line between fences, **after the clues and before the first answer**.
 
-## Phase B. Fan out the chartered storyboard workers
+For example, assume the viewer knows the current total is 77 and the process stops at 100 or more.
 
-Spawn all storyboard workers defined in `videos/<slug>/storyboard-plan.md` in one parallel batch. Each worker prompt must stand alone and include:
+```python
+self.say("The next step adds [thirty]. Will the process stop?")
+```
 
-- The exact paths to `videos/<slug>/research.md`, `videos/<slug>/storyboard-plan.md`, and `videos/<slug>/source.md` when present.
-- Instruction to read `.agents/skills/explainer-video/references/pedagogy.md` and `.agents/skills/explainer-video/references/writing-style.md`.
-- Its exclusive output path `videos/<slug>/candidates/<agent_slug>.md`.
-- Its bespoke role, narrative entry point, and trap to avoid from `storyboard-plan.md`.
-- Every factual claim, date, and quantity must come from `research.md`, `source.md`, or explicit Python math. Never invent facts from model memory.
-- Instruction to return only a five line summary stating `PASS` or `BLOCKED`, central story spine, beat count, word count, and output path.
+<!-- stop: threshold -->
 
-Every candidate file must contain five sections:
+```python
+self.say("We only needed [twenty three]. Thirty takes the total to [a hundred and seven].")
+```
 
-1. **Central idea in one plain sentence.**
-2. **Base-principles starting ground and story arc** showing how each beat earns the next question instead of dumping the viewer in.
-3. **Minimal visual motif and fixed color and zone map.**
-4. **Named beats** such as `01_...` and `02_...` with restrained ManimGX visual staging and full `self.say("... [bracket] ...")` lines obeying `references/writing-style.md`.
-5. **Alternatives rejected** in two to three bullets.
+## Check the reasoning
 
-If a worker drops out, proceed with the remaining candidates and note the dropout in `brief.md`.
+Run `explainer candidates <slug>` and compare extracted lines with the intended speech. Fix omissions or spoilers before sharing. Choose the hardest inference, even when it falls between chapter boundaries. Also check the standalone foundations before an improvement and the interpretation before measured results where relevant. Combine coincident stops.
 
-## Phase C. Central Feynman review
+1. After seeing the drafts, privately choose a new input that tests the promised ability. Verify the consequence from sources or calculation. Try solving it by copying the example's positions, labels or answer. If that works, change one fact so the shortcut fails. For example, use a new sentence and move the missing entry one word earlier. Use a paired case only when needed. Give candidates the same test.
+2. Start a fresh `REVIEW_STORYBOARDS` session per candidate with `First viewing`. Give only assumed knowledge and the output of `explainer narration <path> --stop <name>` up to the first stop. For older scripts use `--through N`. After each reply send only the next portion. Finish the script, then give the new input without hints. Ask what follows and why. Withhold notes, sources and answers.
+3. Save first replies once in `feynman-review.md`. Give a fresh full reviewer the replies, verified reasoning, cases, drafts, plan and sources. Append its `REVIEW_STORYBOARDS` decision. For `REFRAME`, repair the earliest gap. Recheck changed reasoning with a fresh reader and unused case. If all writers miss the same step, revisit their shared premise.
 
-After all workers complete, run `explainer candidates <slug>` and spawn one fresh `feynman-reviewer` subagent in `REVIEW_STORYBOARDS` mode. Pass it:
+## Agree on the story
 
-- `videos/<slug>/research.md`
-- `videos/<slug>/storyboard-plan.md`
-- `videos/<slug>/source.md` when present
-- Every completed `videos/<slug>/candidates/*.md` file
+Show the recommended opening, progression, conclusion and meaningful alternatives. Link the candidates, sources and review. Ask for story or pacing changes. Save the chosen beats in `brief.md` with a short note on the base, borrowed ideas, user edits and dropouts. Recheck any change to the explanation. Leave wording and staging open through Gate 2.
 
-Save its report verbatim to `videos/<slug>/feynman-review.md`.
-
-If the verdict is `REFRAME`, fix the stated buildup or source gap and run one fresh Phase B pass before showing the digest to the user.
-
-## Phase D. User story taste checkpoint and `brief.md` lock
-
-Before locking `videos/<slug>/brief.md` or synthesizing any audio, present the reviewer's **User decision digest** from `videos/<slug>/feynman-review.md` directly to the user:
-
-- The recommended beat-by-beat spine with one plain sentence per beat.
-- Two to three standout hooks or alternative angles from losing candidates.
-- Clickable `file://` links to `research.md`, `feynman-review.md`, and `candidates/*.md`.
-- One direct question asking whether to approve the spine, swap in parts from another candidate, or adjust tone, pacing, or facts.
-
-Skip this pause only if the user explicitly asked to run end to end without stopping.
-
-Once the user responds:
-
-1. Start from the approved winning base, or take it verbatim when `APPROVE_WHOLE` needs no edits.
-2. Fold in only the reviewer's and user's approved grafts by hand so every beat keeps one story voice and one visual motif.
-3. Audit every final `self.say()` line against `references/writing-style.md` and `videos/<slug>/research.md`.
-4. Write `videos/<slug>/brief.md` including a short `## Synthesis` note recording the roster, winning base, user and reviewer edits, and any dropouts.
+If the user wants a learner study, compare matched cuts with one change. Ask real viewers to explain an unseen example later without replay. Record preference separately.

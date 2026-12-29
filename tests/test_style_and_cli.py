@@ -108,8 +108,17 @@ def test_cli_new_creates_workspace_files(tmp_path: Path, monkeypatch) -> None:
     assert result.exit_code == 0, result.output
 
     workspace = tmp_path / "videos" / "fourier-series"
-    assert (workspace / "research.md").exists()
-    assert (workspace / "brief.md").exists()
+    research = (workspace / "research.md").read_text()
+    assert (workspace / "research").is_dir()
+    assert "## Coverage and gaps" in research
+    assert "research-plan.md" in research
+    assert "## Teaching sources" in research
+    assert "author, URL and timestamp, page or section" in research
+
+    brief = (workspace / "brief.md").read_text()
+    assert "Never invent an analogy" in brief
+    assert "show the mechanism directly" in brief
+
     assert (workspace / "scene.py").exists()
     assert (workspace / "candidates").is_dir()
 
@@ -128,6 +137,7 @@ def test_cli_new_creates_workspace_files(tmp_path: Path, monkeypatch) -> None:
     assert "research.md: present" in cand_res.output
     assert "storyboard-plan.md: missing" in cand_res.output
     assert "01_first_principles.md" in cand_res.output
+    assert "3 spoken words" in cand_res.output
     assert "1 say() lines" in cand_res.output
 
     vis_empty = runner.invoke(app, ["visual-candidates", "fourier-series"])

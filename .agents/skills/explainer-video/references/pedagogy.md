@@ -1,47 +1,38 @@
-# Feynman pedagogy and 3Blue1Brown storytelling
+# How to build an explanation
 
-Use these rules when you plan `brief.md` and design the visuals for `scene.py`.
+## Give the viewer a problem worth solving
 
-## The 3Blue1Brown story principle
+Start with a decision the viewer can make. Never invent analogies. Simplify or redraw a sourced analogy only if the relationships hold. Otherwise use a sourced example, a calculation or the mechanism itself.
 
-> "I couldn't do it. I couldn't reduce it to the freshman level. That means we don't really understand it."
+For an improvement, let the opening stand alone. What does the original method do? Why choose it over a plausible alternative under the same constraint? How does one input become the output? Let the viewer encounter the cost. Run the same example with the change. Interpret the evidence and answer the opening question aloud.
 
-Never dump the viewer straight into a mechanism, an equation, or a rapid list of facts. A great explainer is a story of discovery that builds the picture from base principles one brick at a time.
+Use those questions to plan. A striking result can come first when it gives viewers a reason to investigate. If the lesson asks them to judge the evidence themselves, keep the verdict back. Spend time on the missing prerequisite. Cut secondary claims first.
 
-1. **Start in familiar ground.** Open with an everyday observation, a concrete question, or a simple object the viewer already understands. Let the viewer sit with the puzzle for a beat before introducing any technical idea.
-2. **Earn every new layer.** Never introduce a concept, ratio, or visual object until the previous beat creates a concrete question that demands it. Each beat should answer the exact "wait, why?" left hanging by the beat before it.
-3. **Give the story the runtime it deserves.** Videos are not capped under two minutes. A focused single idea usually takes 2 to 5 minutes, a conceptual mechanism takes 4 to 8 minutes, and a full research paper or codebase walkthrough takes 8 to 15 minutes, unless the user asks for a short clip. Take the time needed for the listener to think along with you.
-4. **State the central idea in one plain sentence.** Before writing a single beat, know the one simple mechanism underneath the whole story. If it takes jargon to state, dig deeper first.
-5. **Compute real numbers.** When the subject involves rates, probabilities, queues, signals, physics, or algorithms, compute the real values in Python. Never fake data by hand.
+## Sanderson: make the next move discoverable
 
-## Visual taste, restraint, and negative space
+Work backwards from the hardest step. Why would anyone try it? What can the viewer already do? Choose the move that fits:
 
-AI tends to fill empty canvas with decorative shapes, clip-art icons, cartoon people, and side-panel checklists. Fight that habit relentlessly. Great 3Blue1Brown frames feel calm, minimal, and effortless to read.
+- **They know the rule.** Which numbers enter the second pass? Show the original input and the first result. Hold both still. Trace the return path in [Gouws and Dehghani's Universal Transformer diagram](https://research.google/blog/moving-beyond-translation-with-the-universal-transformer/) while the weights stay fixed.
+- **They lack the rule.** Supply it or work one example. Sanderson gives the viewer two spheres in his [cone proof](https://youtu.be/pQa_tWZmlGs?t=279). Once they know the string test for an ellipse, they can look for the two fixed pins. Asking them to invent the spheres would stall the lesson.
+- **Two answers fit.** Change one fact that makes the answers diverge. Before highlighting the winner, give time to trace the difference. Explain why the other answer would work under different conditions. Use a documented misconception when available. Otherwise ask a neutral question.
 
-- **One focal point at a time.** Keep at least 40% of every frame as clean dark background (`BG`). Show one evolving object, or at most two objects in a direct side-by-side comparison.
-- **Apply the deletion test to every shape.** Before adding any mobject, ask: "If I delete this shape, does the explanation lose a causal step?" Delete cartoon scenery, stick-figure people, decorative rings, side-panel checklists, status badges, and filler shapes.
-- **Simple beats clever.** If a clean curve, a moving dot, a pair of vectors, or a simple geometric transform teaches the mechanism clearly, do not add a particle simulation or extra subplot.
-- **Build progressively and fade the past.** Introduce one clean element, morph it smoothly into the next state with `Transform` or `ReplacementTransform`, and dim (`OPACITY_CONTEXT`) or fade out earlier steps rather than accumulating clutter.
-- **Never speak over an empty stage.** Bring the beat's opening visual onto the screen before `self.say()` starts or on its first one to three spoken words. A bare title over an empty screen fails visual review.
-- **Symbols and geometry over text boxes.** Prefer clean geometry, curves, vectors, and color-linked `MathTex` over rounded-rectangle text slides. Keep on-screen text minimal (typically one to four short anchors visible at once, never a bulleted list).
-- **Fixed visual identities.** Bind one color and one screen zone to each concept for the whole video:
-  - `PRIMARY` (`#58C4DD`) for the main subject or input.
-  - `SECONDARY` (`#83C167`) for the result, solution, or healthy state.
-  - `ACCENT` (`#F4D35E`) for the central insight, probe, or invariant.
-  - `HIGHLIGHT` (`#FC6255`) for tension, bottleneck, misconception, or failure.
-  - `PURPLE` (`#B189C6`) for system boundaries or structural containers.
-  - `MUTED` (`#8B95A5`) and opacity `0.22` to `0.42` for axes, grids, and secondary context.
+Let the drawing do some reasoning. Before straightening a ring, identify the edge whose length we know. The other edge is longer. That discrepancy motivates thinner rings. For any transformation, show what stays fixed, what changes and where an approximation loses information. Put a symbol beside its referent once the viewer needs it.
 
-## Educated London narration craft
+## Feynman: find out what the example actually explains
 
-- Write as a calm, understated, thoughtful British narrator talking quietly to one attentive friend, with minimal theatricality.
-- Keep each `self.say()` call around 10 to 20 words, with one clear thought per sentence.
-- Follow every rule in `references/writing-style.md` so the spoken lines carry zero AI filler or stiff phrasing.
-- Spell out symbols, acronyms, and numbers the way a human speaks them so Breeze-TTS-2 reads them cleanly and `faster-whisper` aligns every word.
-- Wrap brackets around the exact one to four words where each animation should land.
-- `ExplainerScene.say()` inserts a `0.45 s` pause after each spoken line, and `self.transition_to_beat("<nn>_<name>", self.header)` gives `1.9 s` of breathing room across section transitions. Add extra `self.wait(0.6)` to `self.wait(1.0)` after major reveals.
+In [What Is Science?](https://feynman.com/science/what-is-science/), removing "energy" exposes how little a label explains about a windup toy. Open the toy. Show how the spring turns the gear. Try the same deletion on the central term in your script. Restore the term once the viewer can describe the action.
 
-## Structuring beats for future edits
+**Test any analogy where it breaks.** Show what the real system does there. Or compare mechanisms directly. Remove the first result in an ordinary loop and the second pass must wait. In [Zhu et al., section 3.2](https://arxiv.org/pdf/2611.34923), both MoLT-KV passes start with the word's original numbers. Only earlier words supply feedback. Try the input "The key is in the attic".
 
-- Put each distinct story step in its own `beat_<nn>_<name>(self)` method and call `self.next_section("<nn>_<name>")` at the start of the method.
-- Leave the stage clean at each act break so you can insert a deeper sub-beat later without rewriting neighboring beats or invalidating cached voice clips.
+> Erase the entry for "in". When will we first miss it? While processing "in", or when we reach "the"?
+
+Keep "in" current while the viewer decides. Trace the intact paths. Then move to "the". Only now does the path reach the gap. A viewer who sees the empty box can name it. A viewer who anticipates the missing input has used the rule. The missing input alone cannot tell us how the prediction changes.
+
+**Separate the mechanism from the measurement.** Explain what a score means and which direction is better. Compare like conditions, units and scales. Say what other explanation still fits. Two penalties can trade places and leave their average unchanged. Show that swap before interpreting close averages. Label illustrations and distinguish measured results from guarantees. Never ask a viewer to deduce a benchmark from a diagram.
+
+## Pair the words and drawing
+
+- Give each important spoken verb a visible subject and action. Say who reads what. Support colour with position, shape or a visible break. Keep the previous state available for a comparison.
+- Animate the change a viewer needs to follow. Hold still when they need to count or trace. Let the viewer anticipate the consequence before announcing it. Answer even if they never pause. Save most questions for review.
+- Use one focus or a direct comparison. Aim for 40% clear dark space. Delete any mark that contributes no evidence. Keep roles and positions consistent: `PRIMARY` input, `SECONDARY` result, `ACCENT` invariant or probe, `HIGHLIGHT` conflict, `PURPLE` boundary, `MUTED` context.
+- Speak to one attentive friend in calm British English. Keep one thought per line, usually 10 to 20 words. Spell out numbers and symbols for speech. Mark the one to four words where each animation belongs. Read the lines together for cause and consequence.

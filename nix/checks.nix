@@ -79,6 +79,10 @@
         assert canonical_reviewer.exists(), "missing canonical feynman-reviewer.md"
 
         canon_text = canonical_reviewer.read_text(encoding="utf-8")
+        research = skill_dir / "references/research-and-intake.md"
+        assert "references/research-and-intake.md" in text
+        assert "## PLAN_RESEARCH_SWARM" in canon_text
+        assert "`PLAN_RESEARCH_SWARM`" in research.read_text(encoding="utf-8")
         for ref in re.findall(r"\.agents/skills/explainer-video/references/[a-zA-Z0-9._-]+", canon_text):
             assert Path(ref).exists(), f"missing reviewer reference: {ref}"
 

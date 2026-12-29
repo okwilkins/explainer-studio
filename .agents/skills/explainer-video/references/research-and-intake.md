@@ -1,44 +1,29 @@
-# Web research and user intake
+# Gate 0. Choose the question
 
-Run this stage before writing any storyboard. Do not explain a topic from model memory alone. Search the web for current primary sources, verify numbers and dates, and present clear choices to the user so the video starts on solid ground.
+Run `explainer new <slug> --title "<Title>"`. Paths below are relative to `videos/<slug>/`. For a supplied paper, PDF or codebase run `explainer ingest <target> --slug <slug>` and read `source.md`.
 
-## Step 1. Gather primary sources
+## Plan the searches
 
-1. If the user provides an arXiv ID, URL, PDF path, or codebase path, run `explainer ingest <target> --slug <slug>` and read `videos/<slug>/source.md`.
-2. Run targeted web searches for the topic using the active agent client's web search and web fetch tools. Prioritize primary sources:
-   - Peer-reviewed papers, textbooks, official specifications, and reference documentation.
-   - Current dates, benchmarks, measurements, and version numbers.
-   - Real historical context and common misconceptions verified by authoritative explanations.
-3. Verify every number or claim you plan to cite. If a claim cannot be verified from a fetched source or computed in Python, cut it or mark it as unverified.
+Give `feynman-reviewer` in `PLAN_RESEARCH_SWARM` mode the request, audience assumptions, constraints and any `source.md`. Save its reply as `research-plan.md`. Keep technical verification and the search for how experts teach the hardest step independent.
 
-## Step 2. Identify optional side topics
+## Search in parallel
 
-While reading sources, look for two to four adjacent ideas, edge cases, or surprising consequences that the user may not have considered. Filter every candidate side topic through two tests before showing it to the user.
+Launch all planned workers together before reading any results. Give each a self-contained brief with the topic, audience, relevant source paths, assigned question, search strategy, evidence needed and exclusive `research/<name>.md` path. Only the orchestrator edits `research.md`. If agents are unavailable, disclose that and run the planned searches yourself.
 
-- **Relevance test.** Does this side topic sharpen or illuminate the central mechanism?
-- **Overwhelm test.** Can a freshman grasp this side topic in 20 to 40 seconds without losing the main thread?
+Each worker searches beyond the supplied material. Open the originals. Record what each source establishes, its author, URL and timestamp, page or section. For local code cite the revision, file and lines. For teaching examples, trace how the educator introduces the problem, demonstrates the mechanism and lets the viewer predict a consequence. Never invent a spoken or visual analogy. Return the path, key finding, conflicting evidence and any gaps. Distinguish an unsuccessful search from a source you couldn't access.
 
-Drop any side topic that fails either test. Present the surviving two to four candidates to the user as optional add-ons with one sentence explaining what each adds and one sentence noting its runtime cost. Never force side topics into the script without user approval.
+## Check and combine
 
-## Step 3. Write `videos/<slug>/research.md`
+Collect every result. Compare the reports with the plan. Retry missing work or incomplete citations once with a different search. Record remaining gaps. Count copies of one source once. Reopen the original passages and figures behind every retained claim and example. Check dates, versions and measurement conditions. Recalculate numbers in Python. Resolve disagreements against primary evidence. Omit unsupported claims. If the central question remains unresolved, narrow it to what the evidence supports or report the blocker before drafting.
 
-Record all gathered material in `videos/<slug>/research.md` using five sections:
+Keep `research.md` short. Use these headings:
 
-1. **Core verified facts and numbers.** Bullet list of verified mechanisms, quantities, formulas, and current dates, each paired with its source URL or file path.
-2. **Primary sources.** Title, date, URL or path, and one factual sentence noting what each source establishes.
-3. **Common misconceptions.** Two to four plausible wrong guesses a curious listener holds, paired with the concrete fact that breaks each guess.
-4. **Optional side topics.** Two to four vetted side branches the user can choose to include or skip.
-5. **User scope decisions.** Filled after Step 4 with the user's chosen sources, depth, length, side topics, and tone notes.
+- **Coverage and gaps.** Link the plan and reports. State what each search settled and what remains uncertain.
+- **Core verified facts and numbers.** Pair each claim with a source location or calculation. Trace one example through the baseline, its purpose, cost and proposed change. For measurements record the comparison, units, conditions and limits. Separate experiments and label toy rules.
+- **Primary sources.** Link each source and say what it establishes.
+- **Teaching sources.** Record the strongest examples and how the author introduces them. Cite the author, URL and timestamp, page or section. Verify each analogy in the original. Include a short excerpt or describe the figure. Explain what corresponds and where it fails. If none fits, record a direct demonstration.
+- **Common misconceptions.** What plausible shortcut could give the right answer here for the wrong reason? Identify the smallest change that distinguishes the two explanations. Mark guesses about viewers as assumptions.
+- **Optional side topics.** Offer only verified additions that sharpen the question. Give the time cost. Leave out unrequested tangents.
+- **User scope decisions.** Name something the audience can already do, what they should work out unaided afterwards and what would justify their answer. A procedure calls for a next action. A mechanism calls for a consequence. A disputed claim calls for evidence that could change a judgment.
 
-## Step 4. Guide the user through one brief-shaping checkpoint
-
-Show the user a short summary of `videos/<slug>/research.md`, including clickable `file://` links to the packet and the main web sources found. Then ask one short structured question batch using the active agent client's question tool:
-
-1. **Sources and angle.** Ask whether the user wants to add any URLs, papers, code paths, or specific questions beyond the sources already fetched.
-2. **Depth and runtime.** Offer concrete choices suited to the topic, such as a focused 2 to 4 minute explanation, a 5 to 8 minute story from base principles, or a 10 to 15 minute deep dive.
-3. **Optional side topics.** Let the user pick which of the vetted side topics to include, or skip all of them to keep the story narrow.
-4. **Audience and emphasis.** Confirm what the viewer already knows and which step matters most to get right.
-
-Record the user's answers under `## User scope decisions` in `videos/<slug>/research.md` before launching Gate 1.
-
-If the user explicitly instructs you to run end to end without pausing, record sensible defaults under `## User scope decisions`, include zero unrequested side topics unless one resolves a direct misconception, and proceed straight to Gate 1.
+Show one summary with the packet, main sources, strongest teaching example and gaps. Ask one batch about unresolved choices of audience, sources, depth, runtime and optional topics. Record answers or authorised defaults. Keep prerequisites in scope even when the user declines extras.
