@@ -22,18 +22,24 @@ Within `videos/`, limit searches, reads and writes to the current project's `vid
 
 Run commands inside `nix develop` at the repository root. Keep all artifacts under `videos/<slug>/`. Never write into an ingested project.
 
+## What to deliver
+
+The default deliverable is one narrated MP4. Create extra deliverables, HTML pages, custom players, archives or publishing tools only if the user explicitly requests them. Keep intermediate files internal except for material needed at an approval gate.
+
+Once the requested work passes verification, give the user a direct `file://` link to the MP4 and its runtime. Report any material limitations, then stop.
+
 ## Make a film
 
 Estimate runtime at 140 spoken words per minute by default. Check the actual duration of the current film's narrated draft against the agreed runtime.
 
-Track four gates. Pause once for user choices at Gates 0, 1 and 2 unless the user explicitly requests an uninterrupted run. In that case record defaults and omit approval questions. Give clickable `file://` links to local work.
+Track four gates. Pause once for user choices at Gates 0, 1 and 2 unless the user explicitly requests an uninterrupted run. In that case record defaults and omit approval questions.
 
 | Gate | Instructions | Decision |
 | --- | --- | --- |
 | 0. Research | `references/research-and-intake.md` | Launch parallel searches for evidence and expert teaching examples. Verify and combine the findings in `research.md`. Agree on audience, question and scope. |
 | 1. Story | `references/storyboard-swarm.md` | Compare ways to teach the idea. Test the hardest inference before the answer. Approve a provisional `brief.md`. |
 | 2. Drawing | `references/visual-swarm.md`, Gate 2 | Test silent prototypes. Revise the words and drawings together. Approve both before synthesis. |
-| 3. Film | `references/visual-swarm.md`, Gate 3 | Audit, check the narrated draft and deliver the verified film, subtitles, frames and beat times. |
+| 3. Film | `references/visual-swarm.md`, Gate 3 | Audit the scene, check the narrated draft and deliver the verified MP4. |
 
 ## Delegate only the relevant work
 
