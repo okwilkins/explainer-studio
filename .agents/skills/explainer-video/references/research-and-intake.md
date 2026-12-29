@@ -30,6 +30,8 @@ Record all gathered material in `videos/<slug>/research.md` using five sections:
 4. **Optional side topics.** Two to four vetted side branches the user can choose to include or skip.
 5. **User scope decisions.** After Step 4, record the user's choices. Give one task the viewer can already attempt and one they should be able to do unaided after watching. State what evidence would justify the answer. For a walkthrough, specify what the user could ask for or correct and why. For a paper, specify a prediction or comparison the viewer could explain.
 
+Under the core facts, answer what the underlying method does, why someone would choose it and how one example works. Identify a familiar starting point for each missing prerequisite. Separate illustrative rules from measured behaviour.
+
 ## Step 4. Guide the user through one brief-shaping checkpoint
 
 Show the user a short summary of `videos/<slug>/research.md`, including clickable `file://` links to the packet and the main web sources found. Then ask one short structured question batch using the active agent client's question tool:

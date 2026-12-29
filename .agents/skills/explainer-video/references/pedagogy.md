@@ -14,6 +14,22 @@ Never dump the viewer straight into a mechanism, an equation, or a rapid list of
 4. **State the central idea in one plain sentence.** Before writing a single beat, know the one simple mechanism underneath the whole story. If it takes jargon to state, dig deeper first.
 5. **Compute real numbers.** When the subject involves rates, probabilities, queues, signals, physics, or algorithms, compute the real values in Python. Never fake data by hand.
 
+## Plan at three scales
+
+**Whole film.** Before introducing an improvement, teach the underlying idea well enough that the opening could stand alone. Check what the viewer can explain:
+
+- **What is it?** Show one familiar input and the operation that makes this method different. Name it once the viewer can recognise it.
+- **Why use it?** Compare it with a plausible alternative under the same constraint. Let the viewer see what it buys and what it costs.
+- **How does it work?** Trace one example. Show what changes, what stays fixed and why the change matters. Give the viewer a chance to work out the next step.
+
+Then show the limitation, the proposed change, how it addresses that limitation, the evidence and what follows in practice. Repeat the three questions for any unfamiliar prerequisite. Use these questions to plan the story. Let a puzzle introduce the need early. Skip headings in the film and stop when the viewer can answer the opening question. If time runs short, cut secondary claims first.
+
+**One concept.** Begin one level below the term you want to teach. Observe something familiar, try a plausible solution and show where it falls short. Change one thing. Let the viewer infer the consequence and then explain what generalises. State where a toy example stops matching the real system.
+
+**One animation.** Write the spoken cue and the visible operation together. Keep the evidence on screen, allow time for a prediction, then reveal the result. Carry the relevant object into the next shot so the viewer can follow the reasoning.
+
+For example, a machine doubles three to give six. Ask how to reach twelve with one machine. Hold on six and the empty input. Move six back into that input before showing twelve. The operation stayed fixed and the input changed. The drawing explains reuse. It cannot establish that a trained model improves when it repeats a calculation.
+
 ## Work back from what the viewer should be able to do
 
 For each key conclusion, ask, "Could a different answer still fit everything the viewer has seen and heard so far?" Name one plausible alternative. Find the smallest observation that distinguishes the answers. If the viewer needs a rule to interpret that observation, show how to use the rule first. State any assumptions. Pause long enough to make the comparison before giving the answer.

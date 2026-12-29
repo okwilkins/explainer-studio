@@ -27,9 +27,9 @@ Spawn all storyboard workers defined in `videos/<slug>/storyboard-plan.md` in on
 Every candidate file must contain five sections:
 
 1. **Central idea in one plain sentence.**
-2. **Base-principles starting ground and story arc** showing how each beat earns the next question instead of dumping the viewer in.
+2. **Story arc.** Identify where a viewer could stop and explain what the underlying idea is, why it helps and how to use it. Then trace the limitation, change, evidence and implications where relevant.
 3. **Evidence before each key conclusion.** Beside each cutoff, give the viewer's question, a plausible competing answer and the earlier line or visible change that distinguishes them. Keep these notes outside the Python fences. Specify what must stay recognisable across shots.
-4. **Named beats** such as `01_...` and `02_...`. Write the spoken `self.say("... [bracket] ...")` calls in Python fences in playback order. Use literal strings. Keep staging notes, quotes of rejected lines and citations outside the fences. Follow `references/writing-style.md`. Carry one worked example through the change and its outcome. Identify the last spoken line before the change and the last line before the results, counting calls from one.
+4. **Named beats** such as `01_...` and `02_...`. Pair literal `self.say("... [bracket] ...")` calls in Python fences with staging notes outside them. For each discovery specify what the viewer tries, the visible evidence, the pause and the reveal. State what question that leaves for the next beat. Follow `references/writing-style.md`. Carry one example through the change. Put `<!-- stop: foundations -->` on its own line between fences before the improvement. Use `<!-- stop: prediction -->` before a key reveal and `<!-- stop: evidence -->` before the outcome. Choose distinct names in playback order when the subject needs different stops.
 5. **Alternatives rejected** in two to three bullets.
 
 If a worker drops out, proceed with the remaining candidates and note the dropout in `brief.md`.
@@ -42,13 +42,13 @@ After the scripts arrive, choose a case none of them answered. Change one releva
 
 ### First viewing
 
-For each candidate, start a fresh `feynman-reviewer` session in `REVIEW_STORYBOARDS` mode with the instruction `First viewing`. Keep each candidate in its own session. Supply only the viewer's assumed knowledge and the output of this command, where `N` stops immediately before the proposed change:
+For each candidate, start a fresh `feynman-reviewer` session in `REVIEW_STORYBOARDS` mode with the instruction `First viewing`. Keep each candidate in its own session. Supply only the viewer's assumed knowledge and the output through the earliest stop. For example:
 
 ```sh
-explainer narration videos/<slug>/candidates/<agent_slug>.md --through N
+explainer narration videos/<slug>/candidates/<agent_slug>.md --stop prediction
 ```
 
-Wait for the reviewer to explain the starting method and the problem. Then send the lines up to the result using the next cutoff. Ask the reviewer to trace the example and predict the effect. Finally, send the rest of the narration and ask for the conclusion and its limits. Use natural question boundaries for other subjects. Skip duplicate cutoffs. Keep the first answers on record. Withhold source files, summaries, directing notes and other candidates throughout this step.
+Advance one stop at a time after each reply. At a prediction ask what follows and why. At foundations ask for the what, why and how without mentioning the improvement. Before the results ask how the change affects the example. Finally send the rest and ask for the conclusion and its limits. For older scripts use `--through N` with the last safe line number. Skip duplicate cutoffs. Keep first answers and withhold sources, notes and other candidates throughout.
 
 After the last reply, give the same reader only the new input. Ask what follows and why. Save the first reply verbatim with its supporting lines in `feynman-review.md`. Accept equivalent answers with evidence. A guess or a fact supplied by the reader cannot fill a gap. Record any indispensable visual evidence for Gate 2.
 
@@ -68,9 +68,9 @@ Save its report verbatim to `videos/<slug>/feynman-review.md`.
 
 If the verdict is `REFRAME`, repair the earliest missing step and repeat Phase C with fresh readers and a new case before showing the digest. If all drafts miss the same step, revisit the shared assumptions in Phase A before commissioning more drafts.
 
-## Phase D. User story taste checkpoint and `brief.md` lock
+## Phase D. User story taste checkpoint and provisional brief
 
-Before locking `videos/<slug>/brief.md` or synthesizing any audio, present the reviewer's **User decision digest** from `videos/<slug>/feynman-review.md` directly to the user:
+Before prototyping, present the reviewer's **User decision digest** from `videos/<slug>/feynman-review.md` directly to the user:
 
 - The recommended beat-by-beat spine, the actual opening lines and the spoken conclusion. Let the user judge what they will hear.
 - Two to three standout hooks or alternative angles from losing candidates.

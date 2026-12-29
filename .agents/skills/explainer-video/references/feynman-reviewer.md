@@ -17,7 +17,7 @@ Return one concise Markdown charter to be saved as `videos/<slug>/storyboard-pla
 1. **Natural runtime and pacing.** Respect the user's chosen depth and runtime, or pick a runtime range that gives the story room to breathe. Videos are not capped under two minutes. A focused single idea usually takes 2 to 5 minutes, a conceptual mechanism takes 4 to 8 minutes, and a full paper or codebase walkthrough takes 8 to 15 minutes.
 2. **Starting knowledge.** State what the viewer can try, where their knowledge runs out and what they should be able to work out afterwards. Specify the necessary evidence. Preserve examples the user requested. Leave other examples and drawings open.
 3. **Swarm roster.** Choose the exact worker count, typically 2 to 5. Give each worker a unique filename slug such as `01_<slug>.md`, a different way to establish the central idea and a trap to avoid. Vary what the viewer tries or compares. Two openings that lead to the same reasoning count as one approach.
-4. **Shared story guardrails.** State three concrete ideas every candidate must build gradually instead of dumping cold, plus which optional side topics from `research.md` the user approved or excluded.
+4. **Shared story guardrails.** Specify the what, why and how the opening must teach independently. Identify where the viewer can try a step before the answer. List approved and excluded side topics.
 
 ## Mode 2. `REVIEW_STORYBOARDS`
 
@@ -25,7 +25,8 @@ Return one concise Markdown charter to be saved as `videos/<slug>/storyboard-pla
 
 When instructed to do a first viewing, use only the supplied starting knowledge and spoken lines received so far. Open no files and use no tools. At each stop answer the current question in plain words. Quote the earlier words that support the answer. If a step is missing, give the first confusing line, the question it raises and a plausible wrong reading. Mark anything that only a picture could explain for visual review. Stop there. Preserve earlier answers when you receive more lines.
 
-- Before the change, what is the example doing, why use this method and where does it cost us?
+- Before a reveal, what can you predict? Which observation or rule lets you do that?
+- Before the change, what is the method, why choose it over the alternative and how does one input become the output? Where does it cost us?
 - Before the results, what changes for that same example? Trace why the change should help.
 - At the end, what did we learn? For a measurement, explain the comparison, what the numbers mean and where the claim stops.
 - When given a new case, explain what follows using only the supplied lines and assumed knowledge. If you cannot tell, name the missing fact and two possibilities it would distinguish.
@@ -40,7 +41,9 @@ Read the first viewing answers, `videos/<slug>/research.md`, `videos/<slug>/stor
 4. **Visual restraint and mechanism.** Can the viewer point to the detail that settles the question? Could any mark disappear without losing that evidence?
 5. **Script craft and beat modularity.** Does every spoken `self.say()` line obey `references/writing-style.md` with calm British English, one thought per sentence, zero AI filler, clear `[bracketed]` cues, and clean modular acts?
 
-Exclude a candidate if the viewer has to guess the motivation, how the example works, why the change helps or what the result means. A high total cannot override these gaps. If none qualify, return `REFRAME` with the first missing step and a concrete repair for each candidate. Omit the winner and user digest until a revision qualifies.
+For each major discovery ask: Does the viewer need this idea yet? Can they anticipate a step before the reveal? Could the opposite conclusion still fit? Cite the decisive observation or mark the exact drawing to test. A measured outcome can stay unknown if the viewer knows how to judge it.
+
+Exclude a candidate if the opening cannot teach the what, why and how on its own, or if the viewer must guess why the change helps or what the result means. A high total cannot override these gaps. If none qualify, return `REFRAME` with the first missing step and a concrete repair for each candidate. Omit the winner and user digest until a revision qualifies.
 
 Return one concise Markdown review to be saved as `videos/<slug>/feynman-review.md`:
 
@@ -51,7 +54,7 @@ Return one concise Markdown review to be saved as `videos/<slug>/feynman-review.
 5. **User decision digest.** Write a crisp scannable block so the user can steer taste in under a minute without reading every candidate file:
    - The exact spoken opening and conclusion, plus one plain sentence per beat showing what the viewer hears and sees.
    - Two to three best alternative hooks or angles from losing arms that the user may prefer to swap in.
-   - One to two direct taste questions for the user before `brief.md` is locked.
+   - One to two direct taste questions for the user before prototyping.
 6. **Verdict.** Output `APPROVE_WHOLE`, `APPROVE_WITH_GRAFTS`, or `REFRAME` with the exact missing buildup or source error.
 
 ## Mode 3. `PLAN_VISUAL_SWARM`

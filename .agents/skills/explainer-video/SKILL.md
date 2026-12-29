@@ -82,7 +82,7 @@ Follow `references/storyboard-swarm.md`.
 1. Ask `feynman-reviewer` in `PLAN_STORYBOARD_SWARM` mode to read `research.md` and plan the natural runtime, base-principles entry point, worker count, and bespoke story roles in `videos/<slug>/storyboard-plan.md`.
 2. Fan out those parallel storyboard workers under `videos/<slug>/candidates/`. Every factual claim must trace to `research.md` or Python computation.
 3. Follow Phase C in `references/storyboard-swarm.md`. Test the narration in stages with `explainer narration`. Give each fresh reader a new case before sharing the sources. Run the full `REVIEW_STORYBOARDS` comparison and save `videos/<slug>/feynman-review.md`. Fix missing explanations before offering a winner.
-4. **Pause for user taste.** Present the reviewer's User decision digest to the user, covering the winning beat-by-beat spine, standout ideas from competing arms, verified sources used, and clickable `file://` links to `feynman-review.md` and `candidates/*.md`. Apply any user changes, audit every `self.say()` line against `references/writing-style.md`, and lock `videos/<slug>/brief.md`.
+4. **Pause for user taste.** Present the reviewer's User decision digest, alternative ideas, verified sources and clickable `file://` links to `feynman-review.md` and `candidates/*.md`. Apply user edits. Save the approved story in `videos/<slug>/brief.md`. Keep the words and drawings open to revision together through Gate 2.
 
 ### Gate 2. Key-beat styleframe race and user visual approval
 
@@ -93,6 +93,7 @@ Follow `references/visual-swarm.md`.
 3. Fan out parallel visual builders to write fast silent key-beat prototypes in `styleframes.py` using `self.wait()` instead of TTS for only those two to three signature beats. Every arm must pass `explainer visual-audit <arm>/styleframes.py --strict` and inspect its own rendered PNG sheets.
 4. Test the ordered frames before revealing the answer. Run `feynman-reviewer` in `REVIEW_VISUALS` mode on all arms' styleframe PNG sheets and save `videos/<slug>/visual-review.md`.
 5. **Pause for user taste.** Show the user the reviewer's User visual taste digest and clickable `file://` links to every arm's rendered PNG sheets. Let the user choose the winning visual direction, request grafts between arms, or veto cluttered elements before coding the full film or calling Breeze.
+6. Apply Phase C of `references/visual-swarm.md`. Lock the paired narration and drawings in `brief.md` only after the viewer can infer each essential step.
 
 ### Gate 3. Full scene build, voice synthesis, strict audit, and render
 
@@ -137,6 +138,7 @@ Use this loop when the user asks to revise a visual, clarify a step, or expand o
 - Pause at Gates 0, 1, and 2 so the user supplies taste on sources, story, and styleframes unless the user explicitly opts out.
 - Let `feynman-reviewer` choose the agent count and bespoke roles for both swarms instead of hardcoding fixed archetypes.
 - Start with a judgment the viewer can make. Before a key conclusion, check whether a competing answer still fits the evidence. Repair the earliest gap. Give the story time to teach the necessary steps.
+- Follow the three scales in `references/pedagogy.md`. Teach what the underlying idea is, why someone would use it and how it works before introducing an improvement. Build each concept through discovery. Give the viewer visible evidence and time to predict the next step before the reveal.
 - Keep one focal object and at least 40 percent dark negative space on every frame. Delete decorative shapes and clip-art.
 - Follow the Google Python Style Guide in all Python files and obey `references/writing-style.md` in all prose and narration.
 - Always open and inspect rendered visual review PNGs before declaring a scene ready.

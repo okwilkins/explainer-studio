@@ -55,7 +55,9 @@ Open OpenCode, OpenAI Codex, Google Antigravity, or another Agent Skills compati
   - Codex at `.codex/agents/feynman-reviewer.toml`
   - Antigravity at `.agents/agents/feynman-reviewer.md`
 
-New videos follow a four-gate interactive loop with no hardcoded agent roles and no artificial two-minute runtime cap:
+For a research paper, the opening should stand alone. What is the underlying idea? Why use it? How does it work on one example? The film then follows the limitation, the authors' change, the evidence and its limits. Each discovery starts with something the viewer can try. The drawing gives them time to predict a step before the narrator reveals it.
+
+The workflow has four stages. You approve the story first. The words and drawings can change together until the visual review resolves any gaps.
 
 1. **Gate 0. Web research and brief shaping.** The agent searches the web for current primary sources, ingests any supplied arXiv paper, PDF, or codebase, writes `videos/<slug>/research.md` with two to four vetted optional side topics, and asks one concise question batch to lock sources, depth, runtime, and side topics.
 2. **Gate 1. Storyboard swarm and user story approval.** `feynman-reviewer` plans the story roles. Parallel workers draft scripts under `videos/<slug>/candidates/`. A fresh reviewer reads each script in stages and tries a new case using the explanation. The full review checks the reasoning against the sources. You see the proposed opening, story and conclusion before approving `videos/<slug>/brief.md`.

@@ -307,6 +307,9 @@ def new(
             f"# {heading}\n\n"
             "## Central idea in one sentence\n\n"
             "## What the viewer knows and what to teach\n\n"
+            "## Foundations\n\n"
+            "What is the idea? Why choose it over the alternative? "
+            "How does one input become the output?\n\n"
             "## Worked example, starting method and its cost\n\n"
             "## What changes and why it works\n\n"
             "## Evidence, meaning and limits\n\n"
@@ -315,8 +318,12 @@ def new(
             "## Freshman level visual mechanism\n\n"
             "## Fixed color and zone map\n\n"
             "## Named beats\n\n"
-            "Write literal self.say() lines in Python fences. "
-            "Keep staging notes outside the fences.\n",
+            "Pair literal self.say() calls in Python fences with notes "
+            "outside them. What can the viewer try? Show the evidence, "
+            "pause for a prediction and reveal the result. "
+            "Place a named stop between fences before each key reveal.\n\n"
+            "<!-- stop: foundations -->\n\n"
+            "Revise words and drawings together through visual review.\n",
             encoding="utf-8",
         )
 

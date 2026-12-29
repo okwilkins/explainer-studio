@@ -35,7 +35,9 @@ Rules for `styleframes.py`:
 3. **Google Python style.** Keep lines within 80 characters, add clean docstrings, and compute real physics or data values in Python.
 4. **Audit and self-inspect.** Run `explainer visual-audit <arm>/styleframes.py --strict`, open every generated `*.visual_review*.png` sheet with the active client's image viewer, and fix every clutter warning, layout overlap, or awkward frame before reporting `PASS`.
 
-Each builder returns a five line summary stating `PASS` or `ISSUES`, visual design approach, `visual-audit` counts, review PNG paths with the last frame before the answer, and `styleframes.py` path.
+Treat the script as provisional. Test the words alongside the drawing. If the drawing exposes a missing premise, propose the exact replacement line and show the operation that supports it. Leave the shared brief to the director.
+
+Each builder returns `PASS` or `ISSUES`, visual design approach, `visual-audit` counts, review PNG paths with the last frame before the answer, `styleframes.py` path and any proposed line changes.
 
 ### First viewing of frames
 
@@ -50,6 +52,8 @@ Ask what follows and which visible detail supports it. Save the first answer wit
 3. **Pause for user visual taste.** Present the reviewer's **User visual taste digest** along with clickable `file://` links to each arm's rendered PNG sheets and `visual-review.md`. Ask the user to approve the winning visual language, request specific grafts across arms, or flag shapes and layouts to simplify before building the full video.
 
 Skip this pause only if the user explicitly asked to run end to end without stopping.
+
+Update `brief.md` with the chosen words, operation, prediction pause and reveal together. If the explanation changed, repeat the affected storyboard review with a fresh reader and check the revised frames before approval. Revisit user decisions if the story or scope changed. Record which evidence resolved each pending inference in `visual-review.md`. Lock the narration only once these checks pass.
 
 ## Phase D. Pre-warm voice, build full `scene.py`, audit, and render
 
