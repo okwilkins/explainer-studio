@@ -89,8 +89,13 @@ self.say(
 
 Collect the timestamps for one movie and run `explainer frames <movie> <comma-separated-times> --captions` once. The command extracts distinct pictures together and prints the results in request order. Keep the reveal frames separate when sharing clues with a reader.
 
+If you already have the `Film` returned by `scene.render()`, call `film.captions()` for the ordered caption objects. For example, `film.captions()[:2]` gives the first two cues. Call `film.subtitles()` for SRT text. Both are methods.
+
 ## Core mobjects and animations
 
+- If one token must move separately, create a separate `m.Text` for it. Group the labels for shared moves. `m.Text` has no `get_parts_by_text` method.
+- Place a formula beside the arrow with `formula.next_to(arrow, m.RIGHT, buff=0.25)` for a rightward arrow. Centering the formula on the endpoint can put the tip through the text. Check the frame again after the formula changes width.
+- End a TeX command before adding a letter. For example, `r"\quad " + "g(h,k)"` keeps the space that separates the command from `g`.
 - Shapes: `m.Square`, `m.Circle`, `m.Rectangle`, `m.RoundedRectangle`, `m.Polygon`, `m.Line`, `m.DashedLine`, `m.Arrow`, `m.Dot`, `m.Brace`, `m.NumberPlane`, `m.SurroundingRectangle`.
 - Text and math: `m.Text("plain")`, `m.MathTex(r"a^2 + b^2 = c^2")`, `m.Tex(r"Area is $r^2$")`. Always use raw strings `r"..."` for LaTeX.
 - Graphs: create axes with `axes = make_axes((-3, 3, 1), (-1, 5, 1))`, then plot with `axes.plot(lambda x: x**2, color=PRIMARY)`.
