@@ -57,6 +57,38 @@ def test_scripts_only_import_stdlib() -> None:
     assert violations == []
 
 
+@pytest.mark.parametrize("fail", [False, True])
+def test_check_python_runs_all_checks(tmp_path: Path, fail: bool) -> None:
+    for tool in ("ruff", "ty"):
+        _make_stub_exe(
+            tmp_path / tool,
+            """
+import json, os, pathlib, sys
+
+tool = pathlib.Path(sys.argv[0])
+(tool.parent / (tool.name + sys.argv[1])).write_text(json.dumps(sys.argv[2:]))
+print(tool.name + " diagnostic", file=sys.stderr)
+sys.exit(int(os.environ["FAIL"]) if sys.argv[1] == "check" else 0)
+""",
+        )
+
+    files = ["a scene.py", "-another.py"]
+    result = subprocess.run(
+        [sys.executable, SCRIPTS_DIR / "check_python.py", "--", *files],
+        env={"PATH": str(tmp_path), "FAIL": str(int(fail))},
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == int(fail), result.stderr
+    for name in ("ruffcheck", "tycheck", "ruffformat"):
+        args = json.loads((tmp_path / name).read_text())
+        options = ["--check"] if name == "ruffformat" else []
+        assert args == [*options, "--", *files]
+    for tool in ("ruff", "ty"):
+        assert (f"{tool} diagnostic" in result.stdout) == fail
+
+
 @pytest.fixture
 def fake_server(tmp_path: Path) -> Path:
     return _make_stub_exe(
