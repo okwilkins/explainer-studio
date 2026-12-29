@@ -58,11 +58,11 @@ Run all commands inside `nix develop` from the repository root. Never create a `
 ## Cross-client skills and reviewer adapters
 
 - Canonical Agent Skill bundle is at `.agents/skills/explainer-video/SKILL.md`, with reference playbooks under `.agents/skills/explainer-video/references/` covering `research-and-intake.md`, `pedagogy.md`, `writing-style.md`, `feynman-reviewer.md`, `storyboard-swarm.md`, `visual-swarm.md`, and `manimgx-api.md`.
-- OpenCode `/explainer` slash command is at `.opencode/commands/explainer.md` and starts Gate 0 web research and brief shaping.
+- OpenCode `/explainer` at `.opencode/commands/explainer.md` starts Gate 0 with parallel research and brief shaping.
 - Native read-only `feynman-reviewer` subagent adapters point to `.agents/skills/explainer-video/references/feynman-reviewer.md` as the single prompt source:
   - OpenCode: `.opencode/agents/feynman-reviewer.md`
   - Codex: `.codex/agents/feynman-reviewer.toml`
   - Antigravity: `.agents/agents/feynman-reviewer.md`
 - `nix/checks.nix` (`skill-valid`) validates the canonical skill frontmatter, all referenced files, `.opencode/commands/explainer.md`, and all three native agent definitions.
-- Never hardcode swarm agent counts or archetypes; `feynman-reviewer` dynamically plans and judges both swarms across four modes (`PLAN_STORYBOARD_SWARM`, `REVIEW_STORYBOARDS`, `PLAN_VISUAL_SWARM`, `REVIEW_VISUALS`).
+- Never hardcode agent counts or roles. `feynman-reviewer` plans each swarm with `PLAN_RESEARCH_SWARM`, `PLAN_STORYBOARD_SWARM` or `PLAN_VISUAL_SWARM`. The orchestrator checks original sources and writes `research.md`. The reviewer judges drafts and drawings with `REVIEW_STORYBOARDS` and `REVIEW_VISUALS`.
 - Apply `.agents/skills/explainer-video/references/writing-style.md` to all briefs, spoken narration, on-screen labels, and repository documentation.

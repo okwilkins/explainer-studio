@@ -4,7 +4,7 @@ Paths below are relative to `videos/<slug>/`. For a finished user script, skip c
 
 ## Draft in parallel
 
-Give `feynman-reviewer` in `PLAN_STORYBOARD_SWARM` mode `research.md` and any `source.md`. Save its reply as `storyboard-plan.md`. Launch the planned workers together. Give each the source paths, plan, assigned approach, `pedagogy.md`, `writing-style.md` and its own `candidates/<name>.md`.
+Give `feynman-reviewer` in `PLAN_STORYBOARD_SWARM` mode the verified `research.md` and any `source.md`. Save its reply as `storyboard-plan.md`. Launch the planned workers together. Give each the source paths, plan, assigned approach, `pedagogy.md`, `writing-style.md` and its own `candidates/<name>.md`. Use only findings verified in the packet. Leave unresolved claims out of the story.
 
 Each writer returns the path and central idea. In the file:
 

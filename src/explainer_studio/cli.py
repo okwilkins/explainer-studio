@@ -285,6 +285,7 @@ def new(
     """Create a new video workspace under videos/<slug>/."""
     clean_slug = _slugify(slug)
     workspace = _project_root() / "videos" / clean_slug
+    (workspace / "research").mkdir(parents=True, exist_ok=True)
     (workspace / "candidates").mkdir(parents=True, exist_ok=True)
 
     heading = title or clean_slug.replace("-", " ").title()
@@ -293,6 +294,9 @@ def new(
     if not research_path.exists():
         research_path.write_text(
             f"# Research packet for {heading}\n\n"
+            "## Coverage and gaps\n\n"
+            "Link research-plan.md and each report in research/. "
+            "What did each search settle? What remains uncertain?\n\n"
             "## Core verified facts and numbers\n\n"
             "## Primary sources\n\n"
             "## Teaching sources\n\n"

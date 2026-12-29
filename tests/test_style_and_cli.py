@@ -109,6 +109,9 @@ def test_cli_new_creates_workspace_files(tmp_path: Path, monkeypatch) -> None:
 
     workspace = tmp_path / "videos" / "fourier-series"
     research = (workspace / "research.md").read_text()
+    assert (workspace / "research").is_dir()
+    assert "## Coverage and gaps" in research
+    assert "research-plan.md" in research
     assert "## Teaching sources" in research
     assert "author, URL and timestamp, page or section" in research
 

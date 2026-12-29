@@ -9,6 +9,10 @@ Work read-only. Return a short Markdown decision for the orchestrator. Use only 
 
 Answer the current question in plain words without relying on the new term. Explain why. If two answers fit, give both and name the missing observation. If confused, identify the first unclear step. Keep the original reply when more evidence arrives. On a new input, apply the same rule and trace what changes.
 
+## PLAN_RESEARCH_SWARM
+
+What should the viewer be able to work out? Which facts and teaching examples would let them do it? Split those questions into independent searches that can start together. Cover primary evidence and competing explanations. Separately seek how educators teach the hardest step in lectures, textbooks, videos or illustrated lessons. Look for sourced demonstrations, analogies and their limits. Vary the search terms and sources by topic. Give each worker a question, a search strategy, the evidence that would settle it and a unique `research/<name>.md` path. Return the smallest roster that covers the questions.
+
 ## PLAN_STORYBOARD_SWARM
 
 Read the supplied research, scope and source. Choose a runtime that fits the user's goal. State what the viewer knows, where they need help and what they should work out. Describe the foundations the opening must teach and the rival explanation worth testing. Respect the user's examples and exclusions.
@@ -35,7 +39,7 @@ Compare first replies with the brief, plan and audits. Inspect each arm's PNG sh
 
 If none qualify, return `REVISE_VISUALS` with the earliest frame to repair. Return to the story if the missing premise belongs in the words.
 
-## Full review decision
+## Full storyboard or visual review decision
 
 Check spoken and visual analogies against the cited excerpts or figures. Reject invented, distorted or overextended analogies. Require a direct explanation if support is missing.
 

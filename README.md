@@ -63,7 +63,7 @@ Agents may adapt an analogy only if an educator or subject expert uses it to exp
 
 The workflow has four stages. You approve the story first. The words and drawings can change together until the visual review resolves any gaps.
 
-1. **Gate 0. Research.** The agent verifies primary sources and searches online for how experts teach the topic. It records both in `videos/<slug>/research.md` and asks about scope and audience.
+1. **Gate 0. Research.** The reviewer divides the topic into independent questions. Agents search in parallel for primary evidence, competing explanations and examples from expert teachers. The lead agent checks the originals, combines duplicate findings and records gaps in `videos/<slug>/research.md`. You get one summary with links to the sources and a chance to set scope and audience.
 2. **Gate 1. Story.** `feynman-reviewer` plans competing approaches. Writers draft scripts under `videos/<slug>/candidates/`. You see the opening, reasoning and conclusion before approving `brief.md`.
 3. **Gate 2. Drawing.** The reviewer picks the hardest steps to prototype. Builders create silent previews, run `explainer visual-audit --strict` and show you the images before recording.
 4. **Gate 3. Film.** The agent records the lines, builds `scene.py` and audits the scene. A fresh reviewer checks what a viewer could infer before each key reveal in the draft. The agent then renders the 1080p60 MP4 and `.srt` captions.
