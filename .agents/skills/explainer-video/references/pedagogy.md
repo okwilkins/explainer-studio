@@ -30,6 +30,19 @@ Keep "in" current while the viewer decides. Trace the intact paths. Then move to
 
 **Separate the mechanism from the measurement.** Explain what a score means and which direction is better. Compare like conditions, units and scales. Say what other explanation still fits. Two penalties can trade places and leave their average unchanged. Show that swap before interpreting close averages. Label illustrations and distinguish measured results from guarantees. Never ask a viewer to deduce a benchmark from a diagram.
 
+## Choose a figure
+
+What should the viewer be able to trace, compare or predict? Compare the strongest source figures on that task. Identify the feature that makes the answer visible, such as aligned axes or a path that stays in place while one input changes.
+
+Check the source version against the system you are explaining. Check permission for the intended use and keep the required credit. If permission is unclear, explain the verified facts in an independent drawing.
+
+- **Reuse the original** when it is accurate, legible at its largest and smallest planned sizes, and easy to follow in the time available. A crop or a timed highlight can suffice. Keep the scale, legend and relevant context.
+- **Redraw in ManimGX** when the layout works but small labels, a poor image or the need to reveal parts in sequence makes the original hard to follow. Recreate the useful grouping, positions and paths. Keep common parts fixed across steps.
+- **Adapt** when only part of the figure fits. Name what to keep, what to change and why. Check each change against the target version. Distinguish the adaptation from the source.
+- **Draw independently** when no suitable reference is available or the alternatives obscure the point. Record the reason and show the verified mechanism directly.
+
+Before rebuilding a figure, name what the viewer will find easier to see. For example, keep a readable plot of measured results and highlight the two points to compare. If you redraw the plot, use verified data and preserve units, axes and uncertainty. Never guess values from the picture.
+
 ## Pair the words and drawing
 
 - Give each important spoken verb a visible subject and action. Say who reads what. Support colour with position, shape or a visible break. Keep the previous state available for a comparison.

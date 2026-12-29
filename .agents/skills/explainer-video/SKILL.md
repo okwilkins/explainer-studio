@@ -7,6 +7,8 @@ description: Create 3Blue1Brown style narrated explainer videos for any subject,
 
 Choose one thing the viewer should be able to work out unaided. Give them a reason to try.
 
+Study how experts draw each difficult step before designing it. Inspect the original figures and apply "Choose a figure" in `references/pedagogy.md`. Carry the chosen figure, what to preserve and why through research, the brief, the drawing and review.
+
 No agent may invent spoken or visual analogies, including during edits. Verify and cite where an educator or subject expert uses the analogy for this topic. Otherwise demonstrate the mechanism directly.
 
 - **Grant Sanderson:** Show why someone would think of the next move. Supply the clever construction when the viewer needs it. Leave a consequence for them to discover in the drawing.
@@ -32,5 +34,7 @@ Use the client's native search, fetch, question, image and parallel agent tools.
 If the custom reviewer is unavailable, give a read-only agent `.agents/skills/explainer-video/references/feynman-reviewer.md` and the requested mode. Respect configured model choices. Otherwise inherit and disclose the shared model. If a fresh reader is unavailable, record that limit and argue the strongest competing answer using only earlier evidence. Agent reviews test the explanation. Report learner outcomes only with actual learners.
 
 ## Edit a finished film
+
+For a changed drawing, reopen its figure note and source. If the note is missing, use the inspection steps in `references/research-and-intake.md` for that step alone. Update the choice in the brief and compare the revised frame with the source after the first viewing.
 
 Use `explainer beats videos/<slug>/scene.py` and `explainer frames <movie> <times> --captions` to find the first confusing step. Skip the swarms for a local edit. Verify new facts, update the paired brief and edit the relevant `beat_<name>` method. Keep untouched `self.say()` strings byte-identical for cache reuse. Recheck only affected reasoning and downstream cues using the story and draft checks. Run the strict audit before rendering.
