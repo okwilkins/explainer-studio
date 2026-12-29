@@ -53,6 +53,16 @@ emphatic = make_voice(
 - Keep `y < -2.95` empty for `.srt` subtitles.
 - Use `make_header()` to align the top of each header with the safe area.
 
+## Use or redraw a figure
+
+Open the original view linked in the beat's figure note. Resolve local assets relative to the scene file. Check the path again when moving a prototype into `scene.py`.
+
+- For a photo or a rendered panel, use `m.ImageMobject(path)`. Check the crop at the largest planned zoom. At 1080p, one scene unit spans 135 pixels. Enlarging a small bitmap adds no detail.
+- For SVG artwork, `m.SVGMobject(path)` reads shapes but skips text. Restore missing labels with `m.Text` or `m.MathTex`, or use a sharp rendering of the complete figure. Compare the result with the original.
+- For a redraw, build the parts that must move separately. Use `m.Group` for images with overlays. Pass the parts that should stay visible to `self.transition_to_beat(name, *keep)`.
+
+Inspect the smallest labels in an actual frame with captions. The layout check cannot measure text inside a bitmap. A single still image during speech can trigger `EMPTY_STAGE_SPEAKING`. Time a useful highlight to the spoken cue or let the viewer inspect the figure during `self.wait()`.
+
 ## Word synced narration and sections
 
 Call `self.next_section("<beat_name>")` for the opening beat, and `self.transition_to_beat("<beat_name>", self.header)` between later beats. `transition_to_beat` holds the finished beat (`0.85 s`), fades out the old objects (`0.50 s`), starts the next section, and pauses (`0.55 s`) before the narrator speaks again.
