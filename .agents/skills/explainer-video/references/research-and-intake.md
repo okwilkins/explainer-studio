@@ -24,7 +24,7 @@ Drop any side topic that fails either test. Present the surviving two to four ca
 
 Record all gathered material in `videos/<slug>/research.md` using five sections:
 
-1. **Core verified facts and numbers.** Bullet list of verified mechanisms, quantities, formulas, and current dates, each paired with its source URL or file path.
+1. **Core verified facts and numbers.** Pair each claim with its source. For papers, identify the original task, how the baseline works, why someone would use it, its cost, the authors' change and their conclusion. Select the simplest experiment that tests the claim. Record the baseline and new values, units, direction of improvement, conditions and limits. Keep results from different experiments separate.
 2. **Primary sources.** Title, date, URL or path, and one factual sentence noting what each source establishes.
 3. **Common misconceptions.** Two to four plausible wrong guesses a curious listener holds, paired with the concrete fact that breaks each guess.
 4. **Optional side topics.** Two to four vetted side branches the user can choose to include or skip.
@@ -37,8 +37,8 @@ Show the user a short summary of `videos/<slug>/research.md`, including clickabl
 1. **Sources and angle.** Ask whether the user wants to add any URLs, papers, code paths, or specific questions beyond the sources already fetched.
 2. **Depth and runtime.** Offer concrete choices suited to the topic, such as a focused 2 to 4 minute explanation, a 5 to 8 minute story from base principles, or a 10 to 15 minute deep dive.
 3. **Optional side topics.** Let the user pick which of the vetted side topics to include, or skip all of them to keep the story narrow.
-4. **Audience and emphasis.** Confirm what the viewer already knows and which step matters most to get right.
+4. **Audience and emphasis.** Name a concrete starting point. For example, "I will assume you know how a model predicts the next word and explain why it would run its layers twice." Ask about a prerequisite only if the answer would change the story. A job title alone gives no evidence that someone knows the paper's method.
 
-Record the user's answers under `## User scope decisions` in `videos/<slug>/research.md` before launching Gate 1.
+Record the user's answers under `## User scope decisions` in `videos/<slug>/research.md` before launching Gate 1. Distinguish confirmed knowledge from assumptions. Teach prerequisites for the chosen question even when the user skips all side topics. If time is tight, reduce the number of claims or variants.
 
 If the user explicitly instructs you to run end to end without pausing, record sensible defaults under `## User scope decisions`, include zero unrequested side topics unless one resolves a direct misconception, and proceed straight to Gate 1.

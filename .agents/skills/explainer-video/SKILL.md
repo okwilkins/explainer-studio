@@ -72,7 +72,7 @@ Follow `references/research-and-intake.md`.
 
 1. Run `explainer new <slug> --title "<Title>"` and ingest any user-supplied paper, PDF, or codebase with `explainer ingest`.
 2. Search the web and fetch primary sources to verify current facts, dates, measurements, and classic misconceptions. Do not rely on model memory for factual claims.
-3. Write `videos/<slug>/research.md` separating core verified facts from two to four vetted optional side topics that deepen the idea without bloating it.
+3. Write `videos/<slug>/research.md`. State what the viewer already knows and what the video must teach. Keep the baseline, motivation and evidence in the core explanation. Offer two to four vetted side topics separately.
 4. Show the user a short digest of the sources and optional side topics, then ask one concise question batch to confirm extra sources, depth, runtime, and which side topics to keep or drop. Record those decisions in `videos/<slug>/research.md`.
 
 ### Gate 1. Storyboard swarm and user story approval
@@ -81,7 +81,7 @@ Follow `references/storyboard-swarm.md`.
 
 1. Ask `feynman-reviewer` in `PLAN_STORYBOARD_SWARM` mode to read `research.md` and plan the natural runtime, base-principles entry point, worker count, and bespoke story roles in `videos/<slug>/storyboard-plan.md`.
 2. Fan out those parallel storyboard workers under `videos/<slug>/candidates/`. Every factual claim must trace to `research.md` or Python computation.
-3. Run `feynman-reviewer` in `REVIEW_STORYBOARDS` mode and save `videos/<slug>/feynman-review.md`.
+3. Follow Phase C in `references/storyboard-swarm.md`. Test the narration in stages with `explainer narration` and fresh reviewers before sharing the sources. Run the full `REVIEW_STORYBOARDS` comparison and save `videos/<slug>/feynman-review.md`. Fix missing explanations before offering a winner.
 4. **Pause for user taste.** Present the reviewer's User decision digest to the user, covering the winning beat-by-beat spine, standout ideas from competing arms, verified sources used, and clickable `file://` links to `feynman-review.md` and `candidates/*.md`. Apply any user changes, audit every `self.say()` line against `references/writing-style.md`, and lock `videos/<slug>/brief.md`.
 
 ### Gate 2. Key-beat styleframe race and user visual approval
@@ -105,10 +105,16 @@ Follow `references/visual-swarm.md`.
 	```
 
 	Fix every warning, layout overlap, clutter defect, or text intrusion below `y = -2.95` until exit code is 0.
-4. Render draft and final video:
+4. Render a draft. Follow Phase D in `references/visual-swarm.md` to compare the narration with actual frames. Fix and repeat the draft check before the final render.
 
 	```sh
 	explainer render videos/<slug>/scene.py --draft
+	explainer frames videos/<slug>/<Scene>.mp4 <timestamps> --captions
+	```
+
+	After the explanation passes review, render the final video:
+
+	```sh
 	explainer render videos/<slug>/scene.py
 	```
 
@@ -119,7 +125,7 @@ Follow `references/visual-swarm.md`.
 
 Use this loop when the user asks to revise a visual, clarify a step, or expand one beat of a finished video.
 
-1. Run `explainer beats videos/<slug>/scene.py` to find the target beat timestamps. If the user names a timestamp, run `explainer frames videos/<slug>/<Scene>.mp4 <timestamp>` and inspect the PNG first.
+1. Run `explainer beats videos/<slug>/scene.py` to find the target beat timestamps. Inspect the relevant PNGs with `explainer frames videos/<slug>/<Scene>.mp4 <timestamps> --captions`. For a confusing explanation, trace the first claim the viewer cannot follow back to the missing example, term or visual cue. Recheck the affected narration using Phase C in `references/storyboard-swarm.md`.
 2. Update the target `beat_<name>(self)` method or insert a deeper method such as `beat_02b_deep_dive(self)` with its own `self.next_section(...)`. Update `research.md` and `brief.md` if adding new verified facts.
 3. Keep untouched `self.say()` strings byte-identical so ManimGX replays unchanged clips from `videos/<slug>/voice/` without calling Breeze.
 4. Run `explainer visual-audit videos/<slug>/scene.py --strict`, inspect the changed PNG sheets, and re-run `explainer render videos/<slug>/scene.py`.

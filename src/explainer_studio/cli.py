@@ -306,10 +306,17 @@ def new(
         brief_path.write_text(
             f"# {heading}\n\n"
             "## Central idea in one sentence\n\n"
+            "## What the viewer knows and what to teach\n\n"
+            "## Worked example, starting method and its cost\n\n"
+            "## What changes and why it works\n\n"
+            "## Evidence, meaning and limits\n\n"
+            "## Answer to the opening question\n\n"
             "## Misconception to correct\n\n"
             "## Freshman level visual mechanism\n\n"
             "## Fixed color and zone map\n\n"
-            "## Named beats\n",
+            "## Named beats\n\n"
+            "Write literal self.say() lines in Python fences. "
+            "Keep staging notes outside the fences.\n",
             encoding="utf-8",
         )
 

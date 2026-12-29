@@ -14,6 +14,18 @@ Never dump the viewer straight into a mechanism, an equation, or a rapid list of
 4. **State the central idea in one plain sentence.** Before writing a single beat, know the one simple mechanism underneath the whole story. If it takes jargon to state, dig deeper first.
 5. **Compute real numbers.** When the subject involves rates, probabilities, queues, signals, physics, or algorithms, compute the real values in Python. Never fake data by hand.
 
+## Teach a change through one example
+
+For a paper or technical improvement, let the viewer run the original method once before asking them to reason about a shortcut.
+
+1. Give the viewer a specific input and a goal. Follow the input until the viewer can say what comes out. A hypothetical example is fine when you label it. Never present an illustrative answer as a measured model output.
+2. Show what the original method buys and what it costs. If it repeats a step, show what information changes on the second pass. Let the viewer identify the wait, error or expense before naming the new method.
+3. Run the same example with the authors' change. Point to what stayed fixed, what changed and why the outcome follows. For a shortcut, show who needed the old result and where the replacement comes from. Distinguish an exact guarantee from a measured approximation.
+4. Interpret the evidence. Explain what a score measures and which direction is better before giving it. Compare like with like, name the unit and say how large the difference is in everyday terms. Put precision on screen when reading it aloud would interrupt the explanation. State what the test leaves open.
+5. Answer the opening question aloud. Read the spoken lines together. When the subject changes, give the reason the next step matters. Replace a chain of short disconnected statements with a cause and its consequence.
+
+For example, suppose the supplied sentence ends in "The sky is blue". Keep "blue" visible as the answer the model must score. A model that puts more probability on "blue" gets a smaller penalty for that word. Now an average loss has a meaning. The sentence illustrates the test. It says nothing about the model's measured probabilities.
+
 ## Visual taste, restraint, and negative space
 
 AI tends to fill empty canvas with decorative shapes, clip-art icons, cartoon people, and side-panel checklists. Fight that habit relentlessly. Great 3Blue1Brown frames feel calm, minimal, and effortless to read.
@@ -21,7 +33,7 @@ AI tends to fill empty canvas with decorative shapes, clip-art icons, cartoon pe
 - **One focal point at a time.** Keep at least 40% of every frame as clean dark background (`BG`). Show one evolving object, or at most two objects in a direct side-by-side comparison.
 - **Apply the deletion test to every shape.** Before adding any mobject, ask: "If I delete this shape, does the explanation lose a causal step?" Delete cartoon scenery, stick-figure people, decorative rings, side-panel checklists, status badges, and filler shapes.
 - **Simple beats clever.** If a clean curve, a moving dot, a pair of vectors, or a simple geometric transform teaches the mechanism clearly, do not add a particle simulation or extra subplot.
-- **Build progressively and fade the past.** Introduce one clean element, morph it smoothly into the next state with `Transform` or `ReplacementTransform`, and dim (`OPACITY_CONTEXT`) or fade out earlier steps rather than accumulating clutter.
+- **Keep the example recognisable.** Say what each row, column and arrow represents when it appears. Show the direction of one transfer before drawing the rest. Keep the input and necessary labels visible while the mechanism changes. Introduce a symbol beside its concrete referent before substituting it. Dim secondary context with `OPACITY_CONTEXT` and remove it once the comparison is complete.
 - **Never speak over an empty stage.** Bring the beat's opening visual onto the screen before `self.say()` starts or on its first one to three spoken words. A bare title over an empty screen fails visual review.
 - **Symbols and geometry over text boxes.** Prefer clean geometry, curves, vectors, and color-linked `MathTex` over rounded-rectangle text slides. Keep on-screen text minimal (typically one to four short anchors visible at once, never a bulleted list).
 - **Fixed visual identities.** Bind one color and one screen zone to each concept for the whole video:
