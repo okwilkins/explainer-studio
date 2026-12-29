@@ -108,8 +108,14 @@ def test_cli_new_creates_workspace_files(tmp_path: Path, monkeypatch) -> None:
     assert result.exit_code == 0, result.output
 
     workspace = tmp_path / "videos" / "fourier-series"
-    assert (workspace / "research.md").exists()
-    assert (workspace / "brief.md").exists()
+    research = (workspace / "research.md").read_text()
+    assert "## Teaching sources" in research
+    assert "author, URL and timestamp, page or section" in research
+
+    brief = (workspace / "brief.md").read_text()
+    assert "Never invent an analogy" in brief
+    assert "show the mechanism directly" in brief
+
     assert (workspace / "scene.py").exists()
     assert (workspace / "candidates").is_dir()
 

@@ -7,8 +7,10 @@ description: Create 3Blue1Brown style narrated explainer videos for any subject,
 
 Choose one thing the viewer should be able to work out unaided. Give them a reason to try.
 
+No agent may invent spoken or visual analogies, including during edits. Verify and cite where an educator or subject expert uses the analogy for this topic. Otherwise demonstrate the mechanism directly.
+
 - **Grant Sanderson:** Show why someone would think of the next move. Supply the clever construction when the viewer needs it. Leave a consequence for them to discover in the drawing.
-- **Richard Feynman:** Take away the new term. Can the viewer still explain what happens and why? Test the explanation where the familiar analogy breaks.
+- **Richard Feynman:** Take away the new term. Can the viewer still explain what happens and why?
 
 Read `references/pedagogy.md` for the teaching examples. Apply `references/writing-style.md`, including all Unslop rules, to every brief, script and label. Load the other references only for the current task.
 
@@ -18,7 +20,7 @@ Run commands inside `nix develop` at the repository root. Keep all artifacts und
 
 | Gate | Instructions | Decision |
 | --- | --- | --- |
-| 0. Research | `references/research-and-intake.md` | Verify the sources and agree on the audience, question and scope in `research.md`. |
+| 0. Research | `references/research-and-intake.md` | Verify the facts and find how experts teach them online. Agree on audience, question and scope in `research.md`. |
 | 1. Story | `references/storyboard-swarm.md` | Compare ways to teach the idea. Test the hardest inference before the answer. Approve a provisional `brief.md`. |
 | 2. Drawing | `references/visual-swarm.md`, Gate 2 | Test silent prototypes. Revise the words and drawings together. Approve both before synthesis. |
 | 3. Film | `references/visual-swarm.md`, Gate 3 | Audit, check the narrated draft and deliver the verified film, subtitles, frames and beat times. |

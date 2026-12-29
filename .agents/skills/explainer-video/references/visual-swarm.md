@@ -10,7 +10,7 @@ Each builder runs `explainer visual-audit <path> --strict`, inspects every `*.vi
 
 Use a fresh `REVIEW_VISUALS` session per arm with `First viewing of frames`. Give assumed knowledge, the question, speech so far and ordered frames through the clues. Stop before any channel supplies the answer. Crop later frames off contact sheets. Ask what follows and which detail shows why. Save the first reply once with its cue and frame in `visual-review.md`. Then check the reveal.
 
-Give a fresh full `REVIEW_VISUALS` reviewer the first replies, brief, plan, audits and all review sheets. Append its decision. Repair and retest failed inferences. Show the user linked sheets, the recommended approach and alternatives. Ask what to keep or simplify. Apply the agreed changes to words and actions together. Remove stale staging notes. Recheck changed reasoning with a fresh reader. Lock `brief.md` only after resolving the story review's pending questions.
+Give a fresh full `REVIEW_VISUALS` reviewer the first replies, brief, teaching sources, plan, audits and all review sheets. Append its decision. Repair and retest failed inferences. Show the user linked sheets, the recommended approach and alternatives. Ask what to keep or simplify. Apply the agreed changes to words and actions together. Remove stale staging notes. Recheck changed reasoning with a fresh reader. Lock `brief.md` only after resolving the story review's pending questions.
 
 ## Gate 3. Build and check playback
 

@@ -57,11 +57,13 @@ Open OpenCode, OpenAI Codex, Google Antigravity, or another Agent Skills compati
 
 For a research paper, the opening should stand alone. What is the underlying idea? Why use it? How does it work on one example? The film then follows the limitation, the authors' change, the evidence and its limits.
 
-The narrator supplies a rule the viewer needs and leaves a consequence for them to discover in the drawing. Can they explain the action without the new term? Where does the analogy break? A fresh reader tries a new example that defeats an easy shortcut. This checks what the script supports. Only a test with viewers can show what they learned.
+The narrator supplies a rule the viewer needs and leaves a consequence for them to discover in the drawing. Can they explain the action without the new term? A fresh reader tries a new example that defeats an easy shortcut. This checks what the script supports. Only a test with viewers can show what they learned.
+
+Agents may adapt an analogy only if an educator or subject expert uses it to explain the same topic. The brief cites the original passage. Reviewers check the words and drawings against it. If no analogy fits, the film shows the mechanism directly.
 
 The workflow has four stages. You approve the story first. The words and drawings can change together until the visual review resolves any gaps.
 
-1. **Gate 0. Research.** The agent verifies primary sources, records them in `videos/<slug>/research.md` and asks about scope and audience.
+1. **Gate 0. Research.** The agent verifies primary sources and searches online for how experts teach the topic. It records both in `videos/<slug>/research.md` and asks about scope and audience.
 2. **Gate 1. Story.** `feynman-reviewer` plans competing approaches. Writers draft scripts under `videos/<slug>/candidates/`. You see the opening, reasoning and conclusion before approving `brief.md`.
 3. **Gate 2. Drawing.** The reviewer picks the hardest steps to prototype. Builders create silent previews, run `explainer visual-audit --strict` and show you the images before recording.
 4. **Gate 3. Film.** The agent records the lines, builds `scene.py` and audits the scene. A fresh reviewer checks what a viewer could infer before each key reveal in the draft. The agent then renders the 1080p60 MP4 and `.srt` captions.

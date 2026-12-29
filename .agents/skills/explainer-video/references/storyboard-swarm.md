@@ -8,7 +8,7 @@ Give `feynman-reviewer` in `PLAN_STORYBOARD_SWARM` mode `research.md` and any `s
 
 Each writer returns the path and central idea. In the file:
 
-- State the question and plain answer. Trace factual claims to research or computation.
+- State the question and plain answer. Trace facts to research or computation. Use only analogies verified in `research.md`. Cite each beside its beat outside narration. Keep the citation in `brief.md`.
 - Write named beats. Beside the spoken lines note the visible operation, the tempting alternative and what settles the choice. Mark when to hold and what the viewer needs next. Avoid repeating a separate outline.
 - Put only active narration in lowercase Python fences. Use literal `self.say("... [cue] ...")` calls. Describe rejected alternatives in plain prose. Put each unique stop on its own line between fences, **after the clues and before the first answer**.
 

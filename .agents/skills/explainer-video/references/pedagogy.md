@@ -2,7 +2,7 @@
 
 ## Give the viewer a problem worth solving
 
-Start with something the viewer can judge. A person looking for a key needs a room. "It's in a box" tells them what to look up next. Now they have a reason to repeat the lookup.
+Start with a decision the viewer can make. Never invent analogies. Simplify or redraw a sourced analogy only if the relationships hold. Otherwise use a sourced example, a calculation or the mechanism itself.
 
 For an improvement, let the opening stand alone. What does the original method do? Why choose it over a plausible alternative under the same constraint? How does one input become the output? Let the viewer encounter the cost. Run the same example with the change. Interpret the evidence and answer the opening question aloud.
 
@@ -12,7 +12,7 @@ Use those questions to plan. A striking result can come first when it gives view
 
 Work backwards from the hardest step. Why would anyone try it? What can the viewer already do? Choose the move that fits:
 
-- **They know the rule.** Give them a decision. One doubler turns three into six. To reach twelve, which number goes back in? Hold both choices still. Replay three to show when six repeats. Then feed back six. The rule stayed fixed and the input changed.
+- **They know the rule.** Which numbers enter the second pass? Show the original input and the first result. Hold both still. Trace the return path in [Gouws and Dehghani's Universal Transformer diagram](https://research.google/blog/moving-beyond-translation-with-the-universal-transformer/) while the weights stay fixed.
 - **They lack the rule.** Supply it or work one example. Sanderson gives the viewer two spheres in his [cone proof](https://youtu.be/pQa_tWZmlGs?t=279). Once they know the string test for an ellipse, they can look for the two fixed pins. Asking them to invent the spheres would stall the lesson.
 - **Two answers fit.** Change one fact that makes the answers diverge. Before highlighting the winner, give time to trace the difference. Explain why the other answer would work under different conditions. Use a documented misconception when available. Otherwise ask a neutral question.
 
@@ -22,7 +22,7 @@ Let the drawing do some reasoning. Before straightening a ring, identify the edg
 
 In [What Is Science?](https://feynman.com/science/what-is-science/), removing "energy" exposes how little a label explains about a windup toy. Open the toy. Show how the spring turns the gear. Try the same deletion on the central term in your script. Restore the term once the viewer can describe the action.
 
-**Retire the analogy where it predicts the wrong outcome.** Try the same change on the real system. In an ordinary loop, remove the first result and the second pass must wait, just like the doubler. Now take "The key is in the attic" in the Mixture of Loops paper's two-pass model. Both passes start with the word's original numbers. Only earlier words supply feedback.
+**Test any analogy where it breaks.** Show what the real system does there. Or compare mechanisms directly. Remove the first result in an ordinary loop and the second pass must wait. In [Zhu et al., section 3.2](https://arxiv.org/pdf/2611.34923), both MoLT-KV passes start with the word's original numbers. Only earlier words supply feedback. Try the input "The key is in the attic".
 
 > Erase the entry for "in". When will we first miss it? While processing "in", or when we reach "the"?
 

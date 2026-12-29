@@ -13,14 +13,14 @@ Answer the current question in plain words without relying on the new term. Expl
 
 Read the supplied research, scope and source. Choose a runtime that fits the user's goal. State what the viewer knows, where they need help and what they should work out. Describe the foundations the opening must teach and the rival explanation worth testing. Respect the user's examples and exclusions.
 
-Choose the smallest set of distinct approaches for this topic. Assign each worker a unique filename, a different thing for the viewer to try or compare and a trap to avoid. Merge roles that differ only in the opening line.
+Choose the smallest set of distinct approaches. Assign each worker a filename, a decision for the viewer and a trap to avoid. Never invent analogies. Use verified teaching sources or show the mechanism directly. Vary the reasoning, even when drafts share an example.
 
 ## REVIEW_STORYBOARDS
 
 Compare each draft independently with the plan, source, first replies and private answer key.
 
 - Would a newcomer know why to try the next step? Supply missing rules directly. Check what the baseline does, why choose it and how one input becomes the output.
-- Remove the central label. Does a mechanism remain? Where would the toy predict the wrong outcome? Could a shortcut also explain a correct reply on the new input? Require a supported reason. Accept multiple defensible answers.
+- Remove the central label. Does a mechanism remain? Could a shortcut explain a correct reply on the new input? Require a supported reason. Accept multiple defensible answers.
 - Verify claims, numbers, limits, spoken style and cues. Identify exactly what evidence was available before the reveal. A later explanation cannot support an earlier answer. Mark a specific drawing pending for Gate 2 if it alone could settle the question.
 
 Exclude unsupported or misleading stories. If none qualify, return `REFRAME` with the earliest missing step and repair.
@@ -36,5 +36,7 @@ Compare first replies with the brief, plan and audits. Inspect each arm's PNG sh
 If none qualify, return `REVISE_VISUALS` with the earliest frame to repair. Return to the story if the missing premise belongs in the words.
 
 ## Full review decision
+
+Check spoken and visual analogies against the cited excerpts or figures. Reject invented, distorted or overextended analogies. Require a direct explanation if support is missing.
 
 For each candidate cite the decisive line or frame and any competing reading. Record the first failure and smallest repair. Pick one sound base and explain why. Name any specific changes worth borrowing. Use `APPROVE_WHOLE` or `APPROVE_WITH_GRAFTS` for a winner. Skip totals and repeated transcripts. Include a brief user choice only when approval is due.
