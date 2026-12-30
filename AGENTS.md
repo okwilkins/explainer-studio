@@ -62,6 +62,7 @@ For repeated commands in one worktree, run `nix develop -c bash scripts/prepare-
 ## Cross-client skills and reviewer adapters
 
 - Canonical Agent Skill bundle is at `.agents/skills/explainer-video/SKILL.md`, with reference playbooks under `.agents/skills/explainer-video/references/` covering `research-and-intake.md`, `pedagogy.md`, `writing-style.md`, `feynman-reviewer.md`, `storyboard-swarm.md`, `visual-swarm.md`, and `manimgx-api.md`.
+- OpenCode, Codex, Antigravity, Pi and Hermes Agent read `.agents/skills/`. Hermes requires the user to trust the project first. Claude Code reads the same bundle through the relative link at `.claude/skills/explainer-video`. Edit the canonical bundle once for all clients.
 - OpenCode `/explainer` at `.opencode/commands/explainer.md` starts Gate 0 with parallel research and brief shaping.
 - Native read-only `feynman-reviewer` subagent adapters point to `.agents/skills/explainer-video/references/feynman-reviewer.md` as the single prompt source:
   - OpenCode: `.opencode/agents/feynman-reviewer.md`
