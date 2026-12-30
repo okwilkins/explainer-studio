@@ -6,7 +6,7 @@ Build 3Blue1Brown style narrated explainer videos for any subject with ManimGX, 
 
 We asked Explainer Studio to explain itself. It made this video.
 
-https://github.com/user-attachments/assets/8ce1342d-a1ce-4126-88c2-18f49a267609
+https://github.com/user-attachments/assets/31fc6b4b-5ff5-45f1-b93f-cb1178703830
 
 Unmute for narration or [read the transcript and credits](https://github.com/okwilkins/explainer-studio/pull/20#issuecomment-8220040552).
 
