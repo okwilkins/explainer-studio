@@ -1,94 +1,103 @@
-# Setup help
+# Set up Explainer Studio
 
-After you [clone and open the project](../README.md#setup), ask your assistant to run [explainer-setup](../.agents/skills/explainer-setup/SKILL.md). In OpenCode you can type `@explainer-setup`. If your assistant can't find the skill, ask it to read `.agents/skills/explainer-setup/SKILL.md` in the project.
+Open the [cloned project](../README.md#setup) in your assistant. Ask for help with the step you need:
 
-The assistant checks the GPU, prepares the narrator and starts a local voice server. It renders a sample in a new folder under `.cache/` and checks the picture, audio and captions. If setup stops halfway, ask the assistant to resume. It can reuse the model and narrator.
-
-## Manual setup
-
-Install [Nix](https://nixos.org/download/#nix) on Linux and [enable flakes](https://wiki.nixos.org/wiki/Flakes#Enabling_flakes_permanently). You need an NVIDIA driver with Vulkan support. Open a terminal in `explainer-studio` and run:
-
-```sh
-nix develop
+```text
+Use explainer-setup to check whether Studio can use my GPU.
 ```
 
-The first build can take several minutes. The [voice model](../README.md#license) needs about 4 GB in addition to the build. On a fresh checkout, run:
+For full setup, ask the assistant to prepare Studio and render a test video. If setup stops, ask the assistant to resume. Keep the model and narrator you already have.
 
-```sh
-download-breeze-model
-explainer create-voice narrator
-breeze-voice-server
-```
+In OpenCode, you can mention `@explainer-setup`. If your assistant can't find the skill, ask it to read [the setup instructions](../.agents/skills/explainer-setup/SKILL.md).
 
-Leave the server running. Open another terminal in `explainer-studio` and run:
+## Trust the project in Hermes Agent
 
-```sh
-nix develop -c explainer doctor
-```
+Hermes Agent requires your approval before it loads local skills. Review the [setup skill](../.agents/skills/explainer-setup/SKILL.md), the [video skill](../.agents/skills/explainer-video/SKILL.md), and the [Hermes trust instructions](https://hermesagent.com/docs/user-guide/features/skills#project-local-skills). If you trust the checkout, run `hermes skills trust` in the project folder.
 
-Look for `narrator` in `saved-voices` and in `voices` on the last line. If the server is still starting, give it a few seconds and run the check again.
+## Start the voice server
 
-To try the same sample as the assistant, run:
+For manual setup, use Linux with an NVIDIA driver that supports Vulkan. Install [Nix](https://nixos.org/download/#nix) and [enable flakes](https://wiki.nixos.org/wiki/Flakes#Enabling_flakes_permanently). If you already have a narrator, [restart the server](#restart-the-voice-server).
 
-```sh
-nix develop -c bash .agents/skills/explainer-setup/scripts/check-render
-```
+1. Open a terminal in `explainer-studio`. Enter the Nix shell. The first build can take several minutes.
 
-The first sample can download the `base.en` model for word timing. Open the MP4 at the printed path. You should hear the narrator as the circle appears.
+	```sh
+	nix develop
+	```
 
-## Start another session
+2. Review the [BreezeBlue license](https://huggingface.co/BreezeBlue/Breeze-TTS-2/blob/main/LICENSE). Reserve 4 GB for the voice model in addition to the Nix build.
+3. Download the model and create the default narrator.
 
-Open a terminal in `explainer-studio` and run:
+	```sh
+	download-breeze-model
+	explainer create-voice narrator
+	```
 
-```sh
-nix develop -c explainer doctor
-```
+4. Start the voice server. Leave the terminal open while you use Studio.
 
-If the last line says `breeze-server: offline`, start the server in that terminal:
+	```sh
+	breeze-voice-server
+	```
 
-```sh
-nix develop -c breeze-voice-server
-```
+## Test the narrator and the video
 
-Leave it running while you work. Use only one server. It loads the model on the first request and frees the model memory after five minutes of inactivity. An idle server can report `loaded=False`.
+1. Open a second terminal in `explainer-studio`. Check the tools and the server.
 
-## Open the project
+	```sh
+	nix develop -c explainer doctor
+	```
 
-Open the whole `explainer-studio` folder in your assistant. It needs permission to run local commands. The [skill](../.agents/skills/explainer-video/SKILL.md) ships with the project. [Try the example](../README.md#create-or-edit-a-video) or include an arXiv link, a PDF path or the path to your code.
+2. Look for `narrator` in `saved-voices` and in the server's `voices` list. If the server is still starting, wait a few seconds and repeat the check.
+3. Render the sample. The first run can download the Whisper `base.en` model to time the words.
 
-In OpenCode, you can also mention `@explainer-video` or use this shortcut:
+	```sh
+	nix develop -c bash .agents/skills/explainer-setup/scripts/check-render
+	```
+
+4. Open the MP4 at the path after `Sample:`. You should hear the narrator as a circle appears. Look for `Explainer.srt` beside the MP4.
+
+To [make your own video](../README.md#create-or-edit-a-video), give your assistant a question, an arXiv link, a PDF path, or a code folder. In OpenCode, you can also mention `@explainer-video` or use the following command:
 
 ```text
 /explainer How does a maze solver find the shortest way out?
 ```
 
-### Hermes Agent
+## Restart the voice server
 
-Hermes requires you to trust the project before it loads local skills. Review the [project trust instructions](https://hermesagent.com/docs/user-guide/features/skills#project-local-skills) and the skills first. If you trust this checkout, run `hermes skills trust` in the project folder.
+1. In `explainer-studio`, run `nix develop -c explainer doctor`.
+2. If the last line lists `narrator`, reuse the running server. An idle server can report `loaded=False`.
+3. If the connection fails because the server has stopped, run `nix develop -c breeze-voice-server`. Leave the terminal open.
 
-## Diagnose a problem
+To stop a server you started, press **Ctrl+C** in its terminal.
 
-Run `explainer doctor` inside `nix develop`. Check the final server line even if the command succeeds. An offline server produces a warning.
+## Fix a setup problem
 
-| Result | What to check |
+Run `nix develop -c explainer doctor` in `explainer-studio`. Check the last line even if the command succeeds. An offline server produces a warning.
+
+| Result | Action |
 | --- | --- |
-| `vulkan-icd` fails | Check that your NVIDIA driver provides Vulkan. If the driver file lives outside the default location, set `VK_ICD_FILENAMES` to the path of its JSON file in both shells. |
-| `breeze-model` fails | Run `download-breeze-model` in the project folder. Nix verifies the [Q8_0 model](https://huggingface.co/HoppouAI/Breeze-TTS-2.cpp) and links it into `models/`. |
-| `narrator` is missing | Run `explainer create-voice narrator` and check the voice list again. |
-| The GPU runs out of memory during narration | Stop the server with Ctrl+C. Restart with `breeze-voice-server --low-vram` to run the text encoder on the CPU. |
+| `vulkan-icd` fails | Set `VK_ICD_FILENAMES` to the path of the NVIDIA Vulkan driver JSON file in both terminals. |
+| `breeze-model` fails | For the default model, run `nix develop -c download-breeze-model`. Nix verifies the [Q8_0 model](https://huggingface.co/HoppouAI/Breeze-TTS-2.cpp) and links it into `models/`. |
+| `saved-voices` lacks `narrator` | Check `models/voices/` for an existing narrator or reference recording. If neither exists, run `nix develop -c explainer create-voice narrator`. |
+| Only the server's `voices` list lacks `narrator` | Check that the server and client use the same `BREEZE_VOICES_DIR`. Keep the saved voice. |
+| The GPU runs out of memory during narration | Stop your server. Run `nix develop -c breeze-voice-server --low-vram` to move the text encoder to the CPU. |
 
-## Choose another voice
+## Choose a different narrator
 
-The default narrator uses seed `2191`. To hear alternatives, run `explainer audition-voice` inside `nix develop` and open the WAV files it lists. To save your choice, replace `2191` below with your preferred seed. This replaces the saved narrator.
+1. In the Nix shell, run `explainer audition-voice`. Listen to the WAV files at the paths the command prints.
+2. Find the seed number for the voice you prefer. The default seed is `2191`.
+3. Back up `models/voices/narrator.breeze` and the `narrator_ref` files before you replace them. Substitute your seed in this command:
 
-```sh
-explainer create-voice narrator --seed 2191
-```
+	```sh
+	explainer create-voice narrator --seed 2191
+	```
 
-For a recorded voice, get the speaker's explicit consent and the necessary rights. Use a clean WAV recording of 5 to 15 seconds. Pass its path with `--ref-audio` and its exact transcript with `--ref-text`. See `explainer create-voice --help` and the [BreezeBlue license](https://huggingface.co/BreezeBlue/Breeze-TTS-2/blob/main/LICENSE).
+To use a recording, get the speaker's explicit consent and the rights to use the voice first. Choose a clean WAV recording of 5 to 15 seconds. Pass the path with `--ref-audio` and the exact transcript with `--ref-text`. Run `explainer create-voice --help` for the available options.
 
-## Upgrade from F16
+## Switch from F16 to Q8_0
 
-Keep the saved voice. Stop the old server, unset `BREEZE_MODEL_FILE` in both shells and run `download-breeze-model` inside `nix develop`. Restart the server. The first build with Q8_0 regenerates older clips and word timings, so check the timing before delivery.
+1. Stop your server. Keep the saved narrator and the F16 model.
+2. Run `unset BREEZE_MODEL_FILE` in the server and client shells.
+3. In the Nix shell, run `download-breeze-model`. Start `breeze-voice-server` again.
+4. Check the timing of the next render. Studio regenerates the recordings and word timings when the model filename changes.
 
-The old model stays in place. To use it again, set `BREEZE_MODEL_FILE=breeze-tts-2-f16.gguf` in both shells before starting the server and client.
+To switch back, stop the server. Run `export BREEZE_MODEL_FILE=breeze-tts-2-f16.gguf` in both shells before you restart the server and client.

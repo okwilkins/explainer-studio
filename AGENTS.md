@@ -42,6 +42,7 @@ For repeated commands in one worktree, run `nix develop -c bash scripts/prepare-
   - `nix/packages.nix` pins the Breeze checkpoint URL and SHA-256 in `breeze-model`. Keep the model out of the default shell and checks. `download-breeze-model` links the store file into `models/` on demand. Keep `models/voices/` writable.
   - PDF ingestion uses `poppler-utils` (`pdftotext`), not `pymupdf` (which fails to compile under Clang 23 in nixpkgs-unstable).
   - `nix/checks.nix` lists `.nix` files explicitly in `nix-fmt`; update that line if you add a new `.nix` file.
+  - For dependency updates, run `nix flake update` for flake inputs or `npins update` for ManimGX. Review the changes to `flake.lock` or `npins/sources.json` before committing.
 - `scripts/breeze_voice_server.py`: local voice server launcher (`breeze-voice-server`), configurable via `EXPLAINER_ROOT`, `BREEZE_*`, and `VK_ICD_FILENAMES`.
 - `src/explainer_studio/`:
   - `cli.py`: Typer entrypoint (`explainer`).
@@ -61,14 +62,14 @@ For repeated commands in one worktree, run `nix develop -c bash scripts/prepare-
 
 ## Cross-client skills and reviewer adapters
 
-- For first time setup, resuming an install or checking the local voice server, use `.agents/skills/explainer-setup/SKILL.md`. Its render check uses a new sample under `.cache/`. Contributor setup skips the model and GPU.
+- Use `.agents/skills/explainer-setup/SKILL.md` for setup or troubleshooting. Stop after the step the user requested. Full setup renders a fresh sample under `.cache/`. Contributors can run the checks without a GPU or a voice model.
 - Canonical Agent Skill bundle is at `.agents/skills/explainer-video/SKILL.md`, with reference playbooks under `.agents/skills/explainer-video/references/` covering `research-and-intake.md`, `pedagogy.md`, `writing-style.md`, `feynman-reviewer.md`, `storyboard-swarm.md`, `visual-swarm.md`, and `manimgx-api.md`.
-- OpenCode, Codex, Antigravity, Pi and Hermes Agent read `.agents/skills/`. Hermes requires the user to trust the project first. Claude Code reads the same skills through relative links in `.claude/skills/`. Edit each skill once for all clients.
+- OpenCode, Codex, Antigravity, Pi, and Hermes Agent read `.agents/skills/`. Hermes requires the user to trust the project first. Claude Code follows the relative links in `.claude/skills/`. Edit each skill in `.agents/skills/` for all clients.
 - OpenCode `/explainer` at `.opencode/commands/explainer.md` starts Gate 0 with parallel research and brief shaping.
 - Native read-only `feynman-reviewer` subagent adapters point to `.agents/skills/explainer-video/references/feynman-reviewer.md` as the single prompt source:
   - OpenCode: `.opencode/agents/feynman-reviewer.md`
   - Codex: `.codex/agents/feynman-reviewer.toml`
   - Antigravity: `.agents/agents/feynman-reviewer.md`
-- `nix/checks.nix` (`skill-valid`) validates both skills and their Claude Code links, the sample script syntax, the video references, `.opencode/commands/explainer.md` and all three native agent definitions.
+- `skill-valid` in `nix/checks.nix` checks skill metadata, Claude Code links, and the syntax of `check-render`. It also checks the video references, `.opencode/commands/explainer.md`, and the reviewer definitions.
 - Never hardcode agent counts or roles. `feynman-reviewer` plans each swarm with `PLAN_RESEARCH_SWARM`, `PLAN_STORYBOARD_SWARM` or `PLAN_VISUAL_SWARM`. The orchestrator checks original sources and writes `research.md`. The reviewer judges drafts and drawings with `REVIEW_STORYBOARDS` and `REVIEW_VISUALS`.
 - Apply `.agents/skills/explainer-video/references/writing-style.md` to all briefs, spoken narration, on-screen labels, and repository documentation.

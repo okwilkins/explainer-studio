@@ -1,6 +1,6 @@
 # Explainer Studio
 
-Explainer Studio is a skill for your AI assistant. It turns questions, papers and code into narrated animations.
+Use Explainer Studio with your AI assistant to turn a question, a paper, or your code into a narrated animation.
 
 [Set up Studio](#setup) · [Create or edit a video](#create-or-edit-a-video) · [Contribute](CONTRIBUTING.md)
 
@@ -14,45 +14,46 @@ Unmute for narration or [read the transcript and credits](https://github.com/okw
 
 ## Create or edit a video
 
-After [setup](#setup), open `explainer-studio` in your assistant and ask:
+After [setup](#setup), ask your assistant to make a video:
 
 ```text
 Use explainer-video to show where a planet moves fastest in its orbit.
 ```
 
-You choose the audience, approve the story and review the script and drawings. Studio saves the MP4 and captions in `videos/<project>/`.
+Choose your audience and approve the story. Review the script and drawings before Studio records the narration. Find the MP4 and captions in `videos/<project>/`.
 
 To edit, describe the scene or give a timestamp:
 
 ```text
-Replay the two parts of the orbit side by side.
-Use one clock for both views.
+Show the planet near the Sun and far from the Sun side by side.
+Use the same clock for both views.
 ```
 
 ## Setup
 
-Studio runs on Linux with [Nix](https://nixos.org/download/#nix) and an NVIDIA driver with Vulkan support. Allow 4 GB for the [voice model](#license) in addition to the build.
+Studio renders video and generates narration on your computer. You need Linux, [Nix](https://nixos.org/download/#nix), and an NVIDIA driver with Vulkan support. Reserve 4 GB for the [voice model](#license) in addition to the Nix build.
 
-Clone the project with Git:
+1. Clone the project with Git.
 
-```sh
-git clone https://github.com/okwilkins/explainer-studio.git
-```
+	```sh
+	git clone https://github.com/okwilkins/explainer-studio.git
+	```
 
-Open the `explainer-studio` folder in Antigravity, Claude Code, Codex, Hermes Agent, OpenCode or Pi. [Hermes requires project trust](docs/setup.md#hermes-agent). Ask your assistant:
+2. Open `explainer-studio` in Antigravity, Claude Code, Codex, Hermes Agent, OpenCode, or Pi. For Hermes Agent, [trust the project first](docs/setup.md#trust-the-project-in-hermes-agent).
+3. Ask for help with a specific step or try the full setup:
 
-```text
-Use explainer-setup to get Studio ready and show me a test video.
-```
+	```text
+	Use explainer-setup to get Studio ready and show me a test video.
+	```
 
-Once you can see the circle and hear the narrator, [make your own video](#create-or-edit-a-video).
+When you see the circle and hear the narrator, [make your own video](#create-or-edit-a-video).
 
-[Manual setup and troubleshooting](docs/setup.md) · [Command line guide](docs/cli.md)
+[Set up Studio manually](docs/setup.md#start-the-voice-server) · [Troubleshoot setup](docs/setup.md#fix-a-setup-problem) · [Use the command line](docs/cli.md)
 
 ## Contributing
 
-[Report a bug](https://github.com/okwilkins/explainer-studio/issues) or [improve a confusing instruction](CONTRIBUTING.md). You can run the checks without downloading the voice model.
+[Report a bug](https://github.com/okwilkins/explainer-studio/issues) or [make your first contribution](CONTRIBUTING.md). You can run the repository checks without the voice model.
 
 ## License
 
-The code uses the [MIT License](LICENSE). Commercial use of [Breeze TTS 2](https://huggingface.co/BreezeBlue/Breeze-TTS-2/blob/main/LICENSE) or its generated narration requires a separate written license from BreezeBlue.
+The code uses the [MIT License](LICENSE). To use Breeze TTS 2 or its narration commercially, get a [separate written license from BreezeBlue](https://huggingface.co/BreezeBlue/Breeze-TTS-2/blob/main/LICENSE).

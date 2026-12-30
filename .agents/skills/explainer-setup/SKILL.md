@@ -1,58 +1,77 @@
 ---
 name: explainer-setup
-description: Set up Explainer Studio on this computer, resume an interrupted install, or diagnose why local rendering or narration fails. Use for first-run setup, checking readiness, or preparing a contributor checkout. Use explainer-video for making or editing a film.
+description: Help users set up Explainer Studio on Linux. Use for a single setup step, an interrupted installation, a contributor checkout, or a problem with Nix, Vulkan, narration, or rendering.
 ---
 
-# Set up Explainer Studio
+# Help the user set up Explainer Studio
 
-Run the setup for the user. Work in the Studio checkout. Keep the user informed during long builds. On a retry, check what already works. Never install drivers, grant project trust, change system settings or ask for a password.
+Match the work to the request:
 
-## Open the project
+- For **one step**, check only the prerequisites for that step. Stop when you can answer the question or verify the fix.
+- For **diagnosis**, report what works and what failed. Ask before you make changes, download models, or start a service.
+- For **contributions**, prepare the Nix shell. Run `nix flake check` and report the result. Skip GPU setup, voice downloads, and the sample.
+- For **full setup**, follow the steps below. On a retry, reuse the working parts.
 
-The flake supports Linux on `x86_64` and `aarch64`. Check the host information before building. Look for `flake.nix`, `flake.lock`, `scripts/prepare-shell` and `.agents/skills/explainer-video/SKILL.md` at the root. If the user only copied the skill, direct them to the [full project](https://github.com/okwilkins/explainer-studio). Never install into a codebase the user wants to explain.
+Never install drivers, change system settings, grant project trust, or ask for a password. If the user needs to take action, explain the next step and how to resume.
 
-Explain that Nix builds the project locally and can download dependencies. Run:
+## Prepare the Nix shell
+
+1. Check the host information. For a local build, require Linux on `x86_64` or `aarch64`.
+2. Find `flake.nix`, `flake.lock`, `scripts/prepare-shell`, and `.agents/skills/explainer-video/SKILL.md` in the Studio checkout. If the user copied only the skill, point them to the [full repository](https://github.com/okwilkins/explainer-studio). Never install Studio inside a codebase the user wants to explain.
+3. Tell the user that Nix can download dependencies and build tools locally. Run this command at the repository root:
+
+	```sh
+	nix develop --no-update-lock-file -c bash scripts/prepare-shell
+	```
+
+4. Use the printed command prefix for each subsequent command in this checkout, including background tasks. Check that `EXPLAINER_ROOT` resolves to the checkout.
+
+If Nix is missing, direct the user to the [Linux installer](https://nixos.org/download/#nix). Have the user complete any administrator prompts locally.
+
+If Nix reports disabled `nix-command` or `flakes`, prepend the following assignment to the command in Bash. Repeat the assignment before each subsequent command prefix.
 
 ```sh
-nix develop --no-update-lock-file -c bash scripts/prepare-shell
+NIX_CONFIG="${NIX_CONFIG:-}"$'\nextra-experimental-features = nix-command flakes'
 ```
 
-Use the printed `bash .cache/studio.…/run` prefix before each command below, including background commands. It works across separate terminal calls. Keep the same checkout and environment throughout.
+The assignment applies to one command. Link the [instructions for future sessions](https://wiki.nixos.org/wiki/Flakes#Enabling_flakes_permanently).
 
-- If Nix is missing, point to the [official Linux installer](https://nixos.org/download/#nix). Have the user complete any administrator prompts locally. Resume once their assistant can find `nix`.
-- If Nix reports disabled `nix-command` or `flakes`, add `NIX_CONFIG="${NIX_CONFIG:-}"$'\nextra-experimental-features = nix-command flakes'` before the command and each later prefix in Bash. This applies only to these commands. Give the user the [persistent option](https://wiki.nixos.org/wiki/Flakes#Enabling_flakes_permanently) for future sessions.
-- For a contributor checkout, run `nix flake check` and report the result. Skip the GPU, voice and sample steps unless the user also wants to make videos.
+## Check the GPU and the local server
 
-## Check the machine
+1. Run `env -u DISPLAY -u WAYLAND_DISPLAY vulkaninfo --summary`. Look for an NVIDIA GPU under `Devices`. If the check fails, [check the driver path](#check-the-driver-path).
+2. Check `BREEZE_HOST`, `BREEZE_PORT`, and `BREEZE_TTS_URL` before contacting the server. The default address is `http://127.0.0.1:1923`. Use only matching loopback addresses. Stop if the settings conflict or expose the server to the network.
+3. Run `explainer doctor`. On a fresh checkout, expect a missing model, a missing voice, and an offline server. Resolve other failures first.
+4. Check the server before changing any files. Substitute the verified loopback address if necessary.
 
-1. Check that `EXPLAINER_ROOT` resolves to this checkout. Inspect only the relevant path and address settings. Respect `BREEZE_MODEL_DIR`, `BREEZE_VOICES_DIR` and `BREEZE_MODEL_FILE`. Defaults are `models/`, its `voices/` directory and `breeze-tts-2-q8_0.gguf`.
-2. Run `env -u DISPLAY -u WAYLAND_DISPLAY vulkaninfo --summary`. Look for an NVIDIA device under `Devices`. If necessary, locate the NVIDIA driver JSON in `/usr/share/vulkan/icd.d/` or `/run/opengl-driver/share/vulkan/icd.d/`. Test it with `VK_ICD_FILENAMES` and keep that setting for every subsequent command. Stop if the GPU is unavailable.
-3. The default server is `http://127.0.0.1:1923`. Check `BREEZE_HOST`, `BREEZE_PORT` and `BREEZE_TTS_URL` before contacting it. Use only a matching loopback address. Resolve conflicting settings with the user. Never expose a listener to the network.
-4. Run `explainer doctor`. A missing model, missing voice and offline server are normal on first use. For a diagnostic request, report what you found and stop. For setup, resolve other failures first. If `vulkan-icd` fails, use the driver path check above even if `vulkaninfo` worked.
+	```sh
+	curl --noproxy '*' -fsS --max-time 3 http://127.0.0.1:1923/health
+	```
+
+If Breeze is busy, leave the job alone. Stop if another service owns the port. Never stop another session's server.
+
+### Check the driver path
+
+If `vulkaninfo` or `vulkan-icd` fails, look for the NVIDIA driver JSON file in `/usr/share/vulkan/icd.d/` or `/run/opengl-driver/share/vulkan/icd.d/`. Set `VK_ICD_FILENAMES` to that path for the check. If the check passes, keep the setting for subsequent commands. Otherwise, stop.
 
 ## Prepare the narrator
 
-Check the server's `/health` before making changes. If it is busy, leave the job alone. If the port serves something else, stop. Preserve existing files, custom voices and running servers. Treat a broken link or an empty file as an interrupted setup. Ask before replacing it.
+1. Check `BREEZE_MODEL_DIR`, `BREEZE_MODEL_FILE`, and `BREEZE_VOICES_DIR`. The default model is `models/breeze-tts-2-q8_0.gguf`. The default voice directory is `voices/` inside the model directory.
+2. Before a model download, check free space in the Nix store and the project folder. Allow 4 GB for Breeze in addition to the build. The sample can also download Whisper `base.en` for word timing.
+3. Explain that [BreezeBlue requires a separate written license for commercial use](https://huggingface.co/BreezeBlue/Breeze-TTS-2/blob/main/LICENSE). Unless the user already authorized the downloads and terms, ask once before proceeding.
+4. If the default model is missing, run `download-breeze-model`. For a missing custom model, report the expected path and stop.
+5. Reuse `narrator.breeze` in the voice directory. If the file is missing, check for `narrator_ref.wav` and `narrator_ref.txt`. Ask before replacing partial files, empty files, or broken links. On a fresh installation, run `explainer create-voice narrator` once.
 
-Before a first download, check free space in the Nix store and project folder. Explain that Breeze needs about 4 GB in addition to Nix dependencies. The sample also fetches Whisper `base.en` on first use. Link the [BreezeBlue license](https://huggingface.co/BreezeBlue/Breeze-TTS-2/blob/main/LICENSE). Commercial use requires a separate written license. Confirm the downloads and terms once unless already authorized.
+## Start or reuse the server
 
-- If the default model is absent, run `download-breeze-model`. Never replace a custom checkpoint. For a missing custom model, report its expected path.
-- Reuse `narrator.breeze`. If it is missing, first check `narrator_ref.wav` and `narrator_ref.txt` in the configured voice directory. Preserve partial work and ask before replacing anything. On a clean setup run `explainer create-voice narrator` once. This creates a synthetic voice.
+1. Check `/health` again. Reuse a healthy server if the model and voice directory match. If you cannot confirm the settings, check with the user.
+2. Only if the connection was refused, start `breeze-voice-server` as a background task. Keep the task ID. If the assistant cannot keep the server running, have the user run `nix develop -c breeze-voice-server` in another terminal with the same settings.
+3. Repeat the health check with `--retry 10 --retry-delay 1 --retry-connrefused`. Require `"status":"ok"` and `"busy":false`. Expect `"loaded":false` before the first request.
+4. Run `explainer doctor` again. Resolve failures and any offline warning before you continue. Require `narrator` in both `saved-voices` and the server's `voices` list. If the lists differ, check the voice directories before changing a saved voice.
 
-## Start one server
+## Verify the sample
 
-Recheck `/health` with `curl --noproxy '*' -fsS --max-time 3 http://127.0.0.1:1923/health`. Substitute the verified local address if different.
+1. Run `bash .agents/skills/explainer-setup/scripts/check-render` with the same prefix. The script creates a fresh sample and voice cache under `.cache/`.
+2. If synthesis runs out of GPU memory, stop only the server you started. Retry once with `breeze-voice-server --low-vram`. Repeat the server checks and the sample.
+3. Report that Studio can make videos only after the sample passes. Give the user an absolute `file://` link to the MP4. Leave the server available. Explain how to stop and restart the server with any temporary settings.
 
-- Reuse a healthy server with the same checkpoint and voice directory. If the configuration is uncertain, confirm it before using the server. Never stop another session's server.
-- Only on connection refusal, start `breeze-voice-server` as a managed background task. Keep its handle. If the client cannot keep it running, give the user `nix develop -c breeze-voice-server` to run in a separate terminal with the same settings.
-- Allow startup time. Retry the health check with `--retry 10 --retry-delay 1 --retry-connrefused`. Require `status: ok` and `busy: false`. `loaded: false` is normal before the first line.
-
-Run `explainer doctor` again. Require no failures, a live server and `narrator` in **both** `saved-voices` and the server's `voices` list. An offline server only produces a warning. If a voice is missing from the server, check the directory before doing anything to the saved voice.
-
-## Prove it works
-
-Run `bash .agents/skills/explainer-setup/scripts/check-render` with the same prefix. It uses a fresh sample and voice cache. It never opens an existing video project. If synthesis runs out of GPU memory, stop only the server you started, retry once with `breeze-voice-server --low-vram` and repeat verification.
-
-Report video readiness only after the sample passes. Give an absolute `file://` link to the MP4 and suggest one prompt for `explainer-video`. Leave the server available for the user. Explain how to stop and restart it, including any temporary settings needed next time.
-
-On failure, name the step and give one specific next action. Stop a failed server only if you started it. Preserve completed work. Remove only this run's temporary shell profile once its commands have finished.
+If setup fails, name the failed step and preserve completed work. Remove only the temporary shell profile for this run after its commands finish.
