@@ -63,6 +63,8 @@
         skill_dir = Path(".agents/skills/explainer-video")
         skill_md = skill_dir / "SKILL.md"
         assert skill_md.exists(), "missing .agents/skills/explainer-video/SKILL.md"
+        claude_skill = Path(".claude/skills/explainer-video")
+        assert claude_skill.resolve() == skill_dir.resolve(), "Claude Code must use the shared skill directory"
 
         text = skill_md.read_text(encoding="utf-8")
         front = re.match(r"^---\n(.*?)\n---\n", text, re.DOTALL)

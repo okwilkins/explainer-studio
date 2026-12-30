@@ -47,7 +47,9 @@ Track four gates. Pause once for user choices at Gates 0, 1 and 2 unless the use
 
 Use the client's native search, fetch, question, image and parallel agent tools. The read-only `feynman-reviewer` chooses the smallest useful roster and distinct approaches for each swarm. The orchestrator saves its plans and reviews. Give each worker only its assignment, inputs, references and exclusive output path. Follow Google Python style and `references/manimgx-api.md` when building scenes.
 
-If the custom reviewer is unavailable, give a read-only agent `.agents/skills/explainer-video/references/feynman-reviewer.md` and the requested mode. Respect configured model choices. Otherwise inherit and disclose the shared model. If a fresh reader is unavailable, record that limit and argue the strongest competing answer using only earlier evidence. Agent reviews test the explanation. Report learner outcomes only with actual learners.
+If the custom reviewer is unavailable, give a read-only agent `.agents/skills/explainer-video/references/feynman-reviewer.md` and the requested mode. Respect configured model choices. Otherwise inherit and disclose the shared model.
+
+If the client has no subagents, use the planning and review questions in `references/feynman-reviewer.md` yourself. Work through the assignments in turn and keep the same approval and render checks. Ask approval questions in chat if the client has no question tool. If a fresh reader is unavailable, record that limit and argue the strongest competing answer using only earlier evidence. Agent reviews test the explanation. Report learner outcomes only with actual learners.
 
 ## Edit a finished film
 
