@@ -19,7 +19,13 @@ For a wording fix, you can use GitHub's file editor, preview the change and prop
 
 ## Make a local change
 
-On Linux, install [Nix](https://nixos.org/download/#nix) and [enable flakes](https://wiki.nixos.org/wiki/Flakes#Enabling_flakes_permanently). Fork the repository and clone your fork. In the clone, create a separate working folder for your branch. Replace `fix-setup` with a short branch name.
+On Linux, install [Nix](https://nixos.org/download/#nix) and [enable flakes](https://wiki.nixos.org/wiki/Flakes#Enabling_flakes_permanently). Fork the repository and clone your fork. To check your environment, you can ask your assistant:
+
+```text
+Use explainer-setup to prepare this checkout for contributing.
+```
+
+Create a separate working folder for your branch. Replace `fix-setup` with a short branch name.
 
 ```sh
 nix develop -c git worktree add -b fix-setup ../fix-setup origin/main

@@ -1,6 +1,40 @@
 # Setup help
 
-Start with the [setup instructions](../README.md#setup). The first `nix develop` builds ManimGX from source and can take several minutes. The voice model needs about 4 GB of disk space in addition to the Nix build.
+After you [clone and open the project](../README.md#setup), ask your assistant to run [explainer-setup](../.agents/skills/explainer-setup/SKILL.md). In OpenCode you can type `@explainer-setup`. If your assistant can't find the skill, ask it to read `.agents/skills/explainer-setup/SKILL.md` in the project.
+
+The assistant checks the GPU, prepares the narrator and starts a local voice server. It renders a sample in a new folder under `.cache/` and checks the picture, audio and captions. If setup stops halfway, ask the assistant to resume. It can reuse the model and narrator.
+
+## Manual setup
+
+Install [Nix](https://nixos.org/download/#nix) on Linux and [enable flakes](https://wiki.nixos.org/wiki/Flakes#Enabling_flakes_permanently). You need an NVIDIA driver with Vulkan support. Open a terminal in `explainer-studio` and run:
+
+```sh
+nix develop
+```
+
+The first build can take several minutes. The [voice model](../README.md#license) needs about 4 GB in addition to the build. On a fresh checkout, run:
+
+```sh
+download-breeze-model
+explainer create-voice narrator
+breeze-voice-server
+```
+
+Leave the server running. Open another terminal in `explainer-studio` and run:
+
+```sh
+nix develop -c explainer doctor
+```
+
+Look for `narrator` in `saved-voices` and in `voices` on the last line. If the server is still starting, give it a few seconds and run the check again.
+
+To try the same sample as the assistant, run:
+
+```sh
+nix develop -c bash .agents/skills/explainer-setup/scripts/check-render
+```
+
+The first sample can download the `base.en` model for word timing. Open the MP4 at the printed path. You should hear the narrator as the circle appears.
 
 ## Start another session
 
@@ -30,7 +64,7 @@ In OpenCode, you can also mention `@explainer-video` or use this shortcut:
 
 ### Hermes Agent
 
-Hermes requires you to trust the project before it loads local skills. Review the [project trust instructions](https://hermesagent.com/docs/user-guide/features/skills#project-local-skills) and the skill first. If you trust this checkout, run `hermes skills trust` in the project folder.
+Hermes requires you to trust the project before it loads local skills. Review the [project trust instructions](https://hermesagent.com/docs/user-guide/features/skills#project-local-skills) and the skills first. If you trust this checkout, run `hermes skills trust` in the project folder.
 
 ## Diagnose a problem
 

@@ -31,35 +31,23 @@ Use one clock for both views.
 
 ## Setup
 
-Studio generates the narration and renders the video on your computer. You need Linux, Git, [Nix](https://nixos.org/download/#nix) with [flakes enabled](https://wiki.nixos.org/wiki/Flakes#Enabling_flakes_permanently), an NVIDIA driver with Vulkan support and 4 GB of free space for the [voice model](#license).
+Studio runs on Linux with [Nix](https://nixos.org/download/#nix) and an NVIDIA driver with Vulkan support. Allow 4 GB for the [voice model](#license) in addition to the build.
 
-Choose one assistant: Antigravity, Claude Code, Codex, Hermes Agent, OpenCode or Pi. [Hermes requires project trust](docs/setup.md#hermes-agent).
-
-**Terminal 1.** Clone the project and enter the Nix shell:
+Clone the project with Git:
 
 ```sh
 git clone https://github.com/okwilkins/explainer-studio.git
-cd explainer-studio
-nix develop
 ```
 
-Create the narrator and leave the voice server running:
+Open the `explainer-studio` folder in Antigravity, Claude Code, Codex, Hermes Agent, OpenCode or Pi. [Hermes requires project trust](docs/setup.md#hermes-agent). Ask your assistant:
 
-```sh
-download-breeze-model
-explainer create-voice narrator
-breeze-voice-server
+```text
+Use explainer-setup to get Studio ready and show me a test video.
 ```
 
-**Terminal 2.** In `explainer-studio`, check the setup:
+Once you can see the circle and hear the narrator, [make your own video](#create-or-edit-a-video).
 
-```sh
-nix develop -c explainer doctor
-```
-
-Look for `voices=['narrator']` on the last line. Then [try the prompt](#create-or-edit-a-video).
-
-[Setup help and voice options](docs/setup.md) · [Command line guide](docs/cli.md)
+[Manual setup and troubleshooting](docs/setup.md) · [Command line guide](docs/cli.md)
 
 ## Contributing
 
