@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -eu
+
+mkdir -p .cache
+root=$(mktemp -d "$PWD/.cache/setup.XXXXXXXX")
+EXPLAINER_ROOT="$root" explainer new check --title "Studio test"
+sample="$root/videos/check"
+
+explainer visual-audit "$sample/scene.py" --strict
+explainer render "$sample/scene.py" --draft
+
+# Reject a silent audio track as well as missing or undecodable streams.
+ffmpeg -v error -xerror -i "$sample/Explainer.mp4" \
+    -map 0:v:0 -map 0:a:0 -abort_on empty_output_stream \
+    -af silenceremove=start_periods=1:start_duration=0.05:start_threshold=-55dB \
+    -f null -
+grep -F -- '-->' "$sample/Explainer.srt"
+grep -Fi 'circle' "$sample/Explainer.srt"
+printf 'Sample: %s\n' "$sample/Explainer.mp4"
