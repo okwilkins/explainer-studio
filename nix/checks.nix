@@ -55,28 +55,32 @@
       }
       ''
         cd ${self}
+        bash -n .agents/skills/explainer-setup/scripts/check-render
         python3 - << 'PY'
         import re
         import tomllib
         from pathlib import Path
 
-        skill_dir = Path(".agents/skills/explainer-video")
-        skill_md = skill_dir / "SKILL.md"
-        assert skill_md.exists(), "missing .agents/skills/explainer-video/SKILL.md"
-        claude_skill = Path(".claude/skills/explainer-video")
-        assert claude_skill.resolve() == skill_dir.resolve(), "Claude Code must use the shared skill directory"
+        def check_skill(name):
+            directory = Path(".agents/skills") / name
+            claude = Path(".claude/skills") / name
+            assert claude.resolve() == directory.resolve(), f"incorrect Claude Code link: {name}"
 
-        text = skill_md.read_text(encoding="utf-8")
-        front = re.match(r"^---\n(.*?)\n---\n", text, re.DOTALL)
-        assert front, "missing SKILL.md YAML frontmatter"
+            text = (directory / "SKILL.md").read_text(encoding="utf-8")
+            front = re.match(r"^---\n(.*?)\n---\n", text, re.DOTALL)
+            assert front, f"missing SKILL.md frontmatter: {name}"
+            header = front.group(1)
+            assert re.search(rf"^name:\s*{name}\s*$", header, re.MULTILINE)
+            assert re.search(r"^description:\s*\S+", header, re.MULTILINE)
 
-        header = front.group(1)
-        assert re.search(r"^name:\s*explainer-video\s*$", header, re.MULTILINE)
-        assert re.search(r"^description:\s*\S+", header, re.MULTILINE)
+            for ref in re.findall(r"references/[a-zA-Z0-9._-]+", text):
+                assert (directory / ref).is_file(), f"missing referenced file: {ref}"
+            return directory, text
 
-        for ref in re.findall(r"references/[a-zA-Z0-9._-]+", text):
-            assert (skill_dir / ref).exists(), f"missing referenced file: {ref}"
+        setup_dir, setup = check_skill("explainer-setup")
+        assert str(setup_dir / "scripts/check-render") in setup
 
+        skill_dir, text = check_skill("explainer-video")
         canonical_reviewer = skill_dir / "references/feynman-reviewer.md"
         assert canonical_reviewer.exists(), "missing canonical feynman-reviewer.md"
 
