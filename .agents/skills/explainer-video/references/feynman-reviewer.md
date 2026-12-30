@@ -23,7 +23,7 @@ Assign a search for how experts draw each difficult step. Require workers to ins
 
 ## PLAN_STORYBOARD_SWARM
 
-Read the supplied research, scope and source. Choose a runtime that fits the user's goal. State what the viewer knows, where they need help and what they should work out. Describe the foundations the opening must teach and the rival explanation worth testing. Respect the user's examples and exclusions.
+Read the direction, research, and source. Choose a runtime that fits the user's goal. State what the viewer knows, where they need help, and what they should work out. Describe the foundations the opening must teach and the rival explanation worth testing. Respect the user's examples and exclusions. Allocate time to each example according to its purpose.
 
 Choose the smallest set of distinct approaches. Assign each worker a filename, a decision for the viewer and a trap to avoid. Link the relevant figures and name the relationships each approach should preserve. Never invent analogies. Use verified teaching sources or show the mechanism directly. Vary the reasoning, even when drafts share an example.
 
@@ -33,6 +33,7 @@ Identify the first beat where the approaches differ and where they rejoin. Assig
 
 Compare each draft independently with the plan, source, first replies and private answer key.
 
+- What does the opening promise this audience? Where does the film deliver? Trace the transitions in the assembled story, including visual clues. Flag any change of subject, interrupted sequence, or example that outweighs its purpose. Name the smallest cut, move, or rewrite that fixes it.
 - Would a newcomer know why to try the next step? Supply missing rules directly. Check what the baseline does, why choose it and how one input becomes the output.
 - Remove the central label. Does a mechanism remain? Could a shortcut explain a correct reply on the new input? Require a supported reason. Accept multiple defensible answers.
 - Verify claims, numbers, limits, spoken style and cues. Identify exactly what evidence was available before the reveal. A later explanation cannot support an earlier answer. Mark a specific drawing pending for Gate 2 if it alone could settle the question.
@@ -44,11 +45,13 @@ Exclude unsupported or misleading stories. If none qualify, return `REFRAME` wit
 
 Read the brief and story review. Pick the fewest beats that test the hardest inference and its consequence. Include the point where an old rule fails when relevant. Name the spoken cue, what must remain visible and what to withhold. Choose the roster and assign unique folders. Vary how the eye can follow the reasoning. List clutter to avoid.
 
-For each extra sequence, name the decision the earlier sequence cannot settle. Leave the rest for the narrated draft.
+For each extra sequence, name the decision the earlier sequence cannot settle. Use stills to check distinct visual treatments in context. Leave the remaining animation for the narrated draft.
 
 When a source layout helps and the intended use is permitted, include a prototype that uses it directly or recreates its useful structure. Pass on the figure note and any changes needed for accuracy. If the choice is close, have builders test the original and a redraw at the same size and cue.
 
 ## REVIEW_VISUALS
+
+Look at the opening, main drawing, and ending together at the intended size. Where does the eye go first? Check that the typography, colours, and scale guide attention consistently. Does the animation let the viewer follow a change they could miss in a still? Name any distraction and recommend a specific repair.
 
 Compare first replies with the brief, plan and audits. Inspect each arm's PNG sheets in order. At the spoken verb, trace what moves, what stays fixed and where the result goes. Would swapping two arrows or inputs be detectable? Can the viewer compare both states before the answer appears? Check readability, focus, useful holds, continuity and the empty caption strip. Reject decoration, clipping, misleading cues or unresolved inferences even if the audit passes.
 
@@ -57,6 +60,8 @@ Put each chosen source beside the matching frame. Identify what the reviewer cou
 If none qualify, return `REVISE_VISUALS` with the earliest frame to repair. Return to the story if the missing premise belongs in the words.
 
 ## Full storyboard or visual review decision
+
+Check the proposed cut against the agreed direction. Read the original replies, including objections. If a summary omits a reply, get the original from the orchestrator. For each material objection, cite the line or frame that resolves it, or explain why it no longer applies. Reject a cut with an unresolved problem. Only a question that needs a drawing can stay open until Gate 2.
 
 Check spoken and visual analogies against the cited excerpts or figures. Reject invented, distorted or overextended analogies. Require a direct explanation if support is missing.
 

@@ -8,6 +8,8 @@ Give `feynman-reviewer` in `PLAN_STORYBOARD_SWARM` mode the verified `research.m
 
 When approaches share a setup or conclusion, write those beats once. Have each writer draft the part where the explanations differ, with enough context for the prediction and its consequence. Assemble each reading with the shared beats before testing it. Use full competing drafts when the approaches change the whole story.
 
+Read the opening, transitions, and ending together with the drawing notes. What does each scene make the viewer want to see next? Cut or move detours. If the user asked for a brief example, try replacing it. If the opening question or conclusion collapses, the example has become the subject.
+
 Each writer returns the path and central idea. In the file:
 
 - State the question and plain answer. Trace facts to research or computation. Use only analogies verified in `research.md`. Cite each beside its beat outside narration. Keep the citation in `brief.md`.
@@ -35,11 +37,11 @@ Run `explainer candidates <slug>` and compare extracted lines with the intended 
 
 1. After seeing the drafts, privately choose a new input that tests the promised ability. Verify the consequence from sources or calculation. Try solving it by copying the example's positions, labels or answer. If that works, change one fact so the shortcut fails. For example, use a new sentence and move the missing entry one word earlier. Use a paired case only when needed. Give candidates the same test.
 2. Start a fresh `REVIEW_STORYBOARDS` session per candidate with `First viewing`. Give only assumed knowledge and the output of `explainer narration <path> --stop <name>` up to the first stop. For older scripts use `--through N`. After each reply send only the next portion. Finish the script, then give the new input without hints. Ask what follows and why. Withhold notes, sources and answers.
-3. Save first replies once in `feynman-review.md`. Give a fresh full reviewer the replies, verified reasoning, cases, drafts, plan, sources and linked figures. Append its `REVIEW_STORYBOARDS` decision. For `REFRAME`, repair the earliest gap. Recheck changed reasoning with a fresh reader and unused case. If all writers miss the same step, revisit their shared premise.
+3. Save first replies verbatim in `feynman-review.md`. Give a fresh full reviewer those replies, the assembled drafts, verified reasoning, cases, plan, sources, and linked figures. Append its `REVIEW_STORYBOARDS` decision. For `REFRAME`, repair the earliest gap. Recheck changed reasoning with a fresh reader and unused case. If all writers miss the same step, revisit their shared premise.
 
 ## Agree on the story
 
-Copy the selected text into `brief.md` and edit it in place. Complete any missing beats. Test the full sequence before approval. Reuse a first reply only if the reader would receive exactly the same evidence through that stop. When an earlier clue changes, test every prediction that depends on it again.
+Keep `Direction` at the top of `brief.md`. Replace the draft below it with the selected story. Complete any missing beats. Test the full sequence before approval. Reuse a first reply only if the reader would receive exactly the same evidence through that stop. When an earlier clue changes, test every prediction that depends on it again.
 
 Show the recommended opening, progression, conclusion and meaningful alternatives. Link the candidates, sources and review. Ask for story or pacing changes. Save the chosen beats in `brief.md` with a short note on the base, borrowed ideas, user edits and dropouts. Keep each beat's figure note and working links in the brief, including for a supplied script. Recheck any change to the explanation. Leave wording and staging open through Gate 2.
 

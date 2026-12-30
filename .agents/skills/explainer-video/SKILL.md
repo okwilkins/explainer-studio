@@ -5,7 +5,7 @@ description: Create 3Blue1Brown style narrated explainer videos for any subject,
 
 # Explainer video
 
-Choose one thing the viewer should be able to work out unaided. Give them a reason to try.
+Start with the viewer. Why would they watch? What should they understand or do afterwards? In a lesson, choose one thing they can work out unaided. In a demonstration, show a need they recognise and let them see the result.
 
 Study how experts draw each difficult step before designing it. Inspect the original figures and apply "Choose a figure" in `references/pedagogy.md`. Carry the chosen figure, what to preserve and why through research, the brief, the drawing and review.
 
@@ -34,11 +34,13 @@ Once the requested work passes verification, give the user a direct `file://` li
 
 Estimate runtime at 140 spoken words per minute by default. Check the actual duration of the current film's narrated draft against the agreed runtime.
 
+Keep the current decisions under `## Direction` in `brief.md`, outside the narration. Start with the user's request and update the section after each decision. Separate agreed choices from assumptions. Give the direction to planners, writers, builders, and full reviewers. Keep it out of first viewings.
+
 Track four gates. Pause once for user choices at Gates 0, 1 and 2 unless the user explicitly requests an uninterrupted run. In that case record defaults and omit approval questions.
 
 | Gate | Instructions | Decision |
 | --- | --- | --- |
-| 0. Research | `references/research-and-intake.md` | Launch parallel searches for evidence and expert teaching examples. Verify and combine the findings in `research.md`. Agree on audience, question and scope. |
+| 0. Research | `references/research-and-intake.md` | Launch parallel searches for evidence and expert teaching examples. Verify and combine the findings in `research.md`. Agree on the audience, purpose, and scope. |
 | 1. Story | `references/storyboard-swarm.md` | Compare ways to teach the idea. Test the hardest inference before the answer. Approve a provisional `brief.md`. |
 | 2. Drawing | `references/visual-swarm.md`, Gate 2 | Test silent prototypes. Revise the words and drawings together. Approve both before synthesis. |
 | 3. Film | `references/visual-swarm.md`, Gate 3 | Audit the scene, check the narrated draft and deliver the verified MP4. |
@@ -51,8 +53,14 @@ If the custom reviewer is unavailable, give a read-only agent `.agents/skills/ex
 
 If the client has no subagents, use the planning and review questions in `references/feynman-reviewer.md` yourself. Work through the assignments in turn and keep the same approval and render checks. Ask approval questions in chat if the client has no question tool. If a fresh reader is unavailable, record that limit and argue the strongest competing answer using only earlier evidence. Agent reviews test the explanation. Report learner outcomes only with actual learners.
 
-## Edit a finished film
+## Revise a draft or a finished film
 
-For a changed drawing, reopen its figure note and source. If the note is missing, use the inspection steps in `references/research-and-intake.md` for that step alone. Update the choice in the brief and compare the revised frame with the source after the first viewing.
+Read the current brief and the latest feedback together. If the brief lacks `Direction`, recover the agreed choices from the request and the film. Update only the decisions the feedback changes. Keep a short record of what to preserve, change, or leave out.
 
-Use `explainer beats videos/<slug>/scene.py` and `explainer frames <movie> <times> --captions` to find the first confusing step. Skip the swarms for a local edit. Verify new facts, update the paired brief and edit the relevant `beat_<name>` method. Keep untouched `self.say()` strings byte-identical for cache reuse. Recheck only affected reasoning and downstream cues using the story and draft checks. Run the strict audit before rendering.
+For a rewrite, return to the earliest affected gate. Check the revised story against the agreed direction before building scenes. For a local edit, skip the swarms. Leave unrelated decisions alone.
+
+Before moving or inserting a passage, inspect the words and pictures on both sides. What does the viewer expect next? Keep a question with its answer, a demonstration with its result, and a promised sequence together. A drawing can start the next example before the narrator names it.
+
+Use `explainer beats videos/<slug>/scene.py` and `explainer frames <movie> <times> --captions` for existing footage. For a changed drawing, reopen its figure note and source. If the note is missing, follow `references/research-and-intake.md` for that step alone.
+
+Verify new facts. Update the brief and the affected `beat_<name>` methods together. Keep untouched `self.say()` strings byte-identical for cache reuse. Run the strict audit before rendering. Recheck both transitions, affected reasoning, and downstream cues in the draft. Compare changed drawings with their sources after the first viewing.
