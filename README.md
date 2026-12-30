@@ -2,6 +2,14 @@
 
 Build 3Blue1Brown style narrated explainer videos for any subject with ManimGX, local Breeze-TTS-2 in Q8_0, CPU `faster-whisper` word timing, and a portable Agent Skill built around Richard Feynman's standard of clarity.
 
+**Watch the demo (1:30)**
+
+We asked Explainer Studio to explain itself. It made this video.
+
+https://github.com/user-attachments/assets/8ce1342d-a1ce-4126-88c2-18f49a267609
+
+Unmute for narration or [read the transcript and credits](https://github.com/okwilkins/explainer-studio/pull/20#issuecomment-8220040552).
+
 ## Prerequisites
 
 [Install the Nix package manager](https://nixos.org/download/#nix) on your current Linux distribution and [enable flakes](https://wiki.nixos.org/wiki/Flakes#Nix_standalone). When you run `nix develop`, Nix sets up the versions of Python, FFmpeg, and other tools this project needs.
