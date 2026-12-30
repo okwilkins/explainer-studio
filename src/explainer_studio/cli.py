@@ -334,6 +334,12 @@ def new(
     if not brief_path.exists():
         brief_path.write_text(
             f"# {heading}\n\n"
+            "## Direction\n\n"
+            "Who will watch? Why will they care? What should they understand "
+            "or do afterwards?\n\n"
+            "Record the agreed scope, sequence, tone, and visual style. "
+            "Which examples are brief? What should each revision keep, "
+            "change, or leave out?\n\n"
             "## Opening question and plain answer\n\n"
             "What can the viewer already do? What should they be able "
             "to explain without the new term?\n\n"

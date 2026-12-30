@@ -2,6 +2,12 @@
 
 Run `explainer new <slug> --title "<Title>"`. Paths below are relative to `videos/<slug>/`. For a supplied paper, PDF or codebase run `explainer ingest <target> --slug <slug>` and read `source.md`.
 
+## Set the direction
+
+In `brief.md`, identify the viewer, their reason to watch, and what they should be able to do afterwards. Name the subject. Distinguish a source to explain from an example the user wants to mention briefly. Record any required order, exclusions, tone, and visual style.
+
+When the viewing context matters, record it. For instance, a viewer watching a muted preview should be able to recognise the problem and the result. Infer what you can from the request. Reserve unresolved choices that would change the film for the existing scope discussion.
+
 ## Plan the searches
 
 Give `feynman-reviewer` in `PLAN_RESEARCH_SWARM` mode the request, audience assumptions, constraints and any `source.md`. Save its reply as `research-plan.md`. Keep technical verification and the search for how experts teach the hardest step independent.
@@ -37,6 +43,6 @@ Write `research.md` once after checking the reports. Include the facts, source l
 - **Figures.** Compare the strongest inspected candidates for each difficult step. Write a short figure note for the preferred one. Link the original and any local view. Identify the page and panel, timestamp or interaction state. Describe the visible relationship. Recommend reuse, redraw or adaptation. Record the reason, required changes and credit. If none fits, use the note to explain why the step needs an independent drawing.
 - **Common misconceptions.** What plausible shortcut could give the right answer here for the wrong reason? Identify the smallest change that distinguishes the two explanations. Mark guesses about viewers as assumptions.
 - **Optional side topics.** Offer only verified additions that sharpen the question. Give the time cost. Leave out unrequested tangents.
-- **User scope decisions.** Name something the audience can already do, what they should work out unaided afterwards and what would justify their answer. A procedure calls for a next action. A mechanism calls for a consequence. A disputed claim calls for evidence that could change a judgment.
+- **User scope decisions.** Link to `brief.md#direction`. Identify what viewers already know and what would justify their answer. A procedure calls for a next action. A mechanism calls for a consequence. A disputed claim calls for evidence that could change a judgment.
 
-Check that the planner, builders and full reviewers can open the selected views. If you cannot share a view, record the limit and do the comparison yourself. Show one summary with the packet, main sources, strongest teaching example, linked figures and gaps. Ask one batch about unresolved choices of audience, sources, depth, runtime and optional topics. Record answers or authorised defaults. Keep prerequisites in scope even when the user declines extras.
+Check that the planner, builders, and full reviewers can open the selected views. If you cannot share a view, record the limit and do the comparison yourself. Show one summary with the packet, main sources, strongest teaching example, linked figures, and gaps. Recommend a direction. Group open questions about purpose, scope, and runtime in one request. Update `brief.md` with answers or authorised defaults. Keep prerequisites in scope even when the user declines extras.

@@ -15,6 +15,29 @@ from explainer_studio import cli
 runner = CliRunner()
 
 
+def test_reopening_project_preserves_direction_outside_narration(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("EXPLAINER_ROOT", str(tmp_path))
+    assert runner.invoke(cli.app, ["new", "fractions"]).exit_code == 0
+    path = tmp_path / "videos" / "fractions" / "brief.md"
+    template = path.read_text()
+    assert "## Direction" in template
+
+    brief = template.replace(
+        "## Direction", "## Direction\n\nKeep the two strips aligned."
+    )
+    brief += '```python\nself.say("Which strip is [longer]?")\n```\n'
+    path.write_text(brief)
+
+    reopened = runner.invoke(cli.app, ["new", "fractions"])
+    narration = runner.invoke(cli.app, ["narration", str(path)])
+
+    assert reopened.exit_code == narration.exit_code == 0
+    assert path.read_text() == brief
+    assert narration.output == "Which strip is longer?\n"
+
+
 def test_narration_hides_notes_cues_and_later_explanations(
     tmp_path: Path,
 ) -> None:
